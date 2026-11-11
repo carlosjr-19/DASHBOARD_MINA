@@ -44,12 +44,12 @@ export default function FinanzasView({
   onOpenIngreso, 
   onOpenEgreso, 
   onOpenRecoleccion,
-  onDeleteMovimiento,
   onCancelMovimiento,
   onDeleteRecoleccion
 }) {
   const [selectedCuenta, setSelectedCuenta] = useState('TODAS');
   const [selectedCategoria, setSelectedCategoria] = useState('TODAS');
+  const [soloCancelados, setSoloCancelados] = useState(false);
   const [activeTab, setActiveTab] = useState('movimientos'); // 'movimientos' | 'recolecciones' | 'resico'
   const [expandedGroups, setExpandedGroups] = useState({});
   const [expandedRecolecciones, setExpandedRecolecciones] = useState({});
@@ -109,7 +109,8 @@ export default function FinanzasView({
     const matchesCuenta = selectedCuenta === 'TODAS' || m.cuenta === selectedCuenta;
     const catNorm = normalizeCategoria(m.categoria);
     const matchesCategoria = selectedCategoria === 'TODAS' || catNorm === selectedCategoria;
-    return matchesCuenta && matchesCategoria;
+    const matchesCancel = !soloCancelados || Boolean(m.cancelado);
+    return matchesCuenta && matchesCategoria && matchesCancel;
   });
 
   const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -128,6 +129,9 @@ export default function FinanzasView({
     .reduce((acc, m) => acc + (m.monto || 0), 0);
 
   const flujoNeto = totalIngresos - totalEgresos;
+
+  const canceladosMovs = relevantMovimientos.filter(m => m.cancelado);
+  const totalCancelados = canceladosMovs.reduce((acc, m) => acc + (m.monto || 0), 0);
 
   const categoryTotals = CATEGORIAS.reduce((acc, cat) => {
     acc[cat] = relevantMovimientos
@@ -163,10 +167,10 @@ export default function FinanzasView({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Top Highlights: Ingresos, Egresos, Flujo Neto */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+    <div className="space-y-4 sm:space-y-5">
+      {/* Top Highlights: Ingresos, Egresos, Flujo Neto, Cancelados */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               Total Ingresos {isFilteredCuenta && <strong className="text-[#173865] font-black ml-1">({selectedCuenta})</strong>}
@@ -180,10 +184,10 @@ export default function FinanzasView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
-              Total Egresos {isFilteredCuenta ? <strong className="text-[#173865] font-black ml-1">({selectedCuenta})</strong> : '/ Gastos'}
+              Total Egresos {isFilteredCuenta && <strong className="text-[#173865] font-black ml-1">({selectedCuenta})</strong>}
             </span>
           </div>
           <div className="flex items-center justify-between mt-1.5">
@@ -194,7 +198,7 @@ export default function FinanzasView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all col-span-2 sm:col-span-1">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               {isFilteredCuenta ? <span>Flujo Neto <strong className="text-[#173865] font-black">({selectedCuenta})</strong></span> : 'Flujo Neto en Caja'}
@@ -211,12 +215,43 @@ export default function FinanzasView({
             </div>
           </div>
         </div>
+
+        {/* Apartado de Cancelados */}
+        <div
+          onClick={() => {
+            setSoloCancelados(!soloCancelados);
+            setActiveTab('movimientos');
+          }}
+          title="Clic para filtrar movimientos cancelados"
+          className={`cursor-pointer bg-white dark:bg-gray-900 border p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md transition-all ${
+            soloCancelados
+              ? 'border-gray-500 ring-2 ring-gray-400/30'
+              : 'border-gray-100 dark:border-gray-800 hover:border-gray-300'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
+              Cancelados
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0">
+              {canceladosMovs.length} {canceladosMovs.length === 1 ? 'mov.' : 'movs.'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between mt-1.5">
+            <span className="text-base sm:text-xl font-black text-gray-500 line-through truncate">
+              {formatMoney(totalCancelados)}
+            </span>
+            <div className="w-9 h-9 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0">
+              <Ban className="w-4 h-4" />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Saldos por Cuenta y Método de Pago */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
               Saldos por Cuenta y Método de Pago
             </span>
@@ -227,6 +262,16 @@ export default function FinanzasView({
                 title="Quitar filtro y ver todas las cuentas"
               >
                 <span>{selectedCuenta}</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {soloCancelados && (
+              <button
+                onClick={() => setSoloCancelados(false)}
+                className="text-xs font-bold text-gray-700 bg-gray-200 border border-gray-300 px-3 py-1 rounded-full hover:bg-red-50 hover:text-red-600 hover:border-red-100 transition-colors flex items-center gap-1.5 shadow-sm"
+                title="Mostrar todos los movimientos"
+              >
+                <span>Solo Cancelados</span>
                 <X className="w-3 h-3" />
               </button>
             )}
@@ -268,7 +313,7 @@ export default function FinanzasView({
               <div
                 key={c}
                 onClick={() => setSelectedCuenta(isSelected ? 'TODAS' : c)}
-                className={`bg-white dark:bg-gray-900 p-3.5 md:p-4 rounded-3xl shadow-sm border transition-all cursor-pointer ${
+                className={`bg-white dark:bg-gray-900 p-3.5 md:p-4 rounded-2xl sm:rounded-3xl shadow-sm border transition-all cursor-pointer ${
                   isSelected
                     ? 'border-[#173865] ring-2 ring-[#173865]/20 scale-105'
                     : 'border-gray-100 dark:border-gray-800 hover:border-blue-200 hover:shadow-md'
@@ -292,19 +337,21 @@ export default function FinanzasView({
         </div>
       </div>
 
-      {/* Tabs Switcher */}
+      {/* Tabs Switcher: en móvil esquinas ligeramente redondeadas (rounded-2xl), en web pastilla */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div className="flex items-center gap-2 flex-wrap bg-white dark:bg-gray-900 p-1.5 rounded-full shadow-sm border border-gray-100 dark:border-gray-800 w-max max-w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-white dark:bg-gray-900 p-2 sm:p-1.5 rounded-2xl sm:rounded-full shadow-sm border border-gray-100 dark:border-gray-800 w-full sm:w-max max-w-full">
           <button
             onClick={() => setActiveTab('movimientos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
               activeTab === 'movimientos'
                 ? 'bg-[#173865] text-white shadow-md'
-                : 'text-gray-500 hover:text-gray-800'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
             }`}
           >
-            <CreditCard className="w-4 h-4" />
-            <span>Movimientos de Caja</span>
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              <span>Movimientos de Caja</span>
+            </div>
             <span
               className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'movimientos'
@@ -318,14 +365,16 @@ export default function FinanzasView({
 
           <button
             onClick={() => setActiveTab('recolecciones')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
               activeTab === 'recolecciones'
                 ? 'bg-[#173865] text-white shadow-md'
-                : 'text-gray-500 hover:text-gray-800'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
             }`}
           >
-            <Truck className="w-4 h-4" />
-            <span>Historial de Recolecciones</span>
+            <div className="flex items-center gap-2">
+              <Truck className="w-4 h-4" />
+              <span>Historial de Recolecciones</span>
+            </div>
             <span
               className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'recolecciones'
@@ -339,14 +388,16 @@ export default function FinanzasView({
 
           <button
             onClick={() => setActiveTab('resico')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
               activeTab === 'resico'
                 ? 'bg-[#173865] text-white shadow-md'
-                : 'text-gray-500 hover:text-gray-800'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Declaración & RESICO SAT</span>
+            <div className="flex items-center gap-2">
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Declaración & RESICO SAT</span>
+            </div>
             <span
               className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'resico'
@@ -372,7 +423,7 @@ export default function FinanzasView({
 
       {/* Category Expenses Breakdown & Filters */}
       {activeTab === 'movimientos' && (
-        <div className="bg-white dark:bg-gray-900 p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
+        <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-[#173865]" />
@@ -432,28 +483,28 @@ export default function FinanzasView({
         </div>
       )}
 
-      {/* TAB 1: MOVIMIENTOS DE CAJA */}
+      {/* TAB 1: MOVIMIENTOS DE CAJA (Ancho amplio con scroll horizontal limpio) */}
       {activeTab === 'movimientos' && (
-        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
               Movimientos de Caja {selectedCuenta !== 'TODAS' ? `(${selectedCuenta})` : ''} {selectedCategoria !== 'TODAS' ? `• [${selectedCategoria}]` : ''}
             </h2>
             <span className="text-xs font-semibold text-gray-400">{filtered.length} registrados</span>
           </div>
 
-          <div className="overflow-x-auto lg:overflow-x-visible p-2 sm:p-4">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="overflow-x-auto p-2 sm:p-4">
+            <table className="w-full min-w-[860px] text-left border-collapse text-sm">
               <thead>
-                <tr className="text-gray-400 border-b border-gray-100 text-[11px] uppercase font-bold tracking-wider">
-                  <th className="py-3 px-1.5 text-center w-7"></th>
-                  <th className="py-3 px-2 text-center">Tipo</th>
-                  <th className="py-3 px-2 text-center">Fecha</th>
-                  <th className="py-3 px-2 text-center">Cuenta</th>
-                  <th className="py-3 px-2">Motivo / Pedido</th>
-                  <th className="py-3 px-2 text-center">Categoría</th>
-                  <th className="py-3 px-2 text-right">Monto</th>
-                  <th className="py-3 px-1.5 text-center w-9"></th>
+                <tr className="text-gray-400 border-b border-gray-100 text-xs uppercase font-bold tracking-wider">
+                  <th className="py-3 px-2 text-center w-8"></th>
+                  <th className="py-3 px-3 text-center min-w-[100px]">Tipo</th>
+                  <th className="py-3 px-3 text-center min-w-[105px]">Fecha</th>
+                  <th className="py-3 px-3 text-center min-w-[125px]">Cuenta</th>
+                  <th className="py-3 px-4 min-w-[280px]">Motivo / Pedido</th>
+                  <th className="py-3 px-3 text-center min-w-[120px]">Categoría</th>
+                  <th className="py-3 px-3 text-right min-w-[120px]">Monto</th>
+                  <th className="py-3 px-3 text-center min-w-[70px]">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
@@ -462,14 +513,21 @@ export default function FinanzasView({
                     const isIng = mov.tipo === 'INGRESO';
                     const isGroup = mov.esGrupoInsumos && mov.insumos && mov.insumos.length > 0;
                     const isExpanded = !!expandedGroups[mov.id];
+                    const isCancelado = Boolean(mov.cancelado);
 
                     return (
                       <React.Fragment key={mov.id}>
                         <tr 
                           onClick={() => isGroup && toggleGroup(mov.id)}
-                          className={`transition-colors ${isExpanded ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'} ${isGroup ? 'cursor-pointer' : ''} ${mov.cancelado ? 'opacity-50 line-through grayscale' : ''}`}
+                          className={`transition-colors ${
+                            isCancelado
+                              ? 'bg-gray-100/80 dark:bg-gray-800/40 text-gray-400 grayscale'
+                              : isExpanded
+                                ? 'bg-blue-50/40'
+                                : 'hover:bg-gray-50/80'
+                          } ${isGroup ? 'cursor-pointer' : ''}`}
                         >
-                          <td className="py-3 px-2 text-center">
+                          <td className="py-3.5 px-2 text-center">
                             {isGroup ? (
                               <button 
                                 type="button" 
@@ -487,36 +545,58 @@ export default function FinanzasView({
                             )}
                           </td>
 
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
                             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase border ${
-                              isIng 
-                                ? 'bg-green-50 text-green-700 border-green-200' 
-                                : 'bg-red-50 text-red-600 border-red-200'
+                              isCancelado
+                                ? 'bg-gray-200 text-gray-500 border-gray-300'
+                                : isIng 
+                                  ? 'bg-green-50 text-green-700 border-green-200' 
+                                  : 'bg-red-50 text-red-600 border-red-200'
                             }`}>
                               {mov.tipo}
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 text-center whitespace-nowrap text-xs text-gray-500 font-medium">
+                          <td className={`py-3.5 px-3 text-center whitespace-nowrap text-xs font-medium ${isCancelado ? 'line-through text-gray-400' : 'text-gray-500'}`}>
                             {mov.fecha ? new Date(mov.fecha).toLocaleDateString('es-MX') : '-'}
                           </td>
 
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
                             <span className="bg-gray-100 text-gray-700 font-bold px-3 py-1 rounded-full text-xs border border-gray-200">
                               {mov.cuenta}
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 max-w-[320px]">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-gray-800 dark:text-gray-100 font-bold text-xs uppercase tracking-wide">{formatDescripcion(mov)}</span>
-                              {mov.nota && (
-                                <span className="text-xs text-amber-700 italic">({mov.nota})</span>
+                          <td className="py-3.5 px-4 min-w-[280px]">
+                            <div className="flex flex-col gap-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className={`font-bold text-xs uppercase tracking-wide ${
+                                  isCancelado ? 'line-through text-gray-400' : 'text-gray-800 dark:text-gray-100'
+                                }`}>
+                                  {formatDescripcion(mov)}
+                                </span>
+                                {mov.nota && (
+                                  <span className={`text-xs italic ${isCancelado ? 'line-through text-gray-400' : 'text-amber-700'}`}>
+                                    ({mov.nota})
+                                  </span>
+                                )}
+                              </div>
+                              {isCancelado && (
+                                <div className="text-[11px] text-gray-500 font-semibold flex items-center gap-1.5 flex-wrap">
+                                  <span className="px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 font-bold uppercase text-[10px]">
+                                    Cancelado
+                                  </span>
+                                  <span>
+                                    por <strong>{mov.canceladoPor || 'Admin'}</strong>
+                                    {mov.canceladoFecha ? ` (${mov.canceladoFecha})` : ''}:
+                                  </span>
+                                  <span className="italic text-gray-600">"{mov.canceladoMotivo || 'Sin motivo'}"</span>
+                                </div>
                               )}
                             </div>
                           </td>
 
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
                             {mov.categoria ? (
                               <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getCategoriaBadge(mov.categoria)}`}>
                                 {normalizeCategoria(mov.categoria)}
@@ -526,24 +606,31 @@ export default function FinanzasView({
                             )}
                           </td>
 
-                          <td className="py-3 px-3 text-right font-black whitespace-nowrap text-sm">
-                            <span className={isIng ? 'text-green-600' : 'text-red-500'}>
+                          <td className={`py-3.5 px-3 text-right font-black whitespace-nowrap text-sm ${isCancelado ? 'line-through text-gray-400' : ''}`}>
+                            <span className={isCancelado ? 'text-gray-400' : (isIng ? 'text-green-600' : 'text-red-500')}>
                               {isIng ? '+' : '-'}{formatMoney(mov.monto)}
                             </span>
                           </td>
 
-                          <td className="py-3 px-2 text-center">
-                            {!isGroup && onDeleteMovimiento && (
+                          {/* Solo botón Cancelar (NO eliminar manualmente) */}
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            {!isCancelado ? (
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onDeleteMovimiento(mov.id);
+                                type="button"
+                                onClick={() => {
+                                  setCancelMotivo('');
+                                  setCancelAutor('Nathy');
+                                  setCancelModalMov(mov);
                                 }}
-                                className="w-7 h-7 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
-                                title="Eliminar movimiento"
+                                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-600 inline-flex items-center justify-center transition-colors"
+                                title="Cancelar movimiento (con nota obligatoria)"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                <Ban className="w-3.5 h-3.5" />
                               </button>
+                            ) : (
+                              <span className="text-[10px] font-bold uppercase text-gray-400 px-2 py-0.5 rounded-full bg-gray-200/80">
+                                Anulado
+                              </span>
                             )}
                           </td>
                         </tr>
@@ -606,7 +693,7 @@ export default function FinanzasView({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="p-10 text-center text-gray-400 font-bold text-xs">
+                    <td colSpan={8} className="p-6 sm:p-10 text-left sm:text-center text-gray-400 font-bold text-xs">
                       No hay movimientos registrados que coincidan con los filtros.
                     </td>
                   </tr>
@@ -619,26 +706,26 @@ export default function FinanzasView({
 
       {/* TAB 2: HISTORIAL DE RECOLECCIONES */}
       {activeTab === 'recolecciones' && (
-        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
               Historial de Recolecciones
             </h2>
             <span className="text-xs font-semibold text-gray-400">{recolecciones.length} registradas</span>
           </div>
 
-          <div className="overflow-x-auto lg:overflow-x-visible p-2 sm:p-4">
-            <table className="w-full text-left border-collapse text-sm">
+          <div className="overflow-x-auto p-2 sm:p-4">
+            <table className="w-full min-w-[780px] text-left border-collapse text-sm">
               <thead>
-                <tr className="text-gray-400 border-b border-gray-100 text-[11px] uppercase font-bold tracking-wider">
-                  <th className="py-3 px-1.5 text-center w-7"></th>
-                  <th className="py-3 px-2 text-center">Folio</th>
-                  <th className="py-3 px-2 text-center">Fecha</th>
-                  <th className="py-3 px-2 text-center">Cuenta</th>
-                  <th className="py-3 px-2">Descripción / Conceptos</th>
-                  <th className="py-3 px-2 text-center">Prorrateo</th>
-                  <th className="py-3 px-2 text-right">Total Gasto</th>
-                  <th className="py-3 px-1.5 text-center w-9"></th>
+                <tr className="text-gray-400 border-b border-gray-100 text-xs uppercase font-bold tracking-wider">
+                  <th className="py-3 px-2 text-center w-8"></th>
+                  <th className="py-3 px-3 text-center min-w-[90px]">Folio</th>
+                  <th className="py-3 px-3 text-center min-w-[100px]">Fecha</th>
+                  <th className="py-3 px-3 text-center min-w-[115px]">Cuenta</th>
+                  <th className="py-3 px-3 min-w-[240px]">Descripción / Conceptos</th>
+                  <th className="py-3 px-3 text-center min-w-[135px]">Prorrateo</th>
+                  <th className="py-3 px-3 text-right min-w-[110px]">Total Gasto</th>
+                  <th className="py-3 px-2 text-center w-10"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
@@ -691,9 +778,9 @@ export default function FinanzasView({
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 max-w-[280px]">
+                          <td className="py-3 px-3 min-w-[240px]">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-gray-800 font-semibold text-xs truncate">{descText}</span>
+                              <span className="text-gray-800 font-semibold text-xs">{descText}</span>
                               {rec.nota && (
                                 <span className="text-xs text-amber-700 italic">({rec.nota})</span>
                               )}
@@ -795,7 +882,7 @@ export default function FinanzasView({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={8} className="p-10 text-center text-gray-400 font-bold text-xs">
+                    <td colSpan={8} className="p-6 sm:p-10 text-left sm:text-center text-gray-400 font-bold text-xs">
                       No hay recolecciones registradas aún. Haz clic en "Nueva Recolección" para registrar gastos de ruta.
                     </td>
                   </tr>
@@ -868,9 +955,9 @@ export default function FinanzasView({
                   <span className="text-gray-500 font-semibold">Cuenta:</span>
                   <span className="text-gray-800 font-bold">{cancelModalMov.cuenta}</span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-500 font-semibold">Concepto:</span>
-                  <span className="text-gray-800 font-medium truncate max-w-[220px]">{formatDescripcion(cancelModalMov)}</span>
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <span className="text-gray-500 font-semibold shrink-0">Concepto:</span>
+                  <span className="text-gray-800 font-medium truncate text-right">{formatDescripcion(cancelModalMov)}</span>
                 </div>
               </div>
 
@@ -928,10 +1015,10 @@ export default function FinanzasView({
                 <button
                   type="submit"
                   disabled={cancelling || !cancelMotivo.trim()}
-                  className="flex-1 flex items-center justify-center gap-1.5 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all whitespace-nowrap"
                 >
-                  <Ban className="w-3.5 h-3.5" />
-                  {cancelling ? 'Cancelando...' : 'Confirmar Cancelación'}
+                  <Ban className="w-3.5 h-3.5 shrink-0" />
+                  <span>{cancelling ? 'Cancelando...' : 'Confirmar'}</span>
                 </button>
               </div>
             </form>

@@ -361,7 +361,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fc] dark:bg-gray-950 text-gray-800 dark:text-gray-100 flex flex-col font-sans overflow-x-hidden">
+    <div className="h-[100dvh] overflow-hidden bg-[#f4f7fc] dark:bg-gray-950 text-gray-800 dark:text-gray-100 flex flex-col font-sans">
       {/* Top Fixed Header with fast action buttons and sidebar toggle */}
       <Navbar
         currentTab={currentTab}
@@ -422,7 +422,7 @@ export default function App() {
       )}
 
       {/* Content wrapper with Sidebar + Main Content */}
-      <div className="flex-1 flex min-h-0 relative">
+      <div className="flex-1 flex min-h-0 relative overflow-hidden">
         <Sidebar
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
