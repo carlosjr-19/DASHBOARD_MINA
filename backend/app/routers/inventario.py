@@ -25,6 +25,18 @@ def init_inventario_db():
                 conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN fecha_adquisicion VARCHAR DEFAULT ''")
             if "notas" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN notas VARCHAR DEFAULT ''")
+            if "metodo_pago" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN metodo_pago VARCHAR DEFAULT ''")
+            if "tipo_pago" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN tipo_pago VARCHAR DEFAULT 'CONTADO'")
+            if "plazo_meses" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN plazo_meses INTEGER DEFAULT 0")
+            if "con_intereses" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN con_intereses BOOLEAN DEFAULT FALSE")
+            if "monto_intereses" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN monto_intereses FLOAT DEFAULT 0.0")
+            if "tarjeta_id" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN tarjeta_id VARCHAR DEFAULT ''")
             conn.commit()
     except Exception as e:
         print("Inventario DB migration warning:", e)
@@ -106,11 +118,49 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
         alerta=item.alerta or 5.0,
         estado=item.estado or "Operativo",
         fecha_adquisicion=fecha_val,
-        notas=item.notas or ""
+        notas=item.notas or "",
+        metodo_pago=item.metodoPago or "",
+        tipo_pago=item.tipoPago or "CONTADO",
+        plazo_meses=item.plazoMeses or 0,
+        con_intereses=bool(item.conIntereses),
+        monto_intereses=item.montoIntereses or 0.0,
+        tarjeta_id=item.tarjetaId or ""
     )
     db.add(nuevo)
     db.commit()
     db.refresh(nuevo)
+
+    # Si se pagó a meses con tarjeta de crédito, crear registro en Compras MSI automáticamente
+    if (item.tipoPago or "").upper() == "MESES" and item.tarjetaId and (item.plazoMeses or 0) > 0:
+        try:
+            plazo = max(1, item.plazoMeses or 1)
+            cat_msi = "Herramientas" if tipo_val == "MAQUINARIA" else ("Compras generales" if tipo_val == "COMPRA" else "Insumos")
+            con_int = bool(item.conIntereses)
+            m_int = float(item.montoIntereses or 0.0)
+            total_con_int = float(item.precio + (m_int if con_int else 0.0))
+            m_mensual = round(total_con_int / plazo, 2)
+
+            compra_msi = models.CompraMSI(
+                tarjeta_id=item.tarjetaId,
+                concepto=item.nombre,
+                categoria=cat_msi,
+                monto_total=float(item.precio),
+                plazo_meses=plazo,
+                monto_mensual=m_mensual,
+                meses_pagados=0,
+                fecha_inicio=fecha_val,
+                estado="ACTIVA",
+                notas=f"Vinculado desde Inventario ({tipo_val})" + (f" - {item.notas}" if item.notas else ""),
+                con_intereses=con_int,
+                monto_intereses=m_int if con_int else 0.0,
+                monto_total_con_intereses=total_con_int,
+                origen_inventario_id=nuevo.id
+            )
+            db.add(compra_msi)
+            db.commit()
+        except Exception as e_msi:
+            print("Warning creating linked MSI purchase:", e_msi)
+
     return {"status": "success", "id": nuevo.id}
 
 @router.delete("/{item_id}")

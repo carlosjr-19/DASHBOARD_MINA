@@ -8,17 +8,19 @@ import {
   Edit3, 
   DollarSign, 
   CheckCircle2, 
-  ChevronDown,
-  ChevronRight,
-  Clock,
-  X,
-  ShoppingBag,
-  Wrench,
-  Package,
-  Layers,
-  Sparkles,
-  Info
+  ChevronDown, 
+  ChevronRight, 
+  Clock, 
+  X, 
+  ShoppingBag, 
+  Wrench, 
+  Package, 
+  Info, 
+  CreditCard, 
+  Sparkles, 
+  Check 
 } from 'lucide-react';
+import PillSelect from '../components/PillSelect';
 
 export default function InventarioView({ 
   inventario = [], 
@@ -34,7 +36,7 @@ export default function InventarioView({
   // Form State
   const [formTipo, setFormTipo] = useState('INSUMO');
   const [nombre, setNombre] = useState('');
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState('Insumos');
   const [proveedor, setProveedor] = useState('');
   const [precio, setPrecio] = useState('');
   const [stock, setStock] = useState('');
@@ -44,17 +46,24 @@ export default function InventarioView({
   const [notas, setNotas] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Campos de pago y vinculación con Tarjetas / MSI
+  const [metodoPago, setMetodoPago] = useState('Efectivo');
+  const [tipoPago, setTipoPago] = useState('CONTADO'); // 'CONTADO' | 'MESES'
+  const [conIntereses, setConIntereses] = useState(false);
+  const [plazoMeses, setPlazoMeses] = useState('12');
+  const [montoIntereses, setMontoIntereses] = useState('');
+
   // Normalizar y clasificar items
   const insumosList = inventario.filter(i => (!i.tipo || i.tipo.toUpperCase() === 'INSUMO'));
   const comprasList = inventario.filter(i => i.tipo && i.tipo.toUpperCase() === 'COMPRA');
-  const maquinariaList = inventario.filter(i => i.tipo && i.tipo.toUpperCase() === 'MAQUINARIA');
+  const herramientasList = inventario.filter(i => i.tipo && i.tipo.toUpperCase() === 'MAQUINARIA');
 
   // Items para la pestaña actual
   const currentItems = activeTab === 'insumos' 
     ? insumosList 
     : activeTab === 'compras' 
       ? comprasList 
-      : maquinariaList;
+      : herramientasList;
 
   // Filtrado por buscador
   const filtered = currentItems.filter((i) => {
@@ -67,7 +76,6 @@ export default function InventarioView({
     );
   });
 
-  // Métricas según pestaña activa
   const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   const insumosLowStock = insumosList.filter(i => (i.stock || 0) <= (i.alerta || 5)).length;
@@ -76,15 +84,16 @@ export default function InventarioView({
   const comprasTotalStock = comprasList.reduce((acc, i) => acc + (parseFloat(i.stock) || 0), 0);
   const comprasTotalValue = comprasList.reduce((acc, i) => acc + ((i.stock || 0) * (i.precio || 0)), 0);
 
-  const maquinariaOperativos = maquinariaList.filter(i => (i.estado || 'Operativo') !== 'En Mantenimiento').length;
-  const maquinariaTotalValue = maquinariaList.reduce((acc, i) => acc + ((parseFloat(i.stock) || 1) * (i.precio || 0)), 0);
+  const herramientasOperativos = herramientasList.filter(i => (i.estado || 'Operativo') !== 'En Mantenimiento').length;
+  const herramientasTotalValue = herramientasList.reduce((acc, i) => acc + ((parseFloat(i.stock) || 1) * (i.precio || 0)), 0);
 
   const openAddModal = (item = null, defaultTipo = null) => {
     if (item) {
       setEditingItem(item);
-      setFormTipo(item.tipo ? item.tipo.toUpperCase() : 'INSUMO');
+      const t = item.tipo ? item.tipo.toUpperCase() : 'INSUMO';
+      setFormTipo(t);
       setNombre(item.nombre || '');
-      setCategoria(item.categoria || '');
+      setCategoria(item.categoria || (t === 'MAQUINARIA' ? 'Maquinaria y equipo' : t === 'COMPRA' ? 'Compras generales' : 'Insumos'));
       setProveedor(item.proveedor || '');
       setPrecio(item.precio !== undefined ? item.precio : '');
       setStock(item.stock !== undefined ? item.stock : '');
@@ -92,6 +101,11 @@ export default function InventarioView({
       setEstado(item.estado || 'Operativo');
       setFechaAdquisicion(item.fechaAdquisicion || new Date().toISOString().split('T')[0]);
       setNotas(item.notas || '');
+      setMetodoPago(item.metodoPago || 'Efectivo');
+      setTipoPago(item.tipoPago || 'CONTADO');
+      setConIntereses(Boolean(item.conIntereses));
+      setPlazoMeses(String(item.plazoMeses || 12));
+      setMontoIntereses(item.montoIntereses ? String(item.montoIntereses) : '');
     } else {
       const targetTipo = defaultTipo 
         ? defaultTipo.toUpperCase() 
@@ -103,7 +117,7 @@ export default function InventarioView({
       setEditingItem(null);
       setFormTipo(targetTipo);
       setNombre('');
-      setCategoria('');
+      setCategoria(targetTipo === 'MAQUINARIA' ? 'Maquinaria y equipo' : targetTipo === 'COMPRA' ? 'Compras generales' : 'Insumos');
       setProveedor('');
       setPrecio('');
       setStock(targetTipo === 'MAQUINARIA' ? '1' : '');
@@ -111,9 +125,23 @@ export default function InventarioView({
       setEstado('Operativo');
       setFechaAdquisicion(new Date().toISOString().split('T')[0]);
       setNotas('');
+      setMetodoPago('Efectivo');
+      setTipoPago('CONTADO');
+      setConIntereses(false);
+      setPlazoMeses('12');
+      setMontoIntereses('');
     }
     setShowAddModal(true);
   };
+
+  const isTDC = ['NU TDC', 'PLATA TDC', 'MERCADO PAGO'].includes(metodoPago);
+
+  // Cálculo de mensualidad estimada en tiempo real
+  const calcPrecioBase = parseFloat(precio) || 0;
+  const calcInteres = conIntereses ? (parseFloat(montoIntereses) || 0) : 0;
+  const calcTotalFinal = calcPrecioBase + calcInteres;
+  const calcPlazoNum = Math.max(1, parseInt(plazoMeses) || 1);
+  const calcPagoMensual = calcPlazoNum > 0 ? (calcTotalFinal / calcPlazoNum).toFixed(2) : '0.00';
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -132,7 +160,13 @@ export default function InventarioView({
         alerta: parseFloat(alerta) || 5,
         estado: estado || 'Operativo',
         fechaAdquisicion: fechaAdquisicion || new Date().toISOString().split('T')[0],
-        notas: notas.trim()
+        notas: notas.trim(),
+        metodoPago: metodoPago,
+        tipoPago: isTDC ? tipoPago : 'CONTADO',
+        plazoMeses: (isTDC && tipoPago === 'MESES') ? calcPlazoNum : 0,
+        conIntereses: (isTDC && tipoPago === 'MESES') ? conIntereses : false,
+        montoIntereses: (isTDC && tipoPago === 'MESES' && conIntereses) ? calcInteres : 0,
+        tarjetaId: isTDC ? metodoPago : ''
       });
       setShowAddModal(false);
     } catch (err) {
@@ -144,7 +178,7 @@ export default function InventarioView({
 
   return (
     <div className="space-y-5">
-      {/* Selector de Pestañas en Pastillas (Estilo Mina V2) */}
+      {/* Selector de pestañas en pastillas: Insumo | Compras | Herramientas */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-1.5 rounded-2xl sm:rounded-full shadow-sm inline-flex flex-wrap gap-1.5 w-full sm:w-max">
           <button
@@ -157,7 +191,7 @@ export default function InventarioView({
             }`}
           >
             <Boxes className="w-3.5 h-3.5" />
-            <span>Insumos (Pedidos)</span>
+            <span>Insumo</span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] ${
               activeTab === 'insumos' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
@@ -175,7 +209,7 @@ export default function InventarioView({
             }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Compras (Merch / Pruebas)</span>
+            <span>Compras</span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] ${
               activeTab === 'compras' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
@@ -193,21 +227,21 @@ export default function InventarioView({
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
-            <span>Maquinaria y Equipo</span>
+            <span>Herramientas</span>
             <span className={`px-2 py-0.5 rounded-full text-[10px] ${
               activeTab === 'maquinaria' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
-              {maquinariaList.length}
+              {herramientasList.length}
             </span>
           </button>
         </div>
 
-        {/* Info Pill Contextual */}
+        {/* Info contextual */}
         <div className="hidden lg:flex items-center gap-2 text-xs text-gray-500 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 px-3.5 py-1.5 rounded-full shadow-sm">
           <Info className="w-3.5 h-3.5 text-[#173865]" />
           {activeTab === 'insumos' && <span>Materiales directos vinculados al consumo en pedidos.</span>}
-          {activeTab === 'compras' && <span>Artículos pagados de Mina (sudaderas, muestras, vasos) no ligados a pedidos.</span>}
-          {activeTab === 'maquinaria' && <span>Activos, herramientas de instalación y maquinaria operativa de Mina.</span>}
+          {activeTab === 'compras' && <span>Artículos pagados de Mina no vinculados a pedidos específicos.</span>}
+          {activeTab === 'maquinaria' && <span>Herramientas, maquinaria y equipos de trabajo de Mina.</span>}
         </div>
       </div>
 
@@ -216,7 +250,7 @@ export default function InventarioView({
         {activeTab === 'insumos' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Insumos Registrados</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Insumos registrados</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{insumosList.length}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -226,7 +260,7 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Stock Bajo / Alertas</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Stock bajo / alertas</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-red-600">{insumosLowStock}</span>
                 <div className="w-9 h-9 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
@@ -236,7 +270,7 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valorización Insumos</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valorización insumos</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(insumosTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
@@ -250,7 +284,7 @@ export default function InventarioView({
         {activeTab === 'compras' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Artículos de Compra</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Artículos de compra</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasList.length}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -260,7 +294,7 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Piezas en Stock</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Piezas en stock</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasTotalStock}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -270,7 +304,7 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Inversión en Almacén</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Inversión en almacén</span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(comprasTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
@@ -284,9 +318,9 @@ export default function InventarioView({
         {activeTab === 'maquinaria' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Máquinas y Herramientas</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Total herramientas</span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{maquinariaList.length}</span>
+                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{herramientasList.length}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
                   <Wrench className="w-4 h-4" />
                 </div>
@@ -294,9 +328,9 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Equipos Operativos</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Equipos operativos</span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-green-600">{maquinariaOperativos}</span>
+                <span className="text-xl sm:text-2xl font-black text-green-600">{herramientasOperativos}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
@@ -304,9 +338,9 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valor de Activos</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valor de herramientas</span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-base sm:text-xl font-black text-[#173865] dark:text-blue-300 truncate">{formatMoney(maquinariaTotalValue)}</span>
+                <span className="text-base sm:text-xl font-black text-[#173865] dark:text-blue-300 truncate">{formatMoney(herramientasTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
                   <DollarSign className="w-4 h-4" />
                 </div>
@@ -334,9 +368,9 @@ export default function InventarioView({
         >
           <Plus className="w-4 h-4" />
           <span>
-            {activeTab === 'insumos' && 'Agregar Insumo'}
-            {activeTab === 'compras' && 'Agregar Compra'}
-            {activeTab === 'maquinaria' && 'Agregar Equipo / Máquina'}
+            {activeTab === 'insumos' && 'Agregar insumo'}
+            {activeTab === 'compras' && 'Agregar compra'}
+            {activeTab === 'maquinaria' && 'Agregar herramienta'}
           </span>
         </button>
       </div>
@@ -344,13 +378,11 @@ export default function InventarioView({
       {/* Items List Table */}
       <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-gray-800 dark:text-gray-100">
-              {activeTab === 'insumos' && 'Catálogo de Insumos y Materiales de Producción'}
-              {activeTab === 'compras' && 'Compras de Mina (Sudaderas, Vasos, Muestras y Pruebas)'}
-              {activeTab === 'maquinaria' && 'Maquinaria, Herramientas y Equipo de Instalación'}
-            </span>
-          </div>
+          <span className="text-sm font-bold text-gray-800 dark:text-gray-100">
+            {activeTab === 'insumos' && 'Catálogo de insumos y materiales'}
+            {activeTab === 'compras' && 'Compras de Mina (sudaderas, vasos, muestras)'}
+            {activeTab === 'maquinaria' && 'Herramientas y maquinaria de trabajo'}
+          </span>
           <span className="text-xs font-semibold text-gray-400">{filtered.length} registrados</span>
         </div>
 
@@ -361,38 +393,38 @@ export default function InventarioView({
                 {activeTab === 'insumos' && (
                   <>
                     <th className="py-3 px-1.5 text-center w-7"></th>
-                    <th className="py-3 px-2">Material / Insumo</th>
+                    <th className="py-3 px-2">Material / insumo</th>
                     <th className="py-3 px-2 text-center">Proveedor</th>
-                    <th className="py-3 px-2 text-center">Costo Unit.</th>
+                    <th className="py-3 px-2 text-center">Costo unit.</th>
                     <th className="py-3 px-2 text-center">Stock</th>
                     <th className="py-3 px-2 text-center">Estado</th>
-                    <th className="py-3 px-2 text-right">Valor Total</th>
+                    <th className="py-3 px-2 text-right">Valor total</th>
                     <th className="py-3 px-2 text-center">Acciones</th>
                   </>
                 )}
 
                 {activeTab === 'compras' && (
                   <>
-                    <th className="py-3 px-3">Artículo / Producto</th>
+                    <th className="py-3 px-3">Artículo / producto</th>
                     <th className="py-3 px-2 text-center">Categoría</th>
                     <th className="py-3 px-2 text-center">Proveedor</th>
-                    <th className="py-3 px-2 text-center">Costo Unit.</th>
-                    <th className="py-3 px-2 text-center">Stock / Pzas</th>
-                    <th className="py-3 px-2 text-right">Valor Total</th>
-                    <th className="py-3 px-2 text-center">Fecha Compra</th>
+                    <th className="py-3 px-2 text-center">Costo unit.</th>
+                    <th className="py-3 px-2 text-center">Stock / pzas</th>
+                    <th className="py-3 px-2 text-right">Valor total</th>
+                    <th className="py-3 px-2 text-center">Fecha compra</th>
                     <th className="py-3 px-2 text-center">Acciones</th>
                   </>
                 )}
 
                 {activeTab === 'maquinaria' && (
                   <>
-                    <th className="py-3 px-3">Equipo / Herramienta</th>
-                    <th className="py-3 px-2 text-center">Categoría / Área</th>
-                    <th className="py-3 px-2 text-center">Marca / Proveedor</th>
+                    <th className="py-3 px-3">Herramienta / equipo</th>
+                    <th className="py-3 px-2 text-center">Categoría</th>
+                    <th className="py-3 px-2 text-center">Marca / proveedor</th>
                     <th className="py-3 px-2 text-center">Condición</th>
                     <th className="py-3 px-2 text-center">Cantidad</th>
-                    <th className="py-3 px-2 text-right">Costo Adquisición</th>
-                    <th className="py-3 px-2 text-center">Fecha Adquisición</th>
+                    <th className="py-3 px-2 text-right">Costo adquisición</th>
+                    <th className="py-3 px-2 text-center">Fecha compra</th>
                     <th className="py-3 px-2 text-center">Acciones</th>
                   </>
                 )}
@@ -405,7 +437,7 @@ export default function InventarioView({
                   const isExpanded = expandedItemId === item.id;
                   const itemValue = (parseFloat(item.stock) || 1) * (parseFloat(item.precio) || 0);
 
-                  // VISTA DE INSUMOS
+                  // INSUMOS
                   if (activeTab === 'insumos') {
                     return (
                       <React.Fragment key={item.id}>
@@ -490,7 +522,6 @@ export default function InventarioView({
                           </td>
                         </tr>
 
-                        {/* Expanded Usos Detail */}
                         {isExpanded && (
                           <tr className="bg-gray-50/70 border-b border-gray-100">
                             <td colSpan={8} className="p-3 pl-8 pr-4">
@@ -498,7 +529,7 @@ export default function InventarioView({
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs font-bold uppercase tracking-wider text-[#173865] flex items-center gap-1.5">
                                     <Clock className="w-3.5 h-3.5" />
-                                    Historial de Usos y Mermas en Pedidos ({item.nombre})
+                                    Historial de usos y mermas en pedidos ({item.nombre})
                                   </span>
                                   <span className="text-[11px] text-gray-400 font-semibold">
                                     {item.usos?.length || 0} movimientos registrados
@@ -512,7 +543,7 @@ export default function InventarioView({
                                         <tr className="bg-gray-50 dark:bg-gray-800 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold">
                                           <th className="py-2 px-3 text-center">Tipo</th>
                                           <th className="py-2 px-3 text-center">Pedido</th>
-                                          <th className="py-2 px-3">Motivo / Descripción</th>
+                                          <th className="py-2 px-3">Motivo o descripción</th>
                                           <th className="py-2 px-3 text-center">Fecha</th>
                                           <th className="py-2 px-3 text-right">Cantidad</th>
                                         </tr>
@@ -559,7 +590,7 @@ export default function InventarioView({
                     );
                   }
 
-                  // VISTA DE COMPRAS (NO LIGADAS A PEDIDOS)
+                  // COMPRAS
                   if (activeTab === 'compras') {
                     return (
                       <tr key={item.id} className="hover:bg-gray-50/70 transition-colors">
@@ -574,7 +605,7 @@ export default function InventarioView({
 
                         <td className="py-3 px-2 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#173865]">
-                            {item.categoria || 'General'}
+                            {item.categoria || 'Compras generales'}
                           </span>
                         </td>
 
@@ -624,7 +655,7 @@ export default function InventarioView({
                     );
                   }
 
-                  // VISTA DE MAQUINARIA Y EQUIPO
+                  // HERRAMIENTAS
                   return (
                     <tr key={item.id} className="hover:bg-gray-50/70 transition-colors">
                       <td className="py-3 px-3">
@@ -639,7 +670,7 @@ export default function InventarioView({
 
                       <td className="py-3 px-2 text-center">
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                          {item.categoria || 'Taller'}
+                          {item.categoria || 'Maquinaria y equipo'}
                         </span>
                       </td>
 
@@ -678,14 +709,14 @@ export default function InventarioView({
                           <button
                             onClick={() => openAddModal(item)}
                             className="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-[#173865] flex items-center justify-center transition-colors"
-                            title="Editar equipo"
+                            title="Editar herramienta"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => onDeleteInsumo(item.id)}
                             className="w-8 h-8 rounded-full bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition-colors"
-                            title="Eliminar equipo"
+                            title="Eliminar herramienta"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -699,14 +730,9 @@ export default function InventarioView({
                   <td colSpan={8} className="p-12 text-center text-gray-400">
                     <Boxes className="w-10 h-10 mx-auto text-gray-300 mb-2" />
                     <p className="text-sm font-bold text-gray-500">
-                      {activeTab === 'insumos' && 'No hay insumos para pedidos registrados'}
-                      {activeTab === 'compras' && 'No hay compras generales registradas'}
-                      {activeTab === 'maquinaria' && 'No hay maquinaria o equipo registrado'}
-                    </p>
-                    <p className="text-xs mt-1">
-                      {activeTab === 'insumos' && 'Agrega insumos para deducción automática en pedidos.'}
-                      {activeTab === 'compras' && 'Registra sudaderas, muestras o pruebas pagadas por Mina.'}
-                      {activeTab === 'maquinaria' && 'Registra tus máquinas de impresión, planchas y herramientas de instalación.'}
+                      {activeTab === 'insumos' && 'No hay insumos registrados'}
+                      {activeTab === 'compras' && 'No hay compras registradas'}
+                      {activeTab === 'maquinaria' && 'No hay herramientas registradas'}
                     </p>
                   </td>
                 </tr>
@@ -716,25 +742,25 @@ export default function InventarioView({
         </div>
       </div>
 
-      {/* Add / Edit Modal (Multi-propósito para Insumos, Compras y Maquinaria) */}
+      {/* MODAL: AGREGAR O EDITAR (CON VINCULACIÓN A TDC Y MSI) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddModal(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 pb-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
-                  {formTipo === 'INSUMO' && <Boxes className="w-5 h-5" />}
-                  {formTipo === 'COMPRA' && <ShoppingBag className="w-5 h-5" />}
-                  {formTipo === 'MAQUINARIA' && <Wrench className="w-5 h-5" />}
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
+                  {formTipo === 'INSUMO' && <Boxes className="w-4 h-4" />}
+                  {formTipo === 'COMPRA' && <ShoppingBag className="w-4 h-4" />}
+                  {formTipo === 'MAQUINARIA' && <Wrench className="w-4 h-4" />}
                 </div>
                 <div>
-                  <h3 className="font-bold text-gray-900 dark:text-gray-100 text-lg">
-                    {editingItem ? 'Editar Registro' : 'Nuevo Registro de Inventario'}
+                  <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
+                    {editingItem ? 'Editar registro' : 'Nuevo registro de inventario'}
                   </h3>
                   <span className="text-xs text-gray-400">
-                    {formTipo === 'INSUMO' && 'Insumo de producción ligado a pedidos'}
-                    {formTipo === 'COMPRA' && 'Compra de Mina no vinculada a pedidos'}
-                    {formTipo === 'MAQUINARIA' && 'Herramienta, activo o equipo de taller'}
+                    {formTipo === 'INSUMO' && 'Insumo de producción'}
+                    {formTipo === 'COMPRA' && 'Compra de Mina'}
+                    {formTipo === 'MAQUINARIA' && 'Herramientas y maquinaria'}
                   </span>
                 </div>
               </div>
@@ -743,45 +769,54 @@ export default function InventarioView({
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4 overflow-y-auto flex-1">
-              {/* Selector de Tipo en Pastillas */}
+            <form onSubmit={handleSave} className="p-5 space-y-3.5 overflow-y-auto flex-1 text-xs">
+              {/* Selector de Tipo en Pastillas (Solo 3: Insumo | Compras | Herramientas) */}
               <div>
-                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1.5">
-                  Tipo de Inventario
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  Tipo de inventario
                 </label>
                 <div className="grid grid-cols-3 gap-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-full text-xs font-bold">
                   <button
                     type="button"
-                    onClick={() => setFormTipo('INSUMO')}
+                    onClick={() => {
+                      setFormTipo('INSUMO');
+                      setCategoria('Insumos');
+                    }}
                     className={`py-2 px-3 rounded-full transition-all text-center ${
                       formTipo === 'INSUMO'
                         ? 'bg-[#173865] text-white shadow-sm'
                         : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                     }`}
                   >
-                    📦 Insumo
+                    Insumo
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFormTipo('COMPRA')}
+                    onClick={() => {
+                      setFormTipo('COMPRA');
+                      setCategoria('Compras generales');
+                    }}
                     className={`py-2 px-3 rounded-full transition-all text-center ${
                       formTipo === 'COMPRA'
                         ? 'bg-[#173865] text-white shadow-sm'
                         : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                     }`}
                   >
-                    🛍️ Compra
+                    Compras
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFormTipo('MAQUINARIA')}
+                    onClick={() => {
+                      setFormTipo('MAQUINARIA');
+                      setCategoria('Maquinaria y equipo');
+                    }}
                     className={`py-2 px-3 rounded-full transition-all text-center ${
                       formTipo === 'MAQUINARIA'
                         ? 'bg-[#173865] text-white shadow-sm'
                         : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
                     }`}
                   >
-                    ⚙️ Maquinaria
+                    Herramientas
                   </button>
                 </div>
               </div>
@@ -789,9 +824,9 @@ export default function InventarioView({
               {/* Nombre */}
               <div>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                  {formTipo === 'INSUMO' && 'Nombre del Insumo / Material'}
-                  {formTipo === 'COMPRA' && 'Artículo / Producto Comprado (ej. Sudaderas, Vasos)'}
-                  {formTipo === 'MAQUINARIA' && 'Nombre de la Máquina / Herramienta / Equipo'}
+                  {formTipo === 'INSUMO' && 'Nombre del insumo'}
+                  {formTipo === 'COMPRA' && 'Nombre del artículo o producto'}
+                  {formTipo === 'MAQUINARIA' && 'Nombre de la herramienta o equipo'}
                 </label>
                 <input
                   type="text"
@@ -808,17 +843,21 @@ export default function InventarioView({
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                     Categoría
                   </label>
-                  <input
-                    type="text"
+                  <PillSelect
                     value={categoria}
-                    onChange={(e) => setCategoria(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    onChange={(val) => setCategoria(val)}
+                    options={[
+                      { value: 'Insumos', label: 'Insumos' },
+                      { value: 'Compras generales', label: 'Compras generales' },
+                      { value: 'Maquinaria y equipo', label: 'Maquinaria y equipo' },
+                      { value: 'Otros', label: 'Otros' }
+                    ]}
                   />
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Proveedor / Marca / Tienda
+                    Proveedor o tienda
                   </label>
                   <input
                     type="text"
@@ -833,7 +872,7 @@ export default function InventarioView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    {formTipo === 'MAQUINARIA' ? 'Costo de Adquisición ($)' : 'Costo Unitario ($)'}
+                    {formTipo === 'MAQUINARIA' ? 'Costo de adquisición ($)' : 'Costo unitario ($)'}
                   </label>
                   <input
                     type="number"
@@ -847,7 +886,7 @@ export default function InventarioView({
 
                 <div>
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    {formTipo === 'MAQUINARIA' ? 'Cantidad de Equipos' : 'Cantidad / Stock Disponible'}
+                    {formTipo === 'MAQUINARIA' ? 'Cantidad de herramientas' : 'Cantidad o stock disponible'}
                   </label>
                   <input
                     type="number"
@@ -860,27 +899,178 @@ export default function InventarioView({
                 </div>
               </div>
 
-              {/* Alerta de Stock Mínimo (Insumos y Compras) o Condición (Maquinaria) */}
+              {/* SECCIÓN DE MÉTODO DE PAGO Y VINCULACIÓN CON TDC / MESES */}
+              <div className="p-3.5 bg-blue-50/50 dark:bg-gray-800/60 border border-blue-100 dark:border-gray-700 rounded-2xl space-y-3">
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    ¿Con qué método se pagó?
+                  </label>
+                  <PillSelect
+                    value={metodoPago}
+                    onChange={(val) => setMetodoPago(val)}
+                    options={[
+                      { value: 'Efectivo', label: 'Efectivo' },
+                      { value: 'Transferencia', label: 'Transferencia' },
+                      { value: 'NU TDC', label: 'Nu TDC (Tarjeta de crédito)' },
+                      { value: 'PLATA TDC', label: 'Plata TDC (Tarjeta de crédito)' },
+                      { value: 'MERCADO PAGO', label: 'Mercado Pago TDC (Tarjeta de crédito)' }
+                    ]}
+                  />
+                </div>
+
+                {/* Si se pagó con TDC, preguntar si de contado o a meses */}
+                {isTDC && (
+                  <div className="space-y-3 pt-1 border-t border-blue-100 dark:border-gray-700">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                        Forma de pago con tarjeta
+                      </label>
+                      <div className="grid grid-cols-2 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setTipoPago('CONTADO')}
+                          className={`py-1.5 px-3 rounded-full transition-all text-center ${
+                            tipoPago === 'CONTADO'
+                              ? 'bg-[#173865] text-white shadow-xs'
+                              : 'text-gray-600 dark:text-gray-300'
+                          }`}
+                        >
+                          De contado
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTipoPago('MESES')}
+                          className={`py-1.5 px-3 rounded-full transition-all text-center ${
+                            tipoPago === 'MESES'
+                              ? 'bg-[#173865] text-white shadow-xs'
+                              : 'text-gray-600 dark:text-gray-300'
+                          }`}
+                        >
+                          A meses
+                        </button>
+                      </div>
+                    </div>
+
+                    {tipoPago === 'MESES' && (
+                      <div className="space-y-3 pt-2">
+                        {/* Selector con o sin intereses */}
+                        <div>
+                          <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                            Modalidad de intereses
+                          </label>
+                          <div className="grid grid-cols-2 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConIntereses(false);
+                                setMontoIntereses('');
+                              }}
+                              className={`py-1.5 px-3 rounded-full transition-all text-center ${
+                                !conIntereses
+                                  ? 'bg-[#173865] text-white shadow-xs'
+                                  : 'text-gray-600 dark:text-gray-300'
+                              }`}
+                            >
+                              Sin intereses
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConIntereses(true)}
+                              className={`py-1.5 px-3 rounded-full transition-all text-center ${
+                                conIntereses
+                                  ? 'bg-[#173865] text-white shadow-xs'
+                                  : 'text-gray-600 dark:text-gray-300'
+                              }`}
+                            >
+                              Con intereses
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Plazo en meses (input libre) */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                              Plazo a meses
+                            </label>
+                            <div className="relative">
+                              <input
+                                type="number"
+                                min="1"
+                                value={plazoMeses}
+                                onChange={(e) => setPlazoMeses(e.target.value)}
+                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-4 pr-16 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                              />
+                              <span className="absolute right-3.5 top-2 text-xs font-semibold text-gray-400">
+                                meses
+                              </span>
+                            </div>
+                          </div>
+
+                          {conIntereses && (
+                            <div>
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                                Intereses adicionales ($)
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={montoIntereses}
+                                onChange={(e) => setMontoIntereses(e.target.value)}
+                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-4 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Resumen de cálculo y aviso de vinculación */}
+                        <div className="p-2.5 bg-white dark:bg-gray-900 border border-blue-200 dark:border-gray-700 rounded-2xl flex items-center justify-between">
+                          <div>
+                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Pago mensual estimado</span>
+                            <span className="text-sm font-black text-[#173865] dark:text-blue-300">
+                              {formatMoney(parseFloat(calcPagoMensual))} / mes
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Total con intereses</span>
+                            <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                              {formatMoney(calcTotalFinal)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#173865] dark:text-blue-300 font-semibold">
+                          <Check className="w-3.5 h-3.5 text-green-600 shrink-0" />
+                          <span>Se sincronizará automáticamente en Cuentas &gt; Tarjetas &amp; MSI.</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Alerta de Stock o Condición */}
               {formTipo === 'MAQUINARIA' ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Condición / Estado Operativo
+                      Condición o estado operativo
                     </label>
-                    <select
+                    <PillSelect
                       value={estado}
-                      onChange={(e) => setEstado(e.target.value)}
-                      className="select-pill w-full bg-gray-50 dark:bg-gray-800 text-xs font-semibold text-gray-800 dark:text-gray-100 px-4 py-2.5 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
-                    >
-                      <option value="Excelente">Excelente</option>
-                      <option value="Operativo">Operativo</option>
-                      <option value="En Mantenimiento">En Mantenimiento</option>
-                    </select>
+                      onChange={(val) => setEstado(val)}
+                      options={[
+                        { value: 'Excelente', label: 'Excelente' },
+                        { value: 'Operativo', label: 'Operativo' },
+                        { value: 'En Mantenimiento', label: 'En mantenimiento' }
+                      ]}
+                    />
                   </div>
 
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Fecha de Adquisición
+                      Fecha de compra
                     </label>
                     <input
                       type="date"
@@ -894,7 +1084,7 @@ export default function InventarioView({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Alerta de Stock Mínimo
+                      Alerta de stock mínimo
                     </label>
                     <input
                       type="number"
@@ -908,7 +1098,7 @@ export default function InventarioView({
 
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Fecha de Compra
+                      Fecha de compra
                     </label>
                     <input
                       type="date"
@@ -923,7 +1113,7 @@ export default function InventarioView({
               {/* Notas */}
               <div>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                  Notas / Observaciones
+                  Notas u observaciones
                 </label>
                 <textarea
                   rows="2"
@@ -947,7 +1137,7 @@ export default function InventarioView({
                   disabled={loading}
                   className="px-6 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
                 >
-                  {loading ? 'Guardando...' : editingItem ? 'Actualizar Registro' : 'Guardar en Inventario'}
+                  {loading ? 'Guardando...' : editingItem ? 'Actualizar registro' : 'Guardar en inventario'}
                 </button>
               </div>
             </form>

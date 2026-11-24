@@ -35,6 +35,19 @@ def init_finanzas_db():
         with SessionLocal() as db_session:
             tarjetas_existentes = db_session.query(models.TarjetaCredito).count()
             if tarjetas_existentes == 0:
+        # Compras MSI columns
+        col_names_msi = [c["name"] for c in inspect(engine).get_columns("compras_msi")]
+        with engine.connect() as conn:
+            if "con_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN con_intereses BOOLEAN DEFAULT FALSE")
+            if "monto_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN monto_intereses FLOAT DEFAULT 0.0")
+            if "monto_total_con_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN monto_total_con_intereses FLOAT DEFAULT 0.0")
+            if "origen_inventario_id" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN origen_inventario_id INTEGER")
+            conn.exec_driver_sql("UPDATE tarjetas_credito SET nombre = 'Plata TDC' WHERE id = 'PLATA TDC' OR nombre = 'Plata Card'")
+            conn.commit()
                 defaults = [
                     models.TarjetaCredito(
                         id="NU TDC",
@@ -49,7 +62,7 @@ def init_finanzas_db():
                     ),
                     models.TarjetaCredito(
                         id="PLATA TDC",
-                        nombre="Plata Card",
+                        nombre="Plata TDC",
                         banco="Plata",
                         dia_corte=1,
                         dia_pago=1,
@@ -1146,7 +1159,11 @@ def listar_compras_msi(db: Session = Depends(get_db)):
             "saldoRestante": saldo_rest,
             "fechaInicio": c.fecha_inicio,
             "estado": c.estado,
-            "notas": c.notas or ""
+            "notas": c.notas or "",
+            "conIntereses": bool(getattr(c, "con_intereses", False)),
+            "montoIntereses": round(float(getattr(c, "monto_intereses", 0.0) or 0.0), 2),
+            "montoTotalConIntereses": round(float(getattr(c, "monto_total_con_intereses", 0.0) or c.monto_total), 2),
+            "origenInventarioId": getattr(c, "origen_inventario_id", None)
         })
     return resultado
 
@@ -1155,7 +1172,10 @@ def listar_compras_msi(db: Session = Depends(get_db)):
 def guardar_compra_msi(item: schemas.CompraMSISchema, db: Session = Depends(get_db)):
     # Calcular monto mensual si no viene
     plazo = max(1, item.plazoMeses or 1)
-    m_mensual = round(item.montoMensual or (item.montoTotal / plazo), 2)
+    con_int = bool(item.conIntereses)
+    m_int = float(item.montoIntereses or 0.0) if con_int else 0.0
+    total_efectivo = float(item.montoTotal) + m_int
+    m_mensual = round(item.montoMensual or (total_efectivo / plazo), 2)
     f_inicio = item.fechaInicio or datetime.date.today().isoformat()
 
     if item.id:
@@ -1171,6 +1191,9 @@ def guardar_compra_msi(item: schemas.CompraMSISchema, db: Session = Depends(get_
             c.fecha_inicio = f_inicio
             c.estado = "LIQUIDADA" if (item.mesesPagados or 0) >= plazo else (item.estado or "ACTIVA")
             c.notas = item.notas or ""
+            c.con_intereses = con_int
+            c.monto_intereses = m_int
+            c.monto_total_con_intereses = total_efectivo
             db.commit()
             return {"status": "success", "id": c.id}
 
@@ -1184,7 +1207,10 @@ def guardar_compra_msi(item: schemas.CompraMSISchema, db: Session = Depends(get_
         meses_pagados=item.mesesPagados or 0,
         fecha_inicio=f_inicio,
         estado="LIQUIDADA" if (item.mesesPagados or 0) >= plazo else "ACTIVA",
-        notas=item.notas or ""
+        notas=item.notas or "",
+        con_intereses=con_int,
+        monto_intereses=m_int,
+        monto_total_con_intereses=total_efectivo
     )
     db.add(nueva)
     db.commit()
