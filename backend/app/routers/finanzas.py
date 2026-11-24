@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import inspect
 from typing import Optional, List, Dict, Any
-from ..database import get_db, engine
+from ..database import get_db, engine, SessionLocal
 from ..models import all_models as models
 from ..schemas import all_schemas as schemas
 import datetime
@@ -31,6 +31,48 @@ def init_finanzas_db():
             if "cancelado_fecha" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_fecha VARCHAR DEFAULT ''")
             conn.commit()
+        # Seed Tarjetas iniciales si no existen
+        with SessionLocal() as db_session:
+            tarjetas_existentes = db_session.query(models.TarjetaCredito).count()
+            if tarjetas_existentes == 0:
+                defaults = [
+                    models.TarjetaCredito(
+                        id="NU TDC",
+                        nombre="Nu TDC",
+                        banco="Nu",
+                        dia_corte=25,
+                        dia_pago=5,
+                        offset_pago_mes=1,
+                        limite_credito=0.0,
+                        color="#820AD1",
+                        activa=True
+                    ),
+                    models.TarjetaCredito(
+                        id="PLATA TDC",
+                        nombre="Plata Card",
+                        banco="Plata",
+                        dia_corte=1,
+                        dia_pago=1,
+                        offset_pago_mes=1,
+                        limite_credito=0.0,
+                        color="#1E293B",
+                        activa=True
+                    ),
+                    models.TarjetaCredito(
+                        id="MERCADO PAGO",
+                        nombre="Mercado Pago TDC",
+                        banco="Mercado Pago",
+                        dia_corte=7,
+                        dia_pago=17,
+                        offset_pago_mes=0,
+                        limite_credito=0.0,
+                        color="#009EE3",
+                        activa=True
+                    ),
+                ]
+                db_session.add_all(defaults)
+                db_session.commit()
+
     except Exception as e:
         print("Finanzas DB migration warning:", e)
 
@@ -888,3 +930,288 @@ def resumen_resico_mensual(year: Optional[int] = None, month: Optional[int] = No
     }
 
 
+
+
+# ============================================================
+# TARJETAS DE CRÉDITO Y COMPRAS A MESES SIN INTERESES (MSI)
+# ============================================================
+import calendar
+
+def calcular_fechas_tarjeta(dia_corte: int, dia_pago: int, offset_pago_mes: int, ref_date: datetime.date = None):
+    if ref_date is None:
+        ref_date = datetime.date.today()
+
+    year = ref_date.year
+    month = ref_date.month
+
+    # 1. Próximo corte y último corte
+    max_day_this_month = calendar.monthrange(year, month)[1]
+    corte_this_month = datetime.date(year, month, min(dia_corte, max_day_this_month))
+
+    if ref_date <= corte_this_month:
+        proximo_corte = corte_this_month
+        prev_month = 12 if month == 1 else month - 1
+        prev_year = year - 1 if month == 1 else year
+        max_day_prev = calendar.monthrange(prev_year, prev_month)[1]
+        ultimo_corte = datetime.date(prev_year, prev_month, min(dia_corte, max_day_prev))
+    else:
+        next_month = 1 if month == 12 else month + 1
+        next_year = year + 1 if month == 12 else year
+        max_day_next = calendar.monthrange(next_year, next_month)[1]
+        proximo_corte = datetime.date(next_year, next_month, min(dia_corte, max_day_next))
+        ultimo_corte = corte_this_month
+
+    # 2. Fecha límite de pago para el periodo actual
+    target_pago_month = ultimo_corte.month + offset_pago_mes
+    target_pago_year = ultimo_corte.year
+    while target_pago_month > 12:
+        target_pago_month -= 12
+        target_pago_year += 1
+    max_day_pago = calendar.monthrange(target_pago_year, target_pago_month)[1]
+    proximo_pago = datetime.date(target_pago_year, target_pago_month, min(dia_pago, max_day_pago))
+
+    if ref_date > proximo_pago:
+        target_pago_month2 = proximo_corte.month + offset_pago_mes
+        target_pago_year2 = proximo_corte.year
+        while target_pago_month2 > 12:
+            target_pago_month2 -= 12
+            target_pago_year2 += 1
+        max_day_pago2 = calendar.monthrange(target_pago_year2, target_pago_month2)[1]
+        proximo_pago = datetime.date(target_pago_year2, target_pago_month2, min(dia_pago, max_day_pago2))
+
+    dias_para_corte = (proximo_corte - ref_date).days
+    dias_para_pago = (proximo_pago - ref_date).days
+
+    if dias_para_pago < 0:
+        estado_alerta = "VENCIDO"
+    elif dias_para_pago == 0:
+        estado_alerta = "HOY"
+    elif dias_para_pago <= 3:
+        estado_alerta = "URGENTE"
+    elif dias_para_pago <= 7:
+        estado_alerta = "PROXIMO"
+    else:
+        estado_alerta = "TRANQUILO"
+
+    pago_diferido_month = proximo_corte.month + offset_pago_mes + 1
+    pago_diferido_year = proximo_corte.year
+    while pago_diferido_month > 12:
+        pago_diferido_month -= 12
+        pago_diferido_year += 1
+    max_diferido = calendar.monthrange(pago_diferido_year, pago_diferido_month)[1]
+    fecha_pago_diferido = datetime.date(pago_diferido_year, pago_diferido_month, min(dia_pago, max_diferido))
+    dias_financiamiento = (fecha_pago_diferido - ref_date).days
+
+    meses_nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    f_corte_str = f"{proximo_corte.day} de {meses_nombres[proximo_corte.month - 1]}"
+    f_pago_str = f"{proximo_pago.day} de {meses_nombres[proximo_pago.month - 1]}"
+    f_diferido_str = f"{fecha_pago_diferido.day} de {meses_nombres[fecha_pago_diferido.month - 1]}"
+
+    if dias_para_corte <= 4:
+        consejo = f"¡Atención! Corte en {dias_para_corte} día(s) ({f_corte_str}). Si compras hoy, vence el {f_pago_str}. Si esperas a después del corte, pagarás hasta el {f_diferido_str} ({dias_financiamiento} días de crédito)."
+    else:
+        consejo = f"Corte en {dias_para_corte} días ({f_corte_str}). Tu próximo pago vence el {f_pago_str} (en {dias_para_pago} días)."
+
+    return {
+        "proximoCorte": proximo_corte.isoformat(),
+        "diasParaCorte": dias_para_corte,
+        "proximoPago": proximo_pago.isoformat(),
+        "diasParaPago": dias_para_pago,
+        "estadoAlerta": estado_alerta,
+        "fechaPagoDiferido": fecha_pago_diferido.isoformat(),
+        "diasFinanciamiento": dias_financiamiento,
+        "consejo": consejo
+    }
+
+
+@router.get("/tarjetas")
+def listar_tarjetas_credito(db: Session = Depends(get_db)):
+    tarjetas = db.query(models.TarjetaCredito).order_by(models.TarjetaCredito.nombre.asc()).all()
+    resultado = []
+    
+    total_deuda_todas = 0.0
+    total_mes_todas = 0.0
+    alertas_activas = []
+
+    for t in tarjetas:
+        calcs = calcular_fechas_tarjeta(t.dia_corte, t.dia_pago, t.offset_pago_mes)
+        
+        # Compras a MSI asociadas
+        msi_items = db.query(models.CompraMSI).filter(
+            models.CompraMSI.tarjeta_id == t.id,
+            models.CompraMSI.estado == "ACTIVA"
+        ).all()
+
+        total_mes_msi = sum(m.monto_mensual for m in msi_items)
+        deuda_restante = sum(max(0.0, m.monto_total - (m.meses_pagados * m.monto_mensual)) for m in msi_items)
+
+        total_deuda_todas += deuda_restante
+        total_mes_todas += total_mes_msi
+
+        if calcs["estadoAlerta"] in ["URGENTE", "HOY", "VENCIDO"]:
+            alertas_activas.append({
+                "tarjetaId": t.id,
+                "tarjetaNombre": t.nombre,
+                "estadoAlerta": calcs["estadoAlerta"],
+                "diasParaPago": calcs["diasParaPago"],
+                "fechaPago": calcs["proximoPago"],
+                "montoMes": round(total_mes_msi, 2),
+                "deudaRestante": round(deuda_restante, 2),
+                "color": t.color
+            })
+
+        resultado.append({
+            "id": t.id,
+            "nombre": t.nombre,
+            "banco": t.banco,
+            "diaCorte": t.dia_corte,
+            "diaPago": t.dia_pago,
+            "offsetPagoMes": t.offset_pago_mes,
+            "limiteCredito": t.limite_credito,
+            "color": t.color,
+            "activa": t.activa,
+            "proximoCorte": calcs["proximoCorte"],
+            "diasParaCorte": calcs["diasParaCorte"],
+            "proximoPago": calcs["proximoPago"],
+            "diasParaPago": calcs["diasParaPago"],
+            "estadoAlerta": calcs["estadoAlerta"],
+            "consejo": calcs["consejo"],
+            "diasFinanciamiento": calcs["diasFinanciamiento"],
+            "fechaPagoDiferido": calcs["fechaPagoDiferido"],
+            "totalMesMSI": round(total_mes_msi, 2),
+            "deudaRestante": round(deuda_restante, 2),
+            "comprasActivas": len(msi_items)
+        })
+
+    return {
+        "tarjetas": resultado,
+        "resumenGlobal": {
+            "totalDeudaMSI": round(total_deuda_todas, 2),
+            "totalPagarEsteMesMSI": round(total_mes_todas, 2),
+            "alertas": alertas_activas
+        }
+    }
+
+
+@router.post("/tarjetas")
+def guardar_tarjeta_credito(tarjeta: schemas.TarjetaCreditoSchema, db: Session = Depends(get_db)):
+    t = db.query(models.TarjetaCredito).filter(models.TarjetaCredito.id == tarjeta.id).first()
+    if t:
+        t.nombre = tarjeta.nombre
+        t.banco = tarjeta.banco or ""
+        t.dia_corte = tarjeta.diaCorte
+        t.dia_pago = tarjeta.diaPago
+        t.offset_pago_mes = tarjeta.offsetPagoMes if tarjeta.offsetPagoMes is not None else 1
+        t.limite_credito = tarjeta.limiteCredito or 0.0
+        t.color = tarjeta.color or "#173865"
+        t.activa = tarjeta.activa if tarjeta.activa is not None else True
+        db.commit()
+        return {"status": "success", "id": t.id}
+
+    nueva = models.TarjetaCredito(
+        id=tarjeta.id,
+        nombre=tarjeta.nombre,
+        banco=tarjeta.banco or "",
+        dia_corte=tarjeta.diaCorte,
+        dia_pago=tarjeta.diaPago,
+        offset_pago_mes=tarjeta.offsetPagoMes if tarjeta.offsetPagoMes is not None else 1,
+        limite_credito=tarjeta.limiteCredito or 0.0,
+        color=tarjeta.color or "#173865",
+        activa=tarjeta.activa if tarjeta.activa is not None else True
+    )
+    db.add(nueva)
+    db.commit()
+    return {"status": "success", "id": nueva.id}
+
+
+@router.get("/compras-msi")
+def listar_compras_msi(db: Session = Depends(get_db)):
+    items = db.query(models.CompraMSI).order_by(models.CompraMSI.id.desc()).all()
+    resultado = []
+    for c in items:
+        meses_rest = max(0, c.plazo_meses - c.meses_pagados)
+        saldo_rest = round(max(0.0, c.monto_total - (c.meses_pagados * c.monto_mensual)), 2)
+        resultado.append({
+            "id": c.id,
+            "tarjetaId": c.tarjeta_id,
+            "tarjetaNombre": c.tarjeta.nombre if c.tarjeta else c.tarjeta_id,
+            "tarjetaColor": c.tarjeta.color if c.tarjeta else "#173865",
+            "concepto": c.concepto,
+            "categoria": c.categoria,
+            "montoTotal": round(c.monto_total, 2),
+            "plazoMeses": c.plazo_meses,
+            "montoMensual": round(c.monto_mensual, 2),
+            "mesesPagados": c.meses_pagados,
+            "mesesRestantes": meses_rest,
+            "saldoRestante": saldo_rest,
+            "fechaInicio": c.fecha_inicio,
+            "estado": c.estado,
+            "notas": c.notas or ""
+        })
+    return resultado
+
+
+@router.post("/compras-msi")
+def guardar_compra_msi(item: schemas.CompraMSISchema, db: Session = Depends(get_db)):
+    # Calcular monto mensual si no viene
+    plazo = max(1, item.plazoMeses or 1)
+    m_mensual = round(item.montoMensual or (item.montoTotal / plazo), 2)
+    f_inicio = item.fechaInicio or datetime.date.today().isoformat()
+
+    if item.id:
+        c = db.query(models.CompraMSI).filter(models.CompraMSI.id == item.id).first()
+        if c:
+            c.tarjeta_id = item.tarjetaId
+            c.concepto = item.concepto
+            c.categoria = item.categoria or "Maquinaria y Equipo"
+            c.monto_total = item.montoTotal
+            c.plazo_meses = plazo
+            c.monto_mensual = m_mensual
+            c.meses_pagados = item.mesesPagados or 0
+            c.fecha_inicio = f_inicio
+            c.estado = "LIQUIDADA" if (item.mesesPagados or 0) >= plazo else (item.estado or "ACTIVA")
+            c.notas = item.notas or ""
+            db.commit()
+            return {"status": "success", "id": c.id}
+
+    nueva = models.CompraMSI(
+        tarjeta_id=item.tarjetaId,
+        concepto=item.concepto,
+        categoria=item.categoria or "Maquinaria y Equipo",
+        monto_total=item.montoTotal,
+        plazo_meses=plazo,
+        monto_mensual=m_mensual,
+        meses_pagados=item.mesesPagados or 0,
+        fecha_inicio=f_inicio,
+        estado="LIQUIDADA" if (item.mesesPagados or 0) >= plazo else "ACTIVA",
+        notas=item.notas or ""
+    )
+    db.add(nueva)
+    db.commit()
+    db.refresh(nueva)
+    return {"status": "success", "id": nueva.id}
+
+
+@router.post("/compras-msi/{compra_id}/abonar-mes")
+def abonar_mes_msi(compra_id: int, db: Session = Depends(get_db)):
+    c = db.query(models.CompraMSI).filter(models.CompraMSI.id == compra_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Compra a MSI no encontrada")
+    
+    c.meses_pagados += 1
+    if c.meses_pagados >= c.plazo_meses:
+        c.estado = "LIQUIDADA"
+    db.commit()
+    return {
+        "status": "success", 
+        "mesesPagados": c.meses_pagados, 
+        "mesesRestantes": max(0, c.plazo_meses - c.meses_pagados),
+        "estado": c.estado
+    }
+
+
+@router.delete("/compras-msi/{compra_id}")
+def eliminar_compra_msi(compra_id: int, db: Session = Depends(get_db)):
+    db.query(models.CompraMSI).filter(models.CompraMSI.id == compra_id).delete()
+    db.commit()
+    return {"status": "success"}

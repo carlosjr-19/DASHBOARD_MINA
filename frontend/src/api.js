@@ -281,5 +281,54 @@ export const api = {
     });
     if (!res.ok) throw new Error('Error al eliminar pendiente');
     return res.json();
-  }
+  },
+
+  // Tarjetas de Crédito y Meses Sin Intereses (MSI)
+  async getTarjetas() {
+    const res = await fetch(`${BASE_URL}/finanzas/tarjetas`);
+    if (!res.ok) throw new Error('Error al cargar tarjetas de crédito');
+    return res.json();
+  },
+
+  async saveTarjeta(tarjeta) {
+    const res = await fetch(`${BASE_URL}/finanzas/tarjetas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(tarjeta)
+    });
+    if (!res.ok) throw new Error('Error al guardar tarjeta');
+    return res.json();
+  },
+
+  async getComprasMSI() {
+    const res = await fetch(`${BASE_URL}/finanzas/compras-msi`);
+    if (!res.ok) throw new Error('Error al cargar compras a MSI');
+    return res.json();
+  },
+
+  async saveCompraMSI(compra) {
+    const res = await fetch(`${BASE_URL}/finanzas/compras-msi`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(compra)
+    });
+    if (!res.ok) throw new Error('Error al guardar compra a MSI');
+    return res.json();
+  },
+
+  async abonarMesMSI(id) {
+    const res = await fetch(`${BASE_URL}/finanzas/compras-msi/${id}/abonar-mes`, {
+      method: 'POST'
+    });
+    if (!res.ok) throw new Error('Error al registrar abono del mes');
+    return res.json();
+  },
+
+  async deleteCompraMSI(id) {
+    const res = await fetch(`${BASE_URL}/finanzas/compras-msi/${id}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Error al eliminar compra a MSI');
+    return res.json();
+  },
 };

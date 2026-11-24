@@ -18,6 +18,8 @@ import {
   X
 } from 'lucide-react';
 import ResicoDeclaracionView from '../components/ResicoDeclaracionView';
+import TarjetasCreditoView from '../components/TarjetasCreditoView';
+import { api } from '../api';
 
 const CUENTAS = [
   'NU MINA',
@@ -57,6 +59,15 @@ export default function FinanzasView({
   const [cancelMotivo, setCancelMotivo] = useState('');
   const [cancelAutor, setCancelAutor] = useState('Nathy');
   const [cancelling, setCancelling] = useState(false);
+  const [tarjetasAlertas, setTarjetasAlertas] = useState([]);
+
+  React.useEffect(() => {
+    api.getTarjetas()
+      .then(d => {
+        setTarjetasAlertas(d?.resumenGlobal?.alertas || []);
+      })
+      .catch(() => {});
+  }, []);
 
   const normalizeCategoria = (cat) => {
     if (!cat) return 'Otros';
@@ -337,6 +348,24 @@ export default function FinanzasView({
         </div>
       </div>
 
+      {/* Alerta Global de Tarjetas si hay pagos cercanos y no se está en la pestaña de tarjetas */}
+      {tarjetasAlertas.length > 0 && activeTab !== 'tarjetas' && (
+        <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl sm:rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+            <p className="text-xs font-bold text-amber-900">
+              ¡Alerta de pago! Tienes {tarjetasAlertas.length} tarjeta(s) con fecha de pago próxima ({tarjetasAlertas.map(a => a.tarjetaNombre).join(', ')}).
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveTab('tarjetas')}
+            className="px-4 py-1.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-sm shrink-0 transition-all self-start sm:self-auto"
+          >
+            Ver Tarjetas & MSI
+          </button>
+        </div>
+      )}
+
       {/* Tabs Switcher: en móvil esquinas ligeramente redondeadas (rounded-2xl), en web pastilla */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-white dark:bg-gray-900 p-2 sm:p-1.5 rounded-2xl sm:rounded-full shadow-sm border border-gray-100 dark:border-gray-800 w-full sm:w-max max-w-full">
@@ -361,6 +390,35 @@ export default function FinanzasView({
             >
               {filtered.length}
             </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('tarjetas')}
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+              activeTab === 'tarjetas'
+                ? 'bg-[#173865] text-white shadow-md'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4" />
+              <span>Tarjetas & MSI</span>
+            </div>
+            {tarjetasAlertas.length > 0 ? (
+              <span className="min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none bg-amber-500 text-white animate-pulse">
+                {tarjetasAlertas.length}
+              </span>
+            ) : (
+              <span
+                className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
+                  activeTab === 'tarjetas'
+                    ? 'bg-white text-[#173865]'
+                    : 'bg-blue-50 text-[#173865]'
+                }`}
+              >
+                TDC
+              </span>
+            )}
           </button>
 
           <button
@@ -891,6 +949,11 @@ export default function FinanzasView({
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB: TARJETAS Y MESES SIN INTERESES (MSI) */}
+      {activeTab === 'tarjetas' && (
+        <TarjetasCreditoView onOpenEgreso={onOpenEgreso} />
       )}
 
       {/* TAB 3: DECLARACION Y RESICO SAT */}
