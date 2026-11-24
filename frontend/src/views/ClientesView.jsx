@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, 
   Search, 
@@ -10,8 +10,14 @@ import {
   ChevronDown,
   ChevronRight,
   X,
-  ShoppingBag
+  ShoppingBag,
+  Package,
+  Trash2,
+  Tag,
+  Layers,
+  Sparkles
 } from 'lucide-react';
+import { api } from '../api';
 
 export default function ClientesView({ 
   clientes = [], 
@@ -24,6 +30,16 @@ export default function ClientesView({
   const [editingCliente, setEditingCliente] = useState(null);
   const [selectedClienteHistory, setSelectedClienteHistory] = useState(null);
   const [expandedOrders, setExpandedOrders] = useState({});
+
+  // Historial de Productos del Cliente
+  const [activeHistoryTab, setActiveHistoryTab] = useState('pedidos'); // 'pedidos' | 'productos'
+  const [clienteProductos, setClienteProductos] = useState([]);
+  const [loadingProductos, setLoadingProductos] = useState(false);
+  const [searchProductos, setSearchProductos] = useState('');
+  const [showAddProductoModal, setShowAddProductoModal] = useState(false);
+  const [newProdNombre, setNewProdNombre] = useState('');
+  const [newProdDetalle, setNewProdDetalle] = useState('');
+  const [newProdPrecio, setNewProdPrecio] = useState('');
 
   // Form state
   const [nombre, setNombre] = useState('');
@@ -126,6 +142,81 @@ export default function ClientesView({
 
   const totalCobradoCliente = clientOrders.reduce((acc, p) => acc + (p.pagado != null ? p.pagado : (p.total || 0)), 0);
   const totalGananciaClienteOrders = clientOrders.reduce((acc, p) => acc + (p.ganancia || p.gananciaReal || 0), 0);
+
+  useEffect(() => {
+    if (selectedClienteHistory && selectedClienteHistory.nombre) {
+      loadClienteProductos(selectedClienteHistory.nombre);
+    } else {
+      setClienteProductos([]);
+      setActiveHistoryTab('pedidos');
+      setSearchProductos('');
+    }
+  }, [selectedClienteHistory]);
+
+  const loadClienteProductos = async (nom) => {
+    setLoadingProductos(true);
+    try {
+      const data = await api.getClienteProductos(nom);
+      setClienteProductos(data || []);
+    } catch (err) {
+      console.warn('Error al cargar productos del cliente:', err);
+    } finally {
+      setLoadingProductos(false);
+    }
+  };
+
+  const handleDeleteProducto = async (prodNombre) => {
+    if (!selectedClienteHistory) return;
+    if (!confirm(`¿Eliminar "${prodNombre}" del historial de productos recurrentes de ${selectedClienteHistory.nombre}? Ya no aparecerá sugerido en nuevos pedidos.`)) return;
+    try {
+      await api.deleteClienteProducto(selectedClienteHistory.nombre, prodNombre);
+      setClienteProductos(prev => prev.filter(p => p.nombre.toLowerCase() !== prodNombre.toLowerCase()));
+    } catch (err) {
+      alert(err.message || 'Error al eliminar producto');
+    }
+  };
+
+  const handleSaveNuevoProducto = async (e) => {
+    e.preventDefault();
+    if (!newProdNombre.trim() || !selectedClienteHistory) return;
+    try {
+      const saved = await api.saveClienteProducto(selectedClienteHistory.nombre, {
+        clienteNombre: selectedClienteHistory.nombre,
+        nombre: newProdNombre.trim(),
+        detalle: newProdDetalle.trim(),
+        precioUnitario: parseFloat(newProdPrecio) || 0,
+        cantPredeterminada: 1,
+        totalPiezas: 0,
+        totalPedidos: 0,
+        historialPrecios: [{
+          cant: 1,
+          precio: parseFloat(newProdPrecio) || 0,
+          total: parseFloat(newProdPrecio) || 0,
+          fecha: new Date().toISOString()
+        }],
+        esRecurrente: true,
+        excluido: false
+      });
+      setClienteProductos(prev => {
+        const remaining = prev.filter(p => p.nombre.toLowerCase() !== saved.nombre.toLowerCase());
+        return [saved, ...remaining];
+      });
+      setShowAddProductoModal(false);
+      setNewProdNombre('');
+      setNewProdDetalle('');
+      setNewProdPrecio('');
+    } catch (err) {
+      alert(err.message || 'Error al guardar producto');
+    }
+  };
+
+  const filteredClienteProductos = clienteProductos.filter(p => {
+    const q = searchProductos.toLowerCase();
+    return (
+      (p.nombre || '').toLowerCase().includes(q) ||
+      (p.detalle || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-5">
@@ -325,116 +416,367 @@ export default function ClientesView({
               </div>
             </div>
 
-            {/* Scrollable Orders List */}
-            <div className="p-5 space-y-3 overflow-y-auto flex-1">
-              {clientOrders.length > 0 ? (
-                clientOrders.map((order) => {
-                  const isExpanded = !!expandedOrders[order.id];
-                  const gananciaOrd = order.ganancia ?? order.gananciaReal ?? 0;
+            {/* Pastillas Tab Switcher: Historial de pedidos | Historial de productos */}
+            <div className="px-5 pt-3.5 pb-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
+              <div className="bg-gray-100 dark:bg-gray-800 p-1 rounded-full inline-flex gap-1 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setActiveHistoryTab('pedidos')}
+                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    activeHistoryTab === 'pedidos'
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Historial de pedidos</span>
+                  <span className={`px-2 py-0.2 rounded-full text-[10px] ${
+                    activeHistoryTab === 'pedidos' ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                  }`}>
+                    {clientOrders.length}
+                  </span>
+                </button>
 
-                  return (
-                    <div 
-                      key={order.id} 
-                      className="bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden hover:shadow-sm transition-shadow"
-                    >
-                      <div 
-                        onClick={() => toggleOrder(order.id)}
-                        className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-gray-100/60 transition-colors gap-2"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <button type="button" className="p-1 text-gray-400 hover:text-[#173865] rounded-full">
-                            {isExpanded ? (
-                              <ChevronDown className="w-4 h-4 text-[#173865]" />
-                            ) : (
-                              <ChevronRight className="w-4 h-4 text-gray-400" />
-                            )}
-                          </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveHistoryTab('productos')}
+                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                    activeHistoryTab === 'productos'
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
+                  }`}
+                >
+                  <Package className="w-3.5 h-3.5" />
+                  <span>Historial de productos</span>
+                  <span className={`px-2 py-0.2 rounded-full text-[10px] ${
+                    activeHistoryTab === 'productos' ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                  }`}>
+                    {clienteProductos.length}
+                  </span>
+                </button>
+              </div>
 
-                          <div>
-                            <span className="px-2.5 py-0.5 rounded-md font-mono font-bold text-xs bg-white text-gray-800 border border-gray-200">
-                              {order.id}
-                            </span>
-                            <span className="text-xs text-gray-400 font-medium ml-2 block sm:inline mt-0.5 sm:mt-0">
-                              {order.fecha ? new Date(order.fecha).toLocaleDateString('es-MX') : '-'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-                          <div className="text-right">
-                            <span className="text-[10px] text-gray-500 uppercase font-bold block">Cobrado</span>
-                            <span className="font-black text-gray-900 dark:text-gray-100 text-xs sm:text-sm">
-                              {formatMoney(order.total)}
-                            </span>
-                          </div>
-
-                          <div className="text-center bg-green-100 border border-green-200 px-3 py-1 rounded-xl">
-                            <span className="text-[9px] text-green-700 uppercase font-black block">Ganancia</span>
-                            <span className="font-black text-green-900 text-xs sm:text-sm">
-                              {formatMoney(gananciaOrd)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {isExpanded && (
-                        <div className="p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                              <thead>
-                                <tr className="text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
-                                  <th className="py-2 px-3">Detalle</th>
-                                  <th className="py-2 px-3 text-center">Precio Unit</th>
-                                  <th className="py-2 px-2 text-center">Cantidad</th>
-                                  <th className="py-2 px-3 text-right">Total</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-50 text-xs">
-                                {order.productos && order.productos.length > 0 ? (
-                                  order.productos.map((prod, pIdx) => {
-                                    const pu = parseFloat(prod.precioUnitario) || 0;
-                                    const cant = parseFloat(prod.cant) || 1;
-                                    const totalProd = pu * cant;
-
-                                    return (
-                                      <tr key={pIdx} className="hover:bg-gray-50 text-gray-700">
-                                        <td className="py-2.5 px-3 font-bold text-gray-800">
-                                          {prod.nombre}
-                                        </td>
-                                        <td className="py-2.5 px-3 text-center font-medium text-gray-600">
-                                          {formatMoney(pu)}
-                                        </td>
-                                        <td className="py-2.5 px-2 text-center font-bold text-gray-700">
-                                          {cant}
-                                        </td>
-                                        <td className="py-2.5 px-3 text-right font-black text-gray-900">
-                                          {formatMoney(totalProd)}
-                                        </td>
-                                      </tr>
-                                    );
-                                  })
-                                ) : (
-                                  <tr>
-                                    <td colSpan={4} className="py-2 px-3 text-center text-gray-400 italic">
-                                      Sin desglose de productos para este pedido
-                                    </td>
-                                  </tr>
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="p-8 text-center text-gray-400 text-xs">
-                  <ShoppingBag className="w-8 h-8 mx-auto text-gray-300 mb-2" />
-                  <p className="font-bold text-gray-500">No hay pedidos registrados para este cliente</p>
-                </div>
+              {activeHistoryTab === 'productos' && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductoModal(true)}
+                  className="flex items-center justify-center gap-1 text-[11px] font-bold text-[#173865] hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3.5 py-1.5 rounded-full shadow-sm transition-all active:scale-95 shrink-0"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Agregar producto recurrente</span>
+                </button>
               )}
             </div>
+
+            {/* TAB 1: Historial de Pedidos */}
+            {activeHistoryTab === 'pedidos' && (
+              <div className="p-5 space-y-3 overflow-y-auto flex-1">
+                {clientOrders.length > 0 ? (
+                  clientOrders.map((order) => {
+                    const isExpanded = !!expandedOrders[order.id];
+                    const gananciaOrd = order.ganancia ?? order.gananciaReal ?? 0;
+
+                    return (
+                      <div 
+                        key={order.id} 
+                        className="bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden hover:shadow-sm transition-shadow"
+                      >
+                        <div 
+                          onClick={() => toggleOrder(order.id)}
+                          className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-gray-100/60 transition-colors gap-2"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <button type="button" className="p-1 text-gray-400 hover:text-[#173865] rounded-full">
+                              {isExpanded ? (
+                                <ChevronDown className="w-4 h-4 text-[#173865]" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-gray-400" />
+                              )}
+                            </button>
+
+                            <div>
+                              <span className="px-2.5 py-0.5 rounded-md font-mono font-bold text-xs bg-white text-gray-800 border border-gray-200">
+                                {order.id}
+                              </span>
+                              <span className="text-xs text-gray-400 font-medium ml-2 block sm:inline mt-0.5 sm:mt-0">
+                                {order.fecha ? new Date(order.fecha).toLocaleDateString('es-MX') : '-'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                            <div className="text-right">
+                              <span className="text-[10px] text-gray-500 uppercase font-bold block">Cobrado</span>
+                              <span className="font-black text-gray-900 dark:text-gray-100 text-xs sm:text-sm">
+                                {formatMoney(order.total)}
+                              </span>
+                            </div>
+
+                            <div className="text-center bg-green-100 border border-green-200 px-3 py-1 rounded-xl">
+                              <span className="text-[9px] text-green-700 uppercase font-black block">Ganancia</span>
+                              <span className="font-black text-green-900 text-xs sm:text-sm">
+                                {formatMoney(gananciaOrd)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div className="p-4 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800">
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-left text-xs">
+                                <thead>
+                                  <tr className="text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                                    <th className="py-2 px-3">Detalle</th>
+                                    <th className="py-2 px-3 text-center">Precio Unit</th>
+                                    <th className="py-2 px-2 text-center">Cantidad</th>
+                                    <th className="py-2 px-3 text-right">Total</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-50 text-xs">
+                                  {order.productos && order.productos.length > 0 ? (
+                                    order.productos.map((prod, pIdx) => {
+                                      const pu = parseFloat(prod.precioUnitario) || 0;
+                                      const cant = parseFloat(prod.cant) || 1;
+                                      const totalProd = pu * cant;
+
+                                      return (
+                                        <tr key={pIdx} className="hover:bg-gray-50 text-gray-700">
+                                          <td className="py-2.5 px-3 font-bold text-gray-800">
+                                            {prod.nombre}
+                                          </td>
+                                          <td className="py-2.5 px-3 text-center font-medium text-gray-600">
+                                            {formatMoney(pu)}
+                                          </td>
+                                          <td className="py-2.5 px-2 text-center font-bold text-gray-700">
+                                            {cant}
+                                          </td>
+                                          <td className="py-2.5 px-3 text-right font-black text-gray-900">
+                                            {formatMoney(totalProd)}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })
+                                  ) : (
+                                    <tr>
+                                      <td colSpan={4} className="py-2 px-3 text-center text-gray-400 italic">
+                                        Sin desglose de productos para este pedido
+                                      </td>
+                                    </tr>
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="p-8 text-center text-gray-400 text-xs">
+                    <ShoppingBag className="w-8 h-8 mx-auto text-gray-300 mb-2" />
+                    <p className="font-bold text-gray-500">No hay pedidos registrados para este cliente</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: Historial de Productos */}
+            {activeHistoryTab === 'productos' && (
+              <div className="p-5 space-y-4 overflow-y-auto flex-1">
+                {/* Buscador de productos si hay más de 2 */}
+                {clienteProductos.length > 2 && (
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-2.5 text-gray-400" />
+                    <input
+                      type="text"
+                      value={searchProductos}
+                      onChange={(e) => setSearchProductos(e.target.value)}
+                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+                    />
+                  </div>
+                )}
+
+                {loadingProductos ? (
+                  <div className="p-10 text-center text-gray-400 text-xs">
+                    <Package className="w-8 h-8 mx-auto text-gray-300 mb-2 animate-bounce" />
+                    <p className="font-bold text-gray-500">Cargando catálogo de productos del cliente...</p>
+                  </div>
+                ) : filteredClienteProductos.length > 0 ? (
+                  <div className="space-y-3">
+                    {filteredClienteProductos.map((prod, pIdx) => {
+                      const historial = prod.historialPrecios || [];
+
+                      return (
+                        <div
+                          key={pIdx}
+                          className="bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 space-y-3 hover:shadow-sm transition-all"
+                        >
+                          {/* Cabecera del Producto */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h4 className="font-black text-gray-900 dark:text-gray-100 text-sm">
+                                  {prod.nombre}
+                                </h4>
+                                {prod.detalle && (
+                                  <span className="text-[11px] font-semibold text-[#173865] bg-blue-50 dark:bg-blue-900/40 px-2.5 py-0.5 rounded-full border border-blue-100 dark:border-blue-800">
+                                    {prod.detalle}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Resumen de Piezas y Pedidos */}
+                              <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-500">
+                                <span className="inline-flex items-center gap-1 font-medium">
+                                  <Package className="w-3.5 h-3.5 text-gray-400" />
+                                  <span>Total vendido: <strong className="text-gray-800 dark:text-gray-200">{prod.totalPiezas || 0} piezas</strong></span>
+                                </span>
+                                <span className="inline-flex items-center gap-1 font-medium">
+                                  <Layers className="w-3.5 h-3.5 text-gray-400" />
+                                  <span>En <strong className="text-gray-800 dark:text-gray-200">{prod.totalPedidos || 1} {prod.totalPedidos === 1 ? 'pedido' : 'pedidos'}</strong></span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <div className="text-right">
+                                <span className="text-[10px] text-gray-400 uppercase font-bold block">Precio habitual</span>
+                                <span className="font-black text-[#173865] dark:text-blue-300 text-sm sm:text-base">
+                                  {formatMoney(prod.precioUnitario)}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteProducto(prod.nombre)}
+                                className="w-8 h-8 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 flex items-center justify-center transition-colors ml-1"
+                                title="Eliminar del historial recurrente del cliente"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Historial de Precios y Volúmenes (Desglose por cantidad) */}
+                          {historial.length > 0 && (
+                            <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">
+                                Historial de precios y pedidos anteriores
+                              </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {historial.map((h, hIdx) => {
+                                  const c = parseFloat(h.cant) || 1;
+                                  const p = parseFloat(h.precio) || 0;
+                                  const tot = h.total != null ? parseFloat(h.total) : (c * p);
+                                  const fec = h.fecha ? new Date(h.fecha).toLocaleDateString('es-MX') : '';
+
+                                  return (
+                                    <div
+                                      key={hIdx}
+                                      className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl p-2.5 text-xs flex items-center justify-between shadow-2xs"
+                                    >
+                                      <div>
+                                        <div className="font-bold text-gray-800 dark:text-gray-200">
+                                          {c} {c === 1 ? 'pza' : 'pzas'} x {formatMoney(p)} c/u
+                                        </div>
+                                        <div className="text-[10px] text-gray-400 font-medium mt-0.5">
+                                          {h.pedidoId ? <strong className="text-gray-600 dark:text-gray-300 font-mono mr-1">{h.pedidoId}</strong> : null}
+                                          {fec && <span>• {fec}</span>}
+                                        </div>
+                                      </div>
+                                      <div className="text-right">
+                                        <span className="text-[9px] text-gray-400 uppercase block font-bold">Total</span>
+                                        <span className="font-black text-gray-900 dark:text-gray-100 text-xs">
+                                          {formatMoney(tot)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center text-gray-400 text-xs">
+                    <Package className="w-8 h-8 mx-auto text-gray-300 mb-2" />
+                    <p className="font-bold text-gray-500">No hay productos registrados en el historial de este cliente</p>
+                    <p className="text-[11px] text-gray-400 mt-1">Los productos se registran automáticamente cuando creas pedidos o puedes agregar uno recurrente con el botón superior.</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Agregar Producto Recurrente al Cliente */}
+      {showAddProductoModal && selectedClienteHistory && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddProductoModal(false)}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+              <h3 className="font-black text-gray-900 dark:text-gray-100 text-base">
+                Nuevo producto recurrente para {selectedClienteHistory.nombre}
+              </h3>
+              <button type="button" onClick={() => setShowAddProductoModal(false)} className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveNuevoProducto} className="space-y-3 text-xs">
+              <div>
+                <label className="text-gray-500 font-bold block mb-1 pl-2">Descripción o nombre del producto *</label>
+                <input
+                  type="text"
+                  required
+                  value={newProdNombre}
+                  onChange={(e) => setNewProdNombre(e.target.value)}
+                  className="w-full bg-gray-50 text-gray-800 px-4 py-2.5 rounded-full border border-gray-200 font-bold outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-500 font-bold block mb-1 pl-2">Detalle o especificaciones técnicas (ej. 6 cm, vinil, laminado)</label>
+                <input
+                  type="text"
+                  value={newProdDetalle}
+                  onChange={(e) => setNewProdDetalle(e.target.value)}
+                  className="w-full bg-gray-50 text-gray-800 px-4 py-2.5 rounded-full border border-gray-200 font-medium outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+                />
+              </div>
+
+              <div>
+                <label className="text-gray-500 font-bold block mb-1 pl-2">Precio unitario habitual ($) *</label>
+                <input
+                  type="number"
+                  step="any"
+                  required
+                  value={newProdPrecio}
+                  onChange={(e) => setNewProdPrecio(e.target.value)}
+                  className="w-full bg-gray-50 text-gray-800 px-4 py-2.5 rounded-full border border-gray-200 font-bold outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductoModal(false)}
+                  className="px-4 py-2 rounded-full font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-full bg-[#173865] hover:bg-blue-900 text-white font-bold shadow-md transition-all active:scale-95"
+                >
+                  Guardar producto
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

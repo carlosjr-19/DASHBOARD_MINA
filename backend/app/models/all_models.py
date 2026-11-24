@@ -176,6 +176,21 @@ class Cliente(Base):
 
     ganancia_total = Column(Float, default=0.0)
 
+class ClienteProductoRecurrente(Base):
+    __tablename__ = "cliente_productos_recurrentes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    cliente_nombre = Column(String, index=True)
+    nombre = Column(String)
+    detalle = Column(String, default="")
+    precio_unitario = Column(Float, default=0.0)
+    cant_predeterminada = Column(Float, default=1.0)
+    total_piezas = Column(Float, default=0.0)
+    total_pedidos = Column(Integer, default=0)
+    historial_precios = Column(Text, default="[]")
+    es_recurrente = Column(Boolean, default=True)
+    excluido = Column(Boolean, default=False)
+
 class InsumoInventario(Base):
 
     __tablename__ = "inventario"

@@ -31,10 +31,7 @@ def init_finanzas_db():
             if "cancelado_fecha" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_fecha VARCHAR DEFAULT ''")
             conn.commit()
-        # Seed Tarjetas iniciales si no existen
-        with SessionLocal() as db_session:
-            tarjetas_existentes = db_session.query(models.TarjetaCredito).count()
-            if tarjetas_existentes == 0:
+
         # Compras MSI columns
         col_names_msi = [c["name"] for c in inspect(engine).get_columns("compras_msi")]
         with engine.connect() as conn:
@@ -48,6 +45,11 @@ def init_finanzas_db():
                 conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN origen_inventario_id INTEGER")
             conn.exec_driver_sql("UPDATE tarjetas_credito SET nombre = 'Plata TDC' WHERE id = 'PLATA TDC' OR nombre = 'Plata Card'")
             conn.commit()
+
+        # Seed Tarjetas iniciales si no existen
+        with SessionLocal() as db_session:
+            tarjetas_existentes = db_session.query(models.TarjetaCredito).count()
+            if tarjetas_existentes == 0:
                 defaults = [
                     models.TarjetaCredito(
                         id="NU TDC",

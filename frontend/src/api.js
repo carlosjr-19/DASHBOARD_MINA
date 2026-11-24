@@ -208,6 +208,31 @@ export const api = {
     return res.json();
   },
 
+  // Historial y Catálogo de Productos del Cliente
+  async getClienteProductos(nombre) {
+    const res = await fetch(`${BASE_URL}/clientes/${encodeURIComponent(nombre)}/productos`);
+    if (!res.ok) throw new Error('Error al cargar productos del cliente');
+    return res.json();
+  },
+
+  async saveClienteProducto(nombre, producto) {
+    const res = await fetch(`${BASE_URL}/clientes/${encodeURIComponent(nombre)}/productos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(producto)
+    });
+    if (!res.ok) throw new Error('Error al guardar producto del cliente');
+    return res.json();
+  },
+
+  async deleteClienteProducto(nombre, prodNombre) {
+    const res = await fetch(`${BASE_URL}/clientes/${encodeURIComponent(nombre)}/productos/${encodeURIComponent(prodNombre)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Error al eliminar producto del cliente');
+    return res.json();
+  },
+
   // Catálogo de Productos y Servicios
   async getCatalogo() {
     const res = await fetch(`${BASE_URL}/catalogo`);

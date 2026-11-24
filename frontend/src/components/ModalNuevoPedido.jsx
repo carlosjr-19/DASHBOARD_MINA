@@ -5,8 +5,10 @@ import {
   Trash2, 
   CheckCircle2, 
   DollarSign, 
-  ChevronDown
+  ChevronDown,
+  Sparkles
 } from 'lucide-react';
+import { api } from '../api';
 import PillSelect from './PillSelect';
 import PillDatePicker from './PillDatePicker';
 
@@ -84,6 +86,46 @@ export default function ModalNuevoPedido({
   const [openCatalogoDrop, setOpenCatalogoDrop] = useState(null);
   const [openInsumoDrop, setOpenInsumoDrop] = useState(null);
   const [openMermaDrop, setOpenMermaDrop] = useState(null);
+  const [clienteProductosRecurrentes, setClienteProductosRecurrentes] = useState([]);
+
+  useEffect(() => {
+    if (clienteNombre && clienteNombre.trim().length > 1) {
+      api.getClienteProductos(clienteNombre.trim())
+        .then(prods => setClienteProductosRecurrentes(prods || []))
+        .catch(() => setClienteProductosRecurrentes([]));
+    } else {
+      setClienteProductosRecurrentes([]);
+    }
+  }, [clienteNombre]);
+
+  const handleSelectProductoRecurrente = (cp) => {
+    setProductos(prev => {
+      const updated = [...prev];
+      const lastIdx = updated.length - 1;
+      const targetIdx = (!updated[lastIdx].nombre && (updated[lastIdx].precioUnitario === 0 || !updated[lastIdx].precioUnitario))
+        ? lastIdx
+        : -1;
+
+      const newProd = {
+        nombre: cp.nombre || '',
+        proveedor: cp.proveedor || '',
+        nota: cp.detalle || '',
+        cant: cp.cantPredeterminada || 1,
+        precioUnitario: cp.precioUnitario || 0,
+        costoUnitario: 0,
+        esRecurrente: true,
+        insumos: [],
+        mermas: []
+      };
+
+      if (targetIdx >= 0) {
+        updated[targetIdx] = newProd;
+        return updated;
+      } else {
+        return [...updated, newProd];
+      }
+    });
+  };
 
   const closeAllDrops = () => {
     setOpenClientDrop(false);
@@ -138,6 +180,7 @@ export default function ModalNuevoPedido({
         cant: 1,
         precioUnitario: 0,
         costoUnitario: 0,
+        esRecurrente: true,
         insumos: [],
         mermas: []
       }
@@ -526,6 +569,38 @@ export default function ModalNuevoPedido({
       };
 
       await onSave(payload);
+
+      // Guardar productos marcados como recurrentes para el cliente
+      if (clienteNombre && clienteNombre.trim()) {
+        const clientNom = clienteNombre.trim();
+        for (const prod of productos) {
+          if (prod.nombre && prod.nombre.trim() && prod.esRecurrente !== false) {
+            try {
+              await api.saveClienteProducto(clientNom, {
+                clienteNombre: clientNom,
+                nombre: prod.nombre.trim(),
+                detalle: prod.nota || '',
+                precioUnitario: parseFloat(prod.precioUnitario) || 0,
+                cantPredeterminada: parseFloat(prod.cant) || 1,
+                totalPiezas: parseFloat(prod.cant) || 1,
+                totalPedidos: 1,
+                historialPrecios: [{
+                  cant: parseFloat(prod.cant) || 1,
+                  precio: parseFloat(prod.precioUnitario) || 0,
+                  total: (parseFloat(prod.cant) || 1) * (parseFloat(prod.precioUnitario) || 0),
+                  fecha: new Date().toISOString(),
+                  pedidoId: folio
+                }],
+                esRecurrente: true,
+                excluido: false
+              });
+            } catch (saveErr) {
+              console.warn('Error saving recurrent product for client:', saveErr);
+            }
+          }
+        }
+      }
+
       localStorage.removeItem('mina_draft_order');
       window.dispatchEvent(new Event('mina_draft_updated'));
       onClose();
@@ -762,6 +837,34 @@ export default function ModalNuevoPedido({
                 <span>Agregar Producto</span>
               </button>
             </div>
+
+            {/* Pastillas de Productos Frecuentes del Cliente */}
+            {clienteProductosRecurrentes.length > 0 && (
+              <div className="bg-white dark:bg-gray-900 p-3.5 rounded-3xl border border-blue-100 dark:border-blue-900 shadow-2xs space-y-2">
+                <div className="flex items-center gap-1.5 text-xs text-[#173865] font-bold px-1">
+                  <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse" />
+                  <span>Productos frecuentes de {clienteNombre} (haz clic para auto-llenar):</span>
+                </div>
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin px-1">
+                  {clienteProductosRecurrentes.map((cp, cpIdx) => (
+                    <button
+                      key={cpIdx}
+                      type="button"
+                      onClick={() => handleSelectProductoRecurrente(cp)}
+                      className="bg-blue-50 hover:bg-blue-100 text-[#173865] border border-blue-200 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-2xs active:scale-95"
+                      title="Haz clic para cargar este producto al pedido"
+                    >
+                      <Plus className="w-3 h-3 text-[#173865]" />
+                      <span>{cp.nombre}</span>
+                      {cp.detalle && <span className="text-[10px] text-gray-500 font-normal">({cp.detalle})</span>}
+                      <span className="bg-[#173865] text-white text-[10px] px-2 py-0.5 rounded-full font-black">
+                        ${parseFloat(cp.precioUnitario || 0).toFixed(2)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {productos.map((prod, pIdx) => {
               const cantP = parseFloat(prod.cant) || 1;
@@ -1268,6 +1371,21 @@ export default function ModalNuevoPedido({
                         )}
                       </div>
                     )}
+                  </div>
+
+                  {/* Casilla de Guardar como producto recurrente */}
+                  <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                    <label className="flex items-center gap-2 cursor-pointer select-none group">
+                      <input
+                        type="checkbox"
+                        checked={prod.esRecurrente !== false}
+                        onChange={(e) => updateProducto(pIdx, 'esRecurrente', e.target.checked)}
+                        className="rounded border-gray-300 text-[#173865] focus:ring-[#173865] w-4 h-4 cursor-pointer"
+                      />
+                      <span className="text-xs font-bold text-gray-700 dark:text-gray-300 group-hover:text-[#173865] transition-colors">
+                        ¿Guardar este producto como recurrente para {clienteNombre ? <strong className="text-[#173865]">{clienteNombre}</strong> : 'este cliente'}?
+                      </span>
+                    </label>
                   </div>
                 </div>
               );

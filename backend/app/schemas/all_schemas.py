@@ -144,6 +144,19 @@ class ClienteSchema(BaseModel):
 
     ganancia: Optional[float] = 0.0
 
+class ClienteProductoSchema(BaseModel):
+    id: Optional[int] = None
+    clienteNombre: str
+    nombre: str
+    detalle: Optional[str] = ""
+    precioUnitario: float = 0.0
+    cantPredeterminada: Optional[float] = 1.0
+    totalPiezas: Optional[float] = 0.0
+    totalPedidos: Optional[int] = 0
+    historialPrecios: Optional[List[dict]] = []
+    esRecurrente: Optional[bool] = True
+    excluido: Optional[bool] = False
+
 # --- INVENTARIO ---
 
 class InsumoInventarioSchema(BaseModel):

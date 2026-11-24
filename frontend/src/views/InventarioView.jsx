@@ -29,9 +29,38 @@ export default function InventarioView({
 }) {
   const [activeTab, setActiveTab] = useState('insumos'); // 'insumos' | 'compras' | 'maquinaria'
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterMes, setFilterMes] = useState('TODOS');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [expandedItemId, setExpandedItemId] = useState(null);
+
+  const MESES_OPCIONES = [
+    { value: 'TODOS', label: 'Todos los meses' },
+    { value: '0', label: 'Enero' },
+    { value: '1', label: 'Febrero' },
+    { value: '2', label: 'Marzo' },
+    { value: '3', label: 'Abril' },
+    { value: '4', label: 'Mayo' },
+    { value: '5', label: 'Junio' },
+    { value: '6', label: 'Julio' },
+    { value: '7', label: 'Agosto' },
+    { value: '8', label: 'Septiembre' },
+    { value: '9', label: 'Octubre' },
+    { value: '10', label: 'Noviembre' },
+    { value: '11', label: 'Diciembre' }
+  ];
+
+  const getItemMonth = (item) => {
+    const raw = item.fechaAdquisicion || item.fecha || item.fechaCreacion;
+    if (!raw) return null;
+    const d = new Date(raw.includes('T') ? raw : `${raw}T00:00:00`);
+    if (isNaN(d.getTime())) return null;
+    return d.getMonth();
+  };
+
+  const isMesSelected = filterMes !== 'TODOS';
+  const targetMesNum = isMesSelected ? parseInt(filterMes, 10) : null;
+  const nombreMesSeleccionado = isMesSelected ? (MESES_OPCIONES.find(m => m.value === filterMes)?.label || '') : '';
 
   // Form State
   const [formTipo, setFormTipo] = useState('INSUMO');
@@ -58,12 +87,23 @@ export default function InventarioView({
   const comprasList = inventario.filter(i => i.tipo && i.tipo.toUpperCase() === 'COMPRA');
   const herramientasList = inventario.filter(i => i.tipo && i.tipo.toUpperCase() === 'MAQUINARIA');
 
+  // Filtrado por mes
+  const insumosFiltradosMes = isMesSelected 
+    ? insumosList.filter(i => getItemMonth(i) === targetMesNum)
+    : insumosList;
+  const comprasFiltradasMes = isMesSelected 
+    ? comprasList.filter(i => getItemMonth(i) === targetMesNum)
+    : comprasList;
+  const herramientasFiltradasMes = isMesSelected 
+    ? herramientasList.filter(i => getItemMonth(i) === targetMesNum)
+    : herramientasList;
+
   // Items para la pestaña actual
   const currentItems = activeTab === 'insumos' 
-    ? insumosList 
+    ? insumosFiltradosMes 
     : activeTab === 'compras' 
-      ? comprasList 
-      : herramientasList;
+      ? comprasFiltradasMes 
+      : herramientasFiltradasMes;
 
   // Filtrado por buscador
   const filtered = currentItems.filter((i) => {
@@ -78,14 +118,24 @@ export default function InventarioView({
 
   const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+  // Métricas dinámicas (totales globales si no hay mes seleccionado, o solo del mes seleccionado)
+  const insumosCount = isMesSelected ? insumosFiltradosMes.length : insumosList.length;
   const insumosLowStock = insumosList.filter(i => (i.stock || 0) <= (i.alerta || 5)).length;
-  const insumosTotalValue = insumosList.reduce((acc, i) => acc + ((i.stock || 0) * (i.precio || 0)), 0);
+  const insumosStockMes = insumosFiltradosMes.reduce((acc, i) => acc + (parseFloat(i.stock) || 0), 0);
+  const insumosTotalValue = (isMesSelected ? insumosFiltradosMes : insumosList)
+    .reduce((acc, i) => acc + ((parseFloat(i.stock) || 0) * (parseFloat(i.precio) || 0)), 0);
 
-  const comprasTotalStock = comprasList.reduce((acc, i) => acc + (parseFloat(i.stock) || 0), 0);
-  const comprasTotalValue = comprasList.reduce((acc, i) => acc + ((i.stock || 0) * (i.precio || 0)), 0);
+  const comprasCount = isMesSelected ? comprasFiltradasMes.length : comprasList.length;
+  const comprasTotalStock = (isMesSelected ? comprasFiltradasMes : comprasList)
+    .reduce((acc, i) => acc + (parseFloat(i.stock) || 0), 0);
+  const comprasTotalValue = (isMesSelected ? comprasFiltradasMes : comprasList)
+    .reduce((acc, i) => acc + ((parseFloat(i.stock) || 0) * (parseFloat(i.precio) || 0)), 0);
 
+  const herramientasCount = isMesSelected ? herramientasFiltradasMes.length : herramientasList.length;
   const herramientasOperativos = herramientasList.filter(i => (i.estado || 'Operativo') !== 'En Mantenimiento').length;
-  const herramientasTotalValue = herramientasList.reduce((acc, i) => acc + ((parseFloat(i.stock) || 1) * (i.precio || 0)), 0);
+  const herramientasStockMes = herramientasFiltradasMes.reduce((acc, i) => acc + (parseFloat(i.stock) || 1), 0);
+  const herramientasTotalValue = (isMesSelected ? herramientasFiltradasMes : herramientasList)
+    .reduce((acc, i) => acc + ((parseFloat(i.stock) || 1) * (parseFloat(i.precio) || 0)), 0);
 
   const openAddModal = (item = null, defaultTipo = null) => {
     if (item) {
@@ -250,9 +300,11 @@ export default function InventarioView({
         {activeTab === 'insumos' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Insumos registrados</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Insumos (${nombreMesSeleccionado})` : 'Insumos registrados'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{insumosList.length}</span>
+                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{insumosCount}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
                   <Boxes className="w-4 h-4" />
                 </div>
@@ -260,17 +312,23 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Stock bajo / alertas</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Stock registrado (${nombreMesSeleccionado})` : 'Stock bajo / alertas'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-red-600">{insumosLowStock}</span>
-                <div className="w-9 h-9 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
-                  <AlertTriangle className="w-4 h-4" />
+                <span className={`text-xl sm:text-2xl font-black ${isMesSelected ? 'text-gray-900 dark:text-gray-100' : 'text-red-600'}`}>
+                  {isMesSelected ? `${insumosStockMes} un.` : insumosLowStock}
+                </span>
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center ${isMesSelected ? 'bg-blue-50 text-[#173865]' : 'bg-red-50 text-red-600'}`}>
+                  {isMesSelected ? <Package className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
                 </div>
               </div>
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valorización insumos</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Valoración insumos (${nombreMesSeleccionado})` : 'Valoración insumos'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(insumosTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
@@ -284,9 +342,11 @@ export default function InventarioView({
         {activeTab === 'compras' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Artículos de compra</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Compras de ${nombreMesSeleccionado}` : 'Artículos de compra'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasList.length}</span>
+                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasCount}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
                   <ShoppingBag className="w-4 h-4" />
                 </div>
@@ -294,7 +354,9 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Piezas en stock</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Piezas compradas (${nombreMesSeleccionado})` : 'Piezas en stock'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasTotalStock}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -304,7 +366,9 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Inversión en almacén</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Gasto en compras (${nombreMesSeleccionado})` : 'Inversión en almacén'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(comprasTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
@@ -318,9 +382,11 @@ export default function InventarioView({
         {activeTab === 'maquinaria' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Total herramientas</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Herramientas de ${nombreMesSeleccionado}` : 'Total herramientas'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{herramientasList.length}</span>
+                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{herramientasCount}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
                   <Wrench className="w-4 h-4" />
                 </div>
@@ -328,9 +394,13 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Equipos operativos</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Equipos registrados (${nombreMesSeleccionado})` : 'Equipos operativos'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-green-600">{herramientasOperativos}</span>
+                <span className="text-xl sm:text-2xl font-black text-green-600">
+                  {isMesSelected ? herramientasStockMes : herramientasOperativos}
+                </span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
@@ -338,7 +408,9 @@ export default function InventarioView({
             </div>
 
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Valor de herramientas</span>
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Gasto en herramientas (${nombreMesSeleccionado})` : 'Valor de herramientas'}
+              </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-[#173865] dark:text-blue-300 truncate">{formatMoney(herramientasTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
@@ -350,21 +422,32 @@ export default function InventarioView({
         )}
       </div>
 
-      {/* Search & Add Action */}
-      <div className="flex items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
-          />
+      {/* Search & Month Filter & Add Action */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+        <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+            />
+          </div>
+
+          <div className="w-full sm:w-48 shrink-0">
+            <PillSelect
+              value={filterMes}
+              onChange={setFilterMes}
+              options={MESES_OPCIONES}
+              buttonClassName="py-2 text-xs"
+            />
+          </div>
         </div>
 
         <button
           onClick={() => openAddModal(null, activeTab === 'compras' ? 'COMPRA' : activeTab === 'maquinaria' ? 'MAQUINARIA' : 'INSUMO')}
-          className="flex items-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+          className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>
@@ -379,9 +462,9 @@ export default function InventarioView({
       <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
           <span className="text-sm font-bold text-gray-800 dark:text-gray-100">
-            {activeTab === 'insumos' && 'Catálogo de insumos y materiales'}
-            {activeTab === 'compras' && 'Compras de Mina (sudaderas, vasos, muestras)'}
-            {activeTab === 'maquinaria' && 'Herramientas y maquinaria de trabajo'}
+            {activeTab === 'insumos' && (isMesSelected ? `Insumos registrados en ${nombreMesSeleccionado}` : 'Catálogo de insumos y materiales')}
+            {activeTab === 'compras' && (isMesSelected ? `Compras registradas en ${nombreMesSeleccionado}` : 'Compras de Mina (sudaderas, vasos, muestras)')}
+            {activeTab === 'maquinaria' && (isMesSelected ? `Herramientas y maquinaria de ${nombreMesSeleccionado}` : 'Herramientas y maquinaria de trabajo')}
           </span>
           <span className="text-xs font-semibold text-gray-400">{filtered.length} registrados</span>
         </div>
