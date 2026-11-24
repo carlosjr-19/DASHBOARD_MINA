@@ -217,6 +217,18 @@ class InsumoInventario(Base):
 
     notas = Column(String, default="")
 
+    metodo_pago = Column(String, default="EFECTIVO")
+
+    tipo_pago = Column(String, default="CONTADO")
+
+    plazo_meses = Column(Integer, default=0)
+
+    con_intereses = Column(Boolean, default=False)
+
+    monto_intereses = Column(Float, default=0.0)
+
+    tarjeta_id = Column(String, default="")
+
     movimientos = relationship("MovimientoInventario", back_populates="insumo", cascade="all, delete-orphan")
 
 class MovimientoInventario(Base):
@@ -488,6 +500,11 @@ class CompraMSI(Base):
     estado = Column(String, default="ACTIVA") # ACTIVA, LIQUIDADA, CANCELADA
 
     notas = Column(String, default="")
+
+    con_intereses = Column(Boolean, default=False)
+    monto_intereses = Column(Float, default=0.0)
+    monto_total_con_intereses = Column(Float, default=0.0)
+    origen_inventario_id = Column(Integer, nullable=True, index=True)
 
     tarjeta = relationship("TarjetaCredito", back_populates="compras_msi")
 

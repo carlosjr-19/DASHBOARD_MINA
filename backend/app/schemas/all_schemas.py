@@ -185,6 +185,18 @@ class InsumoInventarioSchema(BaseModel):
 
     notas: Optional[str] = ""
 
+    metodoPago: Optional[str] = "EFECTIVO"
+
+    tipoPago: Optional[str] = "CONTADO"
+
+    plazoMeses: Optional[int] = 0
+
+    conIntereses: Optional[bool] = False
+
+    montoIntereses: Optional[float] = 0.0
+
+    tarjetaId: Optional[str] = ""
+
 # --- TARJETAS Y MSI ---
 
 class TarjetaCreditoSchema(BaseModel):
@@ -230,6 +242,14 @@ class CompraMSISchema(BaseModel):
     estado: Optional[str] = "ACTIVA"
 
     notas: Optional[str] = ""
+
+    conIntereses: Optional[bool] = False
+
+    montoIntereses: Optional[float] = 0.0
+
+    montoTotalConIntereses: Optional[float] = None
+
+    origenInventarioId: Optional[int] = None
 
 # --- MOVIMIENTO CAJA ---
 

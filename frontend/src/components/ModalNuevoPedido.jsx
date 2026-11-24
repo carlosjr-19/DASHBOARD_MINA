@@ -87,6 +87,7 @@ export default function ModalNuevoPedido({
   const [openInsumoDrop, setOpenInsumoDrop] = useState(null);
   const [openMermaDrop, setOpenMermaDrop] = useState(null);
   const [clienteProductosRecurrentes, setClienteProductosRecurrentes] = useState([]);
+  const [showRecurrentesDrop, setShowRecurrentesDrop] = useState(false);
 
   useEffect(() => {
     if (clienteNombre && clienteNombre.trim().length > 1) {
@@ -838,34 +839,6 @@ export default function ModalNuevoPedido({
               </button>
             </div>
 
-            {/* Pastillas de Productos Frecuentes del Cliente */}
-            {clienteProductosRecurrentes.length > 0 && (
-              <div className="bg-white dark:bg-gray-900 p-3.5 rounded-3xl border border-blue-100 dark:border-blue-900 shadow-2xs space-y-2">
-                <div className="flex items-center gap-1.5 text-xs text-[#173865] font-bold px-1">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse" />
-                  <span>Productos frecuentes de {clienteNombre} (haz clic para auto-llenar):</span>
-                </div>
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin px-1">
-                  {clienteProductosRecurrentes.map((cp, cpIdx) => (
-                    <button
-                      key={cpIdx}
-                      type="button"
-                      onClick={() => handleSelectProductoRecurrente(cp)}
-                      className="bg-blue-50 hover:bg-blue-100 text-[#173865] border border-blue-200 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 shadow-2xs active:scale-95"
-                      title="Haz clic para cargar este producto al pedido"
-                    >
-                      <Plus className="w-3 h-3 text-[#173865]" />
-                      <span>{cp.nombre}</span>
-                      {cp.detalle && <span className="text-[10px] text-gray-500 font-normal">({cp.detalle})</span>}
-                      <span className="bg-[#173865] text-white text-[10px] px-2 py-0.5 rounded-full font-black">
-                        ${parseFloat(cp.precioUnitario || 0).toFixed(2)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {productos.map((prod, pIdx) => {
               const cantP = parseFloat(prod.cant) || 1;
               const puP = parseFloat(prod.precioUnitario) || 0;
@@ -920,21 +893,85 @@ export default function ModalNuevoPedido({
                         onChange={(e) => { updateProducto(pIdx, 'nombre', e.target.value); setOpenCatalogoDrop(pIdx); }}
                         className="w-full bg-gray-50 text-gray-800 px-4 py-2 rounded-full border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173865] font-bold transition"
                       />
-                      {openCatalogoDrop === pIdx && filteredCat.length > 0 && (
+                      {openCatalogoDrop === pIdx && (filteredCat.length > 0 || clienteProductosRecurrentes.length > 0) && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-[26px] shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-1.5 z-50 max-h-52 overflow-y-auto animate-modal-in"
+                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-3xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-2 z-50 max-h-64 overflow-y-auto animate-modal-in divide-y divide-gray-100"
                         >
-                          {filteredCat.map((cat, cIdx) => (
-                            <div
-                              key={cIdx}
-                              onClick={() => { updateProducto(pIdx, 'nombre', cat.nombre); setOpenCatalogoDrop(null); }}
-                              className="px-4 py-2.5 rounded-full hover:bg-[#eff4ff] hover:text-[#173865] cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
-                            >
-                              <span className="truncate">{cat.nombre}</span>
-                              <span className="text-xs text-[#173865] font-black ml-2 whitespace-nowrap">${cat.precio}</span>
+                          {/* Sección Desplegable de Pedidos Recurrentes del Cliente */}
+                          {clienteProductosRecurrentes.length > 0 && (
+                            <div className="pb-1.5">
+                              <div
+                                onClick={() => setShowRecurrentesDrop(prev => !prev)}
+                                className="px-3.5 py-2 rounded-2xl bg-blue-50/90 hover:bg-blue-100/90 text-[#173865] cursor-pointer flex items-center justify-between transition-colors border border-blue-100 select-none"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse shrink-0" />
+                                  <span className="text-xs font-black">Pedidos recurrentes</span>
+                                  <span className="bg-[#173865] text-white text-[10px] px-2 py-0.2 rounded-full font-bold">
+                                    {clienteProductosRecurrentes.length}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600">
+                                  <span>{showRecurrentesDrop ? 'Cerrar' : 'Ver lista'}</span>
+                                  {showRecurrentesDrop ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                </div>
+                              </div>
+
+                              {showRecurrentesDrop && (
+                                <div className="mt-1.5 space-y-1 pl-1 pr-1 max-h-44 overflow-y-auto">
+                                  {clienteProductosRecurrentes.map((cp, cpIdx) => (
+                                    <div
+                                      key={cpIdx}
+                                      onClick={() => {
+                                        const updated = [...productos];
+                                        updated[pIdx] = {
+                                          ...updated[pIdx],
+                                          nombre: cp.nombre || '',
+                                          proveedor: cp.proveedor || updated[pIdx].proveedor || '',
+                                          nota: cp.detalle || updated[pIdx].nota || '',
+                                          precioUnitario: cp.precioUnitario !== undefined ? cp.precioUnitario : (updated[pIdx].precioUnitario || 0),
+                                          esRecurrente: true
+                                        };
+                                        setProductos(updated);
+                                        setOpenCatalogoDrop(null);
+                                      }}
+                                      className="px-3 py-2 rounded-xl hover:bg-blue-50/80 text-xs font-bold text-gray-800 flex justify-between items-center cursor-pointer transition-colors border border-transparent hover:border-blue-100"
+                                    >
+                                      <div className="min-w-0 pr-2">
+                                        <div className="truncate text-gray-900 font-bold">{cp.nombre}</div>
+                                        {cp.detalle && <div className="text-[10px] text-gray-500 font-medium truncate">{cp.detalle}</div>}
+                                      </div>
+                                      <span className="text-xs font-black text-[#173865] shrink-0 bg-blue-50 px-2 py-0.5 rounded-full">
+                                        ${parseFloat(cp.precioUnitario || 0).toFixed(2)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                          ))}
+                          )}
+
+                          {/* Catálogo e inventario general */}
+                          {filteredCat.length > 0 && (
+                            <div className={clienteProductosRecurrentes.length > 0 ? 'pt-1.5' : ''}>
+                              {clienteProductosRecurrentes.length > 0 && (
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 py-1">
+                                  Catálogo general
+                                </div>
+                              )}
+                              {filteredCat.map((cat, cIdx) => (
+                                <div
+                                  key={cIdx}
+                                  onClick={() => { updateProducto(pIdx, 'nombre', cat.nombre); setOpenCatalogoDrop(null); }}
+                                  className="px-4 py-2 rounded-full hover:bg-[#eff4ff] hover:text-[#173865] cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
+                                >
+                                  <span className="truncate">{cat.nombre}</span>
+                                  <span className="text-xs text-[#173865] font-black ml-2 whitespace-nowrap">${cat.precio}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

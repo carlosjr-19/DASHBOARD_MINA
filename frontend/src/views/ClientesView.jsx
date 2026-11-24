@@ -459,7 +459,13 @@ export default function ClientesView({
               {activeHistoryTab === 'productos' && (
                 <button
                   type="button"
-                  onClick={() => setShowAddProductoModal(true)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNewProdNombre('');
+                    setNewProdDetalle('');
+                    setNewProdPrecio('');
+                    setShowAddProductoModal(true);
+                  }}
                   className="flex items-center justify-center gap-1 text-[11px] font-bold text-[#173865] hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-100 px-3.5 py-1.5 rounded-full shadow-sm transition-all active:scale-95 shrink-0"
                 >
                   <Plus className="w-3 h-3" />
@@ -660,36 +666,48 @@ export default function ClientesView({
 
                           {/* Historial de Precios y Volúmenes (Desglose por cantidad) */}
                           {historial.length > 0 && (
-                            <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1.5">
+                            <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60 space-y-1.5">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
                                 Historial de precios y pedidos anteriores
                               </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-2xs divide-y divide-gray-100 dark:divide-gray-800">
+                                {/* Encabezado de columnas */}
+                                <div className="grid grid-cols-12 gap-2 px-3.5 py-2 bg-gray-50/80 dark:bg-gray-800/80 text-[10px] font-bold uppercase text-gray-400 items-center">
+                                  <span className="col-span-2">Pedido</span>
+                                  <span className="col-span-3">Fecha</span>
+                                  <span className="col-span-3 text-center">Precio unitario</span>
+                                  <span className="col-span-2 text-center">Cantidad</span>
+                                  <span className="col-span-2 text-right">Total</span>
+                                </div>
                                 {historial.map((h, hIdx) => {
                                   const c = parseFloat(h.cant) || 1;
                                   const p = parseFloat(h.precio) || 0;
                                   const tot = h.total != null ? parseFloat(h.total) : (c * p);
-                                  const fec = h.fecha ? new Date(h.fecha).toLocaleDateString('es-MX') : '';
+                                  const fec = h.fecha ? new Date(h.fecha).toLocaleDateString('es-MX') : '-';
 
                                   return (
                                     <div
                                       key={hIdx}
-                                      className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl p-2.5 text-xs flex items-center justify-between shadow-2xs"
+                                      className="grid grid-cols-12 gap-2 px-3.5 py-2.5 items-center text-xs hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-colors"
                                     >
-                                      <div>
-                                        <div className="font-bold text-gray-800 dark:text-gray-200">
-                                          {c} {c === 1 ? 'pza' : 'pzas'} x {formatMoney(p)} c/u
-                                        </div>
-                                        <div className="text-[10px] text-gray-400 font-medium mt-0.5">
-                                          {h.pedidoId ? <strong className="text-gray-600 dark:text-gray-300 font-mono mr-1">{h.pedidoId}</strong> : null}
-                                          {fec && <span>• {fec}</span>}
-                                        </div>
-                                      </div>
-                                      <div className="text-right">
-                                        <span className="text-[9px] text-gray-400 uppercase block font-bold">Total</span>
-                                        <span className="font-black text-gray-900 dark:text-gray-100 text-xs">
-                                          {formatMoney(tot)}
+                                      <div className="col-span-2">
+                                        <span className="px-2 py-0.5 rounded-md font-mono font-bold text-[11px] bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700">
+                                          {h.pedidoId || '-'}
                                         </span>
+                                      </div>
+                                      <div className="col-span-3 text-gray-500 font-medium text-[11px]">
+                                        {fec}
+                                      </div>
+                                      <div className="col-span-3 text-center font-bold text-gray-800 dark:text-gray-200">
+                                        {formatMoney(p)}
+                                      </div>
+                                      <div className="col-span-2 text-center">
+                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold text-[#173865] dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30">
+                                          {c} {c === 1 ? 'pza' : 'pzas'}
+                                        </span>
+                                      </div>
+                                      <div className="col-span-2 text-right font-black text-gray-900 dark:text-gray-100">
+                                        {formatMoney(tot)}
                                       </div>
                                     </div>
                                   );
@@ -716,7 +734,7 @@ export default function ClientesView({
 
       {/* Modal Agregar Producto Recurrente al Cliente */}
       {showAddProductoModal && selectedClienteHistory && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddProductoModal(false)}>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddProductoModal(false)}>
           <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-md rounded-3xl p-6 shadow-2xl space-y-4 cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
               <h3 className="font-black text-gray-900 dark:text-gray-100 text-base">

@@ -76,7 +76,28 @@ export default function InventarioView({
   const [loading, setLoading] = useState(false);
 
   // Campos de pago y vinculación con Tarjetas / MSI
-  const [metodoPago, setMetodoPago] = useState('Efectivo');
+  const METODOS_PAGO_OPCIONES = [
+    { value: 'EFECTIVO', label: 'Efectivo' },
+    { value: 'NU MINA', label: 'Nu Mina' },
+    { value: 'NU EMI', label: 'Nu Emi' },
+    { value: 'MERCADO PAGO', label: 'Mercado Pago' },
+    { value: 'NU TDC', label: 'Nu TDC' },
+    { value: 'PLATA TDC', label: 'Plata TDC' }
+  ];
+
+  const normalizeMetodoPago = (val) => {
+    if (!val) return 'EFECTIVO';
+    const u = String(val).toUpperCase().trim();
+    if (u.includes('PLATA')) return 'PLATA TDC';
+    if (u.includes('NU TDC') || u.includes('TDC NU')) return 'NU TDC';
+    if (u.includes('MERCADO PAGO') || u.includes('MP')) return 'MERCADO PAGO';
+    if (u.includes('MINA')) return 'NU MINA';
+    if (u.includes('EMI')) return 'NU EMI';
+    if (u.includes('EFECTIVO') || u.includes('CASH')) return 'EFECTIVO';
+    return u;
+  };
+
+  const [metodoPago, setMetodoPago] = useState('EFECTIVO');
   const [tipoPago, setTipoPago] = useState('CONTADO'); // 'CONTADO' | 'MESES'
   const [conIntereses, setConIntereses] = useState(false);
   const [plazoMeses, setPlazoMeses] = useState('12');
@@ -151,7 +172,7 @@ export default function InventarioView({
       setEstado(item.estado || 'Operativo');
       setFechaAdquisicion(item.fechaAdquisicion || new Date().toISOString().split('T')[0]);
       setNotas(item.notas || '');
-      setMetodoPago(item.metodoPago || 'Efectivo');
+      setMetodoPago(normalizeMetodoPago(item.metodoPago));
       setTipoPago(item.tipoPago || 'CONTADO');
       setConIntereses(Boolean(item.conIntereses));
       setPlazoMeses(String(item.plazoMeses || 12));
@@ -175,7 +196,7 @@ export default function InventarioView({
       setEstado('Operativo');
       setFechaAdquisicion(new Date().toISOString().split('T')[0]);
       setNotas('');
-      setMetodoPago('Efectivo');
+      setMetodoPago('EFECTIVO');
       setTipoPago('CONTADO');
       setConIntereses(false);
       setPlazoMeses('12');
@@ -207,7 +228,7 @@ export default function InventarioView({
         proveedor: proveedor.trim() || 'Propio',
         precio: parseFloat(precio) || 0,
         stock: parseFloat(stock) || 0,
-        alerta: parseFloat(alerta) || 5,
+        alerta: formTipo === 'INSUMO' ? (parseFloat(alerta) || 5) : 0,
         estado: estado || 'Operativo',
         fechaAdquisicion: fechaAdquisicion || new Date().toISOString().split('T')[0],
         notas: notas.trim(),
@@ -991,13 +1012,7 @@ export default function InventarioView({
                   <PillSelect
                     value={metodoPago}
                     onChange={(val) => setMetodoPago(val)}
-                    options={[
-                      { value: 'Efectivo', label: 'Efectivo' },
-                      { value: 'Transferencia', label: 'Transferencia' },
-                      { value: 'NU TDC', label: 'Nu TDC (Tarjeta de crédito)' },
-                      { value: 'PLATA TDC', label: 'Plata TDC (Tarjeta de crédito)' },
-                      { value: 'MERCADO PAGO', label: 'Mercado Pago TDC (Tarjeta de crédito)' }
-                    ]}
+                    options={METODOS_PAGO_OPCIONES}
                   />
                 </div>
 
@@ -1162,6 +1177,18 @@ export default function InventarioView({
                       className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
                     />
                   </div>
+                </div>
+              ) : formTipo === 'COMPRA' ? (
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    Fecha de compra
+                  </label>
+                  <input
+                    type="date"
+                    value={fechaAdquisicion}
+                    onChange={(e) => setFechaAdquisicion(e.target.value)}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                  />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

@@ -80,6 +80,12 @@ def listar_inventario(tipo: Optional[str] = None, db: Session = Depends(get_db))
             "estado": getattr(i, "estado", "Operativo") or "Operativo",
             "fechaAdquisicion": getattr(i, "fecha_adquisicion", "") or "",
             "notas": getattr(i, "notas", "") or "",
+            "metodoPago": getattr(i, "metodo_pago", "") or "EFECTIVO",
+            "tipoPago": getattr(i, "tipo_pago", "") or "CONTADO",
+            "plazoMeses": getattr(i, "plazo_meses", 0) or 0,
+            "conIntereses": bool(getattr(i, "con_intereses", False)),
+            "montoIntereses": getattr(i, "monto_intereses", 0.0) or 0.0,
+            "tarjetaId": getattr(i, "tarjeta_id", "") or "",
             "usos": usos
         })
     return resultado
@@ -105,6 +111,57 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
             existente.estado = item.estado or "Operativo"
             existente.fecha_adquisicion = fecha_val
             existente.notas = item.notas or ""
+            existente.metodo_pago = item.metodoPago or ""
+            existente.tipo_pago = item.tipoPago or "CONTADO"
+            existente.plazo_meses = item.plazoMeses or 0
+            existente.con_intereses = bool(item.conIntereses)
+            existente.monto_intereses = item.montoIntereses or 0.0
+            existente.tarjeta_id = item.tarjetaId or ""
+
+            # Sincronizar con CompraMSI
+            msi_existente = db.query(models.CompraMSI).filter(models.CompraMSI.origen_inventario_id == existente.id).first()
+            if (item.tipoPago or "").upper() == "MESES" and item.tarjetaId and (item.plazoMeses or 0) > 0:
+                plazo = max(1, item.plazoMeses or 1)
+                cat_msi = "Herramientas" if tipo_val == "MAQUINARIA" else ("Compras generales" if tipo_val == "COMPRA" else "Insumos")
+                con_int = bool(item.conIntereses)
+                m_int = float(item.montoIntereses or 0.0)
+                total_con_int = float(item.precio + (m_int if con_int else 0.0))
+                m_mensual = round(total_con_int / plazo, 2)
+
+                if msi_existente:
+                    msi_existente.tarjeta_id = item.tarjetaId
+                    msi_existente.concepto = item.nombre
+                    msi_existente.categoria = cat_msi
+                    msi_existente.monto_total = float(item.precio)
+                    msi_existente.plazo_meses = plazo
+                    msi_existente.monto_mensual = m_mensual
+                    msi_existente.con_intereses = con_int
+                    msi_existente.monto_intereses = m_int if con_int else 0.0
+                    msi_existente.monto_total_con_intereses = total_con_int
+                    msi_existente.fecha_inicio = fecha_val
+                    msi_existente.notas = f"Vinculado desde Inventario ({tipo_val})" + (f" - {item.notas}" if item.notas else "")
+                else:
+                    nuevo_msi = models.CompraMSI(
+                        tarjeta_id=item.tarjetaId,
+                        concepto=item.nombre,
+                        categoria=cat_msi,
+                        monto_total=float(item.precio),
+                        plazo_meses=plazo,
+                        monto_mensual=m_mensual,
+                        meses_pagados=0,
+                        fecha_inicio=fecha_val,
+                        estado="ACTIVA",
+                        notas=f"Vinculado desde Inventario ({tipo_val})" + (f" - {item.notas}" if item.notas else ""),
+                        con_intereses=con_int,
+                        monto_intereses=m_int if con_int else 0.0,
+                        monto_total_con_intereses=total_con_int,
+                        origen_inventario_id=existente.id
+                    )
+                    db.add(nuevo_msi)
+            else:
+                if msi_existente:
+                    db.delete(msi_existente)
+
             db.commit()
             return {"status": "success", "id": existente.id}
     
@@ -165,6 +222,7 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
 
 @router.delete("/{item_id}")
 def eliminar_inventario(item_id: int, db: Session = Depends(get_db)):
+    db.query(models.CompraMSI).filter(models.CompraMSI.origen_inventario_id == item_id).delete()
     db.query(models.InsumoInventario).filter(models.InsumoInventario.id == item_id).delete()
     db.commit()
     return {"status": "success"}
