@@ -80,9 +80,9 @@ export default function InventarioView({
     { value: 'EFECTIVO', label: 'Efectivo' },
     { value: 'NU MINA', label: 'Nu Mina' },
     { value: 'NU EMI', label: 'Nu Emi' },
-    { value: 'MERCADO PAGO', label: 'Mercado Pago' },
     { value: 'NU TDC', label: 'Nu TDC' },
-    { value: 'PLATA TDC', label: 'Plata TDC' }
+    { value: 'PLATA TDC', label: 'Plata TDC' },
+    { value: 'MERCADO PAGO', label: 'Mercado Pago TDC' }
   ];
 
   const normalizeMetodoPago = (val) => {

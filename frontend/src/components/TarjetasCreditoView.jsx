@@ -588,7 +588,12 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                           {compra.concepto}
                         </div>
                         {compra.notas && (
-                          <span className="text-[10px] text-gray-400 block mt-0.5">{compra.notas}</span>
+                          (() => {
+                            const noteClean = compra.notas.replace(/^Vinculado desde Inventario \([^)]+\)(\s*-\s*)?/i, '').trim();
+                            return noteClean ? (
+                              <span className="text-[10px] text-gray-400 block mt-0.5">{noteClean}</span>
+                            ) : null;
+                          })()
                         )}
                         <span className="text-[10px] text-gray-400 block">
                           Fecha: {new Date(compra.fechaInicio).toLocaleDateString('es-MX')}
