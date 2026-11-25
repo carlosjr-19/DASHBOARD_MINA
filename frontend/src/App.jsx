@@ -444,6 +444,11 @@ export default function App() {
         {currentTab === 'pendientes' && (
           <PendientesView
             pendientes={pendientes}
+            pedidos={pedidos}
+            onOpenCobro={() => {
+              setMovimientoTipo('INGRESO');
+              setIsMovimientoOpen(true);
+            }}
             onSavePendiente={handleSavePendiente}
             onDeletePendiente={handleDeletePendiente}
             onUpdateEstatus={handleUpdateEstatusPendiente}

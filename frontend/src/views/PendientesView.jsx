@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   ListTodo, 
   Plus, 
@@ -14,7 +14,11 @@ import {
   Check,
   Tag as TagIcon,
   History,
-  Hourglass
+  Hourglass,
+  DollarSign,
+  AlertCircle,
+  ChevronRight,
+  Receipt
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
 import PillDatePicker from '../components/PillDatePicker';
@@ -56,6 +60,8 @@ const ESTATUS_OPTIONS = ['Pendiente', 'En espera', 'Atendido', 'Culminado'];
 
 export default function PendientesView({
   pendientes = [],
+  pedidos = [],
+  onOpenCobro,
   onSavePendiente,
   onDeletePendiente,
   onUpdateEstatus,
@@ -65,6 +71,10 @@ export default function PendientesView({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
   
+  // Modal de Detalle de Cobranza Pendiente
+  const [showCobranzaModal, setShowCobranzaModal] = useState(false);
+  const [cobranzaSearch, setCobranzaSearch] = useState('');
+
   // Modal Crear / Editar
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
@@ -117,6 +127,73 @@ export default function PendientesView({
   const enEsperaCount = pendientes.filter(p => normalizeStatus(p.estatus) === 'En espera').length;
   const atendidosCount = pendientes.filter(p => normalizeStatus(p.estatus) === 'Atendido').length;
   const culminadosCount = pendientes.filter(p => normalizeStatus(p.estatus) === 'Culminado').length;
+
+  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  // Cálculos de pedidos pendientes de cobro y deudas anteriores
+  const pedidosPendientesCobro = useMemo(() => {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth(); // 0 a 11
+    const MESES = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+    ];
+
+    return (pedidos || [])
+      .map(p => {
+        const total = parseFloat(p.total) || 0;
+        const pagado = parseFloat(p.pagado) || 0;
+        const saldoPendiente = Math.max(0, total - pagado);
+
+        let esMesAnterior = false;
+        let mesTexto = '';
+        if (p.fecha) {
+          const d = new Date(p.fecha);
+          if (!isNaN(d.getTime())) {
+            const y = d.getFullYear();
+            const m = d.getMonth();
+            if (y < currentYear || (y === currentYear && m < currentMonth)) {
+              esMesAnterior = true;
+              mesTexto = `${MESES[m]} ${y}`;
+            }
+          }
+        }
+
+        return {
+          ...p,
+          total,
+          pagado,
+          saldoPendiente,
+          esMesAnterior,
+          mesTexto
+        };
+      })
+      .filter(p => p.saldoPendiente > 0.01)
+      .sort((a, b) => {
+        if (a.esMesAnterior && !b.esMesAnterior) return -1;
+        if (!a.esMesAnterior && b.esMesAnterior) return 1;
+        return b.saldoPendiente - a.saldoPendiente;
+      });
+  }, [pedidos]);
+
+  const totalSaldoPorCobrar = useMemo(() => {
+    return pedidosPendientesCobro.reduce((acc, p) => acc + p.saldoPendiente, 0);
+  }, [pedidosPendientesCobro]);
+
+  const pedidosMesesAnteriores = useMemo(() => {
+    return pedidosPendientesCobro.filter(p => p.esMesAnterior);
+  }, [pedidosPendientesCobro]);
+
+  const filteredCobranza = useMemo(() => {
+    if (!cobranzaSearch) return pedidosPendientesCobro;
+    const term = cobranzaSearch.toLowerCase();
+    return pedidosPendientesCobro.filter(p => 
+      (p.id || '').toLowerCase().includes(term) ||
+      (p.cliente || '').toLowerCase().includes(term) ||
+      (p.estatus || '').toLowerCase().includes(term)
+    );
+  }, [pedidosPendientesCobro, cobranzaSearch]);
 
   const handleOpenNew = () => {
     setEditingItem(null);
@@ -275,8 +352,46 @@ export default function PendientesView({
 
   return (
     <div className="w-full space-y-5">
+      {/* Notificación de Cobranza Pendiente en Pestaña Principal */}
+      {pedidosPendientesCobro.length > 0 && (
+        <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 border border-rose-200 dark:border-rose-900/50 dark:from-rose-950/30 dark:to-amber-950/20 rounded-3xl p-4 sm:p-4.5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+              <DollarSign className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-black uppercase tracking-wider text-rose-800 bg-rose-100 px-2.5 py-0.5 rounded-full border border-rose-200">
+                  Cobranza pendiente activa
+                </span>
+                {pedidosMesesAnteriores.length > 0 && (
+                  <span className="text-[11px] font-bold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+                    ⚠️ {pedidosMesesAnteriores.length} pedido de mes anterior
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-gray-800 dark:text-gray-200 mt-1 leading-relaxed">
+                Tienes <strong className="text-rose-700 font-extrabold">{formatMoney(totalSaldoPorCobrar)}</strong> pendientes por cobrar en <strong className="font-bold">{pedidosPendientesCobro.length} pedidos</strong>.
+                {pedidosMesesAnteriores.length > 0 && (
+                  <span className="text-rose-800 dark:text-rose-300 font-medium ml-1">
+                    Atención a <strong>{pedidosMesesAnteriores[0].id} ({pedidosMesesAnteriores[0].cliente})</strong> con adeudo de <strong>{formatMoney(pedidosMesesAnteriores[0].saldoPendiente)}</strong> desde {pedidosMesesAnteriores[0].mesTexto}.
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowCobranzaModal(true)}
+            className="w-full md:w-auto shrink-0 px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5 active:scale-95"
+          >
+            <span>Ver detalle de cobranza</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Tarjetas de Resumen de Métricas */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <div 
           onClick={() => setStatusFilter('Todos')}
           className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
@@ -359,6 +474,39 @@ export default function PendientesView({
           </div>
           <div className="w-10 h-10 rounded-full bg-green-50 text-green-600 flex items-center justify-center">
             <Check className="w-5 h-5 stroke-[2.5]" />
+          </div>
+        </div>
+
+        {/* Item Pendiente por Cobrar */}
+        <div 
+          onClick={() => setShowCobranzaModal(true)}
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+            pedidosMesesAnteriores.length > 0
+              ? 'border-rose-300 ring-2 ring-rose-300/30 hover:border-rose-400 bg-rose-50/20'
+              : 'border-amber-200 hover:border-amber-300'
+          }`}
+          title="Clic para ver detalle de pedidos pendientes por cobrar"
+        >
+          <div className="min-w-0 pr-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-700 block mb-1 truncate">
+              Pendiente por cobrar
+            </span>
+            <span className="text-xl sm:text-2xl font-black text-rose-700 block truncate">
+              {formatMoney(totalSaldoPorCobrar)}
+            </span>
+            <div className="flex items-center gap-1.5 mt-1">
+              <span className="text-[10px] font-semibold text-gray-500">
+                {pedidosPendientesCobro.length} pedidos
+              </span>
+              {pedidosMesesAnteriores.length > 0 && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                  {pedidosMesesAnteriores.length} mes ant.
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <DollarSign className="w-5 h-5" />
           </div>
         </div>
       </div>
@@ -879,6 +1027,170 @@ export default function PendientesView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Detalle de Cobranza Pendiente */}
+      {showCobranzaModal && (
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            {/* Header del Modal */}
+            <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base sm:text-lg text-gray-900 dark:text-gray-100">
+                    Pedidos con saldo pendiente por cobrar
+                  </h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Control detallado de deudas pendientes, clientes y alertas de meses anteriores
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCobranzaModal(false)}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Tarjetas resumen */}
+            <div className="px-6 py-4 bg-gray-50/70 dark:bg-gray-800/40 border-b border-gray-100 dark:border-gray-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-200/70 shadow-sm">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
+                  Total por cobrar
+                </span>
+                <span className="text-xl font-black text-rose-700 block mt-0.5">
+                  {formatMoney(totalSaldoPorCobrar)}
+                </span>
+              </div>
+              <div className="bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-200/70 shadow-sm">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
+                  Pedidos con adeudo
+                </span>
+                <span className="text-xl font-black text-gray-900 dark:text-gray-100 block mt-0.5">
+                  {pedidosPendientesCobro.length} pedidos
+                </span>
+              </div>
+              <div className="bg-white dark:bg-gray-900 p-3 rounded-2xl border border-rose-200 shadow-sm bg-rose-50/20">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 block">
+                  De meses anteriores
+                </span>
+                <span className="text-xl font-black text-rose-700 block mt-0.5">
+                  {pedidosMesesAnteriores.length} {pedidosMesesAnteriores.length === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </div>
+            </div>
+
+            {/* Buscador interno */}
+            <div className="px-6 py-3 border-b border-gray-100 dark:border-gray-800 flex items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={cobranzaSearch}
+                  onChange={(e) => setCobranzaSearch(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] rounded-full pl-9 pr-4 py-2 text-xs font-medium focus:outline-none focus:bg-white"
+                />
+              </div>
+              {cobranzaSearch && (
+                <button
+                  onClick={() => setCobranzaSearch('')}
+                  className="text-xs font-semibold text-gray-500 hover:text-gray-700 underline"
+                >
+                  Limpiar filtro
+                </button>
+              )}
+            </div>
+
+            {/* Listado de pedidos con adeudo */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-3">
+              {filteredCobranza.length === 0 ? (
+                <div className="py-12 text-center text-gray-400 text-xs">
+                  No se encontraron pedidos con adeudo pendiente.
+                </div>
+              ) : (
+                filteredCobranza.map((p) => {
+                  const fechaStr = p.fecha ? p.fecha.slice(0, 10).split('-').reverse().join('/') : '-';
+                  return (
+                    <div 
+                      key={p.id}
+                      className={`p-4 rounded-2xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                        p.esMesAnterior
+                          ? 'bg-rose-50/30 border-rose-200 hover:border-rose-300'
+                          : 'bg-white dark:bg-gray-800 border-gray-200/80 hover:border-blue-200'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span className="px-2.5 py-1 bg-[#173865] text-white text-[11px] font-black rounded-xl shrink-0 shadow-sm">
+                          {p.id}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">
+                              {p.cliente || 'Sin cliente'}
+                            </span>
+                            {p.esMesAnterior && (
+                              <span className="text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">
+                                Mes anterior ({p.mesTexto})
+                              </span>
+                            )}
+                            <span className="text-[11px] font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                              {p.estatus || 'Pendiente'}
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1 flex items-center gap-3 flex-wrap">
+                            <span>Fecha: {fechaStr}</span>
+                            <span>•</span>
+                            <span>Total: {formatMoney(p.total)}</span>
+                            <span>•</span>
+                            <span className="text-emerald-700 font-semibold">Pagado: {formatMoney(p.pagado)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between md:justify-end gap-4 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-gray-100">
+                        <div className="text-right">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                            Saldo pendiente
+                          </span>
+                          <span className="text-base sm:text-lg font-black text-rose-700 block">
+                            {formatMoney(p.saldoPendiente)}
+                          </span>
+                        </div>
+                        {onOpenCobro && (
+                          <button
+                            onClick={() => {
+                              setShowCobranzaModal(false);
+                              onOpenCobro();
+                            }}
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-full shadow-sm hover:shadow transition-all flex items-center gap-1.5 active:scale-95"
+                            title="Registrar cobro de este pedido"
+                          >
+                            <Receipt className="w-3.5 h-3.5" />
+                            <span>Registrar cobro</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Footer del Modal */}
+            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-800/60 border-t border-gray-100 dark:border-gray-800 flex justify-end">
+              <button
+                onClick={() => setShowCobranzaModal(false)}
+                className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-bold rounded-full transition"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       )}

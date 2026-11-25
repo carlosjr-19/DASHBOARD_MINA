@@ -48,10 +48,20 @@ export default function Sidebar({
     (p) => !['atendido', 'concluido', 'culminado', 'cancelado'].includes((p.estatus || '').toLowerCase())
   ).length;
 
+  const conDeudaCount = pedidos.filter(
+    (p) => (parseFloat(p.total) || 0) - (parseFloat(p.pagado) || 0) > 0.01
+  ).length;
+
   const pedidosBadge = pedidosActivos > 0 ? pedidosActivos : totalPedidos;
 
   const tabs = [
-    { id: 'pendientes', label: 'Pendientes', icon: ListTodo, badge: pendientesActivos },
+    { 
+      id: 'pendientes', 
+      label: 'Pendientes', 
+      icon: ListTodo, 
+      badge: pendientesActivos,
+      hasCobranza: conDeudaCount > 0 
+    },
     { id: 'pedidos', label: 'Pedidos', icon: Package, badge: pedidosBadge },
     { id: 'cotizaciones', label: 'Cotizaciones', icon: FileText, badge: cotizacionesCount },
     { id: 'productos', label: 'Catálogo', icon: Layers },
@@ -145,7 +155,7 @@ export default function Sidebar({
                         : ''
                     } ${
                       tab.id === 'pendientes'
-                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                        ? 'bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1'
                         : tab.id === 'pedidos'
                           ? 'bg-[#173865] text-white shadow-sm'
                           : isActive
@@ -153,7 +163,10 @@ export default function Sidebar({
                             : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 group-hover:bg-gray-200'
                     }`}
                   >
-                    {tab.badge}
+                    {tab.id === 'pendientes' && tab.hasCobranza && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" title="Cobranza pendiente activa" />
+                    )}
+                    <span>{tab.badge}</span>
                   </span>
                 )}
               </button>
