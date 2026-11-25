@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import ResicoDeclaracionView from '../components/ResicoDeclaracionView';
 import TarjetasCreditoView from '../components/TarjetasCreditoView';
+import PanoramaFinancieroView from '../components/PanoramaFinancieroView';
 import { api } from '../api';
 
 const CUENTAS = [
@@ -150,6 +151,17 @@ export default function FinanzasView({
       .reduce((sum, m) => sum + (m.monto || 0), 0);
     return acc;
   }, {});
+
+  // Totales de gastos operativos (gasolina, alimentos, rutas de recolección)
+  const totalGasolinaOp = movimientos
+    .filter(m => !m.cancelado && m.tipo === 'EGRESO' && (m.categoria || '').toLowerCase().includes('gasolina'))
+    .reduce((acc, m) => acc + (parseFloat(m.monto) || 0), 0);
+  const totalAlimentosOp = movimientos
+    .filter(m => !m.cancelado && m.tipo === 'EGRESO' && (m.categoria || '').toLowerCase().includes('alimento'))
+    .reduce((acc, m) => acc + (parseFloat(m.monto) || 0), 0);
+  const totalRecoleccionesMonto = recolecciones
+    .reduce((acc, r) => acc + (parseFloat(r.totalGasto || r.total_gasto) || 0), 0);
+  const totalGastosOpAcumulados = totalGasolinaOp + totalAlimentosOp + totalRecoleccionesMonto;
 
   const getCategoriaBadge = (cat) => {
     const c = normalizeCategoria(cat);
@@ -431,7 +443,7 @@ export default function FinanzasView({
           >
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4" />
-              <span>Historial de Recolecciones</span>
+              <span>Gastos Operativos</span>
             </div>
             <span
               className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
@@ -441,6 +453,29 @@ export default function FinanzasView({
               }`}
             >
               {recolecciones.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('panorama')}
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+              activeTab === 'panorama'
+                ? 'bg-[#173865] text-white shadow-md'
+                : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4" />
+              <span>Panorama</span>
+            </div>
+            <span
+              className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
+                activeTab === 'panorama'
+                  ? 'bg-white text-[#173865]'
+                  : 'bg-green-100 text-green-800'
+              }`}
+            >
+              KPIs
             </span>
           </button>
 
@@ -474,7 +509,7 @@ export default function FinanzasView({
             className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition-all active:scale-95 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Nueva Recolección</span>
+            <span>Registrar Gasto de Ruta</span>
           </button>
         )}
       </div>
@@ -762,14 +797,56 @@ export default function FinanzasView({
         </div>
       )}
 
-      {/* TAB 2: HISTORIAL DE RECOLECCIONES */}
+      {/* TAB 2: GASTOS OPERATIVOS */}
       {activeTab === 'recolecciones' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
-          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
-              Historial de Recolecciones
-            </h2>
-            <span className="text-xs font-semibold text-gray-400">{recolecciones.length} registradas</span>
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm space-y-0">
+          <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/60 via-cyan-50/40 to-purple-50/30 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                <Truck className="w-5 h-5 text-[#173865]" />
+                <span>Gastos Operativos de Pedidos y Rutas</span>
+              </h2>
+              <p className="text-xs text-gray-500">
+                Concentrado de gastos logísticos directos generados para surtir pedidos: gasolina, alimentos y rutas de recolección.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-gray-700 bg-white dark:bg-gray-800 px-3.5 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-2xs">
+                Total Operativo en Rutas: <strong className="text-red-600">{formatMoney(totalGastosOpAcumulados)}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-gray-50/50 border-b border-gray-100 dark:border-gray-800">
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-2xl border border-cyan-100 shadow-2xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Fuel className="w-4 h-4 text-cyan-600" />
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Gasolina / Combustible</span>
+                  <span className="text-sm font-black text-cyan-900 dark:text-cyan-200">{formatMoney(totalGasolinaOp)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-2xl border border-purple-100 shadow-2xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Coffee className="w-4 h-4 text-purple-600" />
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Alimentos en Ruta</span>
+                  <span className="text-sm font-black text-purple-900 dark:text-purple-200">{formatMoney(totalAlimentosOp)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-2xl border border-blue-100 shadow-2xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Truck className="w-4 h-4 text-[#173865]" />
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block">Rutas Registradas</span>
+                  <span className="text-sm font-black text-[#173865] dark:text-blue-300">{recolecciones.length} activas</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="overflow-x-auto p-2 sm:p-4">
@@ -949,6 +1026,18 @@ export default function FinanzasView({
             </table>
           </div>
         </div>
+      )}
+
+      {/* TAB: PANORAMA FINANCIERO */}
+      {activeTab === 'panorama' && (
+        <PanoramaFinancieroView
+          movimientos={movimientos}
+          saldos={saldos}
+          pedidos={pedidos}
+          recolecciones={recolecciones}
+          onOpenEgreso={onOpenEgreso}
+          onOpenIngreso={onOpenIngreso}
+        />
       )}
 
       {/* TAB: TARJETAS Y MESES SIN INTERESES (MSI) */}
