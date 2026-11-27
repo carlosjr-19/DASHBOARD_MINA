@@ -18,6 +18,10 @@ export default function Sidebar({
   setCurrentTab,
   pedidos = [],
   pendientes = [],
+  inventario = [],
+  catalogo = [],
+  clientes = [],
+  proveedores = [],
   user,
   onLogout
 }) {
@@ -55,20 +59,16 @@ export default function Sidebar({
   const pedidosBadge = pedidosActivos > 0 ? pedidosActivos : totalPedidos;
 
   const tabs = [
-    { 
-      id: 'pendientes', 
-      label: 'Pendientes', 
-      icon: ListTodo, 
-      badge: pendientesActivos,
-      hasCobranza: conDeudaCount > 0 
-    },
-    { id: 'pedidos', label: 'Pedidos', icon: Package, badge: pedidosBadge },
-    { id: 'cotizaciones', label: 'Cotizaciones', icon: FileText, badge: cotizacionesCount },
-    { id: 'productos', label: 'Catálogo', icon: Layers },
-    { id: 'inventario', label: 'Inventario', icon: Boxes },
+    { id: 'general', label: 'General', icon: LayoutDashboard },
+    { id: 'pedidos', label: 'Pedidos', icon: Package, badge: pedidosBadge, badgeColor: 'dark' },
+    { id: 'pendientes', label: 'Pendientes', icon: ListTodo, badge: pendientesActivos, badgeColor: 'red' },
+    { id: 'cotizaciones', label: 'Cotizaciones', icon: FileText, badge: cotizacionesCount, badgeColor: 'dark' },
+    { id: 'productos', label: 'Catálogo', icon: Layers, badge: catalogo.length, badgeColor: 'dark' },
+    { id: 'inventario', label: 'Inventario', icon: Boxes, badge: inventario.length, badgeColor: 'dark' },
+    { id: 'proveedores', label: 'Proveedores', icon: Truck, badge: proveedores.length, badgeColor: 'dark' },
     { id: 'finanzas', label: 'Cuentas', icon: Wallet },
     { id: 'calculadora', label: 'Calculadora', icon: Calculator },
-    { id: 'clientes', label: 'Clientes', icon: Users },
+    { id: 'clientes', label: 'Clientes', icon: Users, badge: clientes.length, badgeColor: 'dark' },
   ];
 
   return (
@@ -147,26 +147,19 @@ export default function Sidebar({
                   <span className={`truncate ${!isOpen ? 'lg:hidden' : ''}`}>{tab.label}</span>
                 </div>
 
-                {(tab.id === 'pedidos' || tab.badge > 0) && (
+                {tab.badge !== undefined && tab.badge > 0 && (
                   <span
-                    className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+                    className={`min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none shadow-sm ${
                       !isOpen
                         ? 'lg:absolute lg:top-0.5 lg:right-0.5 lg:min-w-[16px] lg:h-4 lg:px-1 lg:text-[9px]'
                         : ''
                     } ${
-                      tab.id === 'pendientes'
-                        ? 'bg-amber-100 text-amber-800 border border-amber-200 flex items-center gap-1'
-                        : tab.id === 'pedidos'
-                          ? 'bg-[#173865] text-white shadow-sm'
-                          : isActive
-                            ? 'bg-[#173865] text-white'
-                            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 group-hover:bg-gray-200'
+                      tab.badgeColor === 'red'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-slate-900 text-white dark:bg-slate-800'
                     }`}
                   >
-                    {tab.id === 'pendientes' && tab.hasCobranza && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" title="Cobranza pendiente activa" />
-                    )}
-                    <span>{tab.badge}</span>
+                    {tab.badge}
                   </span>
                 )}
               </button>

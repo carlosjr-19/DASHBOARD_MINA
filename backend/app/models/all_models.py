@@ -508,3 +508,17 @@ class CompraMSI(Base):
 
     tarjeta = relationship("TarjetaCredito", back_populates="compras_msi")
 
+class ProveedorInsumo(Base):
+    __tablename__ = "proveedores_insumos"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    proveedor = Column(String, index=True, nullable=False) # e.g. "Bunny Print", "Crazy transfer"
+    contacto_telefono = Column(String, default="") # e.g. "5648258173"
+    ubicacion = Column(String, default="Ciudad de México") # e.g. "Ciudad de México", "Toluca", "Metepec"
+    insumo_producto = Column(String, index=True, default="") # e.g. "DTF textil", "Vinil textil", "Hojas de sublimación"
+    especificaciones = Column(String, default="") # e.g. "58 x 10 cm", "1 metro x 60 cm", "100 hojas"
+    costo_referencia = Column(Float, default=0.0)
+    comentarios = Column(String, default="")
+    created_at = Column(String, default=lambda: datetime.datetime.now().isoformat())
+
+

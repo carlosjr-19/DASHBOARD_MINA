@@ -11,6 +11,8 @@ import CalculadoraView from './views/CalculadoraView';
 import ClientesView from './views/ClientesView';
 import PendientesView from './views/PendientesView';
 import LoginView from './views/LoginView';
+import GeneralView from './views/GeneralView';
+import ProveedoresView from './views/ProveedoresView';
 
 import ModalCambiarEstatus from './components/ModalCambiarEstatus';
 import ModalFactura from './components/ModalFactura';
@@ -35,7 +37,7 @@ export default function App() {
   // Mantener pestaña actual en localStorage tras recargar
   const [currentTab, setCurrentTab] = useState(() => {
     try {
-      return localStorage.getItem('mina_current_tab') || 'pedidos';
+      return localStorage.getItem('mina_current_tab') || 'general';
     } catch {
       return 'pedidos';
     }
@@ -73,6 +75,8 @@ export default function App() {
   const [catalogo, setCatalogo] = useState([]);
   const [recolecciones, setRecolecciones] = useState([]);
   const [pendientes, setPendientes] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
+  const [comprasMSI, setComprasMSI] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Modal States
@@ -118,7 +122,7 @@ export default function App() {
   // Fetch all live data
   const fetchData = async () => {
     try {
-      const [pedRes, invRes, movRes, salRes, matRes, cliRes, catRes, recRes, penRes] = await Promise.all([
+      const [pedRes, invRes, movRes, salRes, matRes, cliRes, catRes, recRes, penRes, provRes, msiRes] = await Promise.all([
         api.getPedidos().catch(() => []),
         api.getInventario().catch(() => []),
         api.getMovimientos().catch(() => []),
@@ -127,7 +131,9 @@ export default function App() {
         api.getClientes().catch(() => []),
         api.getCatalogo().catch(() => []),
         api.getRecolecciones().catch(() => []),
-        api.getPendientes().catch(() => [])
+        api.getPendientes().catch(() => []),
+        api.getProveedores().catch(() => []),
+        api.getComprasMSI().catch(() => [])
       ]);
 
       setPedidos(pedRes);
@@ -139,6 +145,8 @@ export default function App() {
       setCatalogo(catRes);
       setRecolecciones(recRes);
       setPendientes(penRes);
+      setProveedores(provRes);
+      setComprasMSI(msiRes);
     } catch (err) {
       console.error('Error fetching data:', err);
     }
@@ -170,6 +178,16 @@ export default function App() {
   };
 
   // Actions
+  const handleSaveProveedor = async (item) => {
+    await api.saveProveedor(item);
+    await fetchData();
+  };
+
+  const handleDeleteProveedor = async (id) => {
+    await api.deleteProveedor(id);
+    await fetchData();
+  };
+
   const handleSavePedido = async (payload) => {
     await api.savePedido(payload);
     await fetchData();
@@ -435,20 +453,57 @@ export default function App() {
           }}
           pedidos={pedidos}
           pendientes={pendientes}
+          inventario={inventario}
+          catalogo={catalogo}
+          clientes={clientes}
+          proveedores={proveedores}
           user={user}
           onLogout={handleLogout}
         />
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 p-3 sm:p-6 pb-20 overflow-y-auto transition-all duration-300 w-full">
-        {currentTab === 'pendientes' && (
-          <PendientesView
-            pendientes={pendientes}
+        {currentTab === 'general' && (
+          <GeneralView
             pedidos={pedidos}
-            onOpenCobro={() => {
+            pendientes={pendientes}
+            movimientos={movimientos}
+            saldos={saldos}
+            inventario={inventario}
+            comprasMSI={comprasMSI}
+            onNavigate={handleTabChange}
+            onOpenNuevoPedido={() => {
+              setEditingOrder(null);
+              setNuevoPedidoTipo('PEDIDO');
+              setIsNuevoPedidoOpen(true);
+            }}
+            onOpenNuevaCotizacion={() => {
+              setEditingOrder(null);
+              setNuevoPedidoTipo('COTIZACION');
+              setIsNuevoPedidoOpen(true);
+            }}
+            onOpenIngreso={() => {
               setMovimientoTipo('INGRESO');
               setIsMovimientoOpen(true);
             }}
+            onOpenEgreso={() => {
+              setMovimientoTipo('EGRESO');
+              setIsMovimientoOpen(true);
+            }}
+          />
+        )}
+
+        {currentTab === 'proveedores' && (
+          <ProveedoresView
+            proveedores={proveedores}
+            onSaveProveedor={handleSaveProveedor}
+            onDeleteProveedor={handleDeleteProveedor}
+          />
+        )}
+
+        {currentTab === 'pendientes' && (
+          <PendientesView
+            pendientes={pendientes}
             onSavePendiente={handleSavePendiente}
             onDeletePendiente={handleDeletePendiente}
             onUpdateEstatus={handleUpdateEstatusPendiente}

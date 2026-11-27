@@ -469,3 +469,14 @@ class CancelarMovimientoSchema(BaseModel):
 
     canceladoPor: Optional[str] = "Nathy"
 
+class ProveedorInsumoCreateSchema(BaseModel):
+    id: Optional[int] = None
+    proveedor: str
+    contacto_telefono: Optional[str] = ""
+    ubicacion: Optional[str] = "Ciudad de México"
+    insumo_producto: Optional[str] = ""
+    especificaciones: Optional[str] = ""
+    costo_referencia: Optional[float] = 0.0
+    comentarios: Optional[str] = ""
+
+

@@ -356,4 +356,35 @@ export const api = {
     if (!res.ok) throw new Error('Error al eliminar compra a MSI');
     return res.json();
   },
+
+  // Proveedores
+  async getProveedores(filters = {}) {
+    const params = new URLSearchParams();
+    if (filters.q) params.set('q', filters.q);
+    if (filters.proveedor) params.set('proveedor', filters.proveedor);
+    if (filters.insumo) params.set('insumo', filters.insumo);
+    if (filters.ubicacion) params.set('ubicacion', filters.ubicacion);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(`${BASE_URL}/proveedores${qs}`);
+    if (!res.ok) throw new Error('Error al cargar proveedores');
+    return res.json();
+  },
+
+  async saveProveedor(item) {
+    const res = await fetch(`${BASE_URL}/proveedores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    });
+    if (!res.ok) throw new Error('Error al guardar proveedor');
+    return res.json();
+  },
+
+  async deleteProveedor(id) {
+    const res = await fetch(`${BASE_URL}/proveedores/${id}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) throw new Error('Error al eliminar proveedor');
+    return res.json();
+  },
 };
