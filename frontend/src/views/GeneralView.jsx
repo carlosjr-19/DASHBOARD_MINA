@@ -251,7 +251,7 @@ export default function GeneralView({
 
         {/* Cuadro 2: Deuda en Tarjetas de Crédito */}
         <div 
-          onClick={() => onNavigate('finanzas')}
+          onClick={() => onNavigate('cuentas')}
           className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm hover:shadow-md hover:border-amber-200 transition-all group"
         >
           <div className="flex items-center justify-between">
@@ -543,7 +543,7 @@ export default function GeneralView({
 
               {/* Item: Tarjetas & Reembolsos */}
               <div 
-                onClick={() => onNavigate('finanzas')}
+                onClick={() => onNavigate('cuentas')}
                 className="cursor-pointer p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 hover:bg-amber-100/50 transition flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5">
@@ -587,15 +587,19 @@ export default function GeneralView({
 
           {/* Bloque: Finanzas & Flujo de Caja */}
           <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+            <div 
+              onClick={() => onNavigate('finanzas')}
+              className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 cursor-pointer group"
+              title="Ver análisis financiero completo"
+            >
               <div className="flex items-center gap-2.5">
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
-                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+                <TrendingUp className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
+                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover:text-[#173865] transition-colors">
                   Finanzas & Flujo de Caja
                 </h3>
               </div>
-              <span className="text-sm font-black text-[#173865] dark:text-blue-400">
-                {formatMoney(saldoTotalCuentas)}
+              <span className="text-sm font-black text-[#173865] dark:text-blue-400 group-hover:underline">
+                {formatMoney(saldoTotalCuentas)} →
               </span>
             </div>
 

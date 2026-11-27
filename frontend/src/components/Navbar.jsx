@@ -18,12 +18,15 @@ export default function Navbar({
   onOpenNuevoEgreso
 }) {
   const tabLabels = {
+    general: 'General',
     pendientes: 'Pendientes',
     pedidos: 'Pedidos',
     cotizaciones: 'Cotizaciones',
     productos: 'Catálogo',
     inventario: 'Inventario',
-    finanzas: 'Cuentas',
+    proveedores: 'Proveedores',
+    cuentas: 'Cuentas',
+    finanzas: 'Finanzas',
     calculadora: 'Calculadora',
     clientes: 'Clientes'
   };

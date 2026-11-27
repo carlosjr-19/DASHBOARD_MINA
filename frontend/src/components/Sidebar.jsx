@@ -8,7 +8,10 @@ import {
   Users, 
   Layers,
   LogOut,
-  ListTodo
+  ListTodo,
+  LayoutDashboard,
+  Truck,
+  TrendingUp
 } from 'lucide-react';
 
 export default function Sidebar({
@@ -66,7 +69,8 @@ export default function Sidebar({
     { id: 'productos', label: 'Catálogo', icon: Layers, badge: catalogo.length, badgeColor: 'dark' },
     { id: 'inventario', label: 'Inventario', icon: Boxes, badge: inventario.length, badgeColor: 'dark' },
     { id: 'proveedores', label: 'Proveedores', icon: Truck, badge: proveedores.length, badgeColor: 'dark' },
-    { id: 'finanzas', label: 'Cuentas', icon: Wallet },
+    { id: 'cuentas', label: 'Cuentas', icon: Wallet },
+    { id: 'finanzas', label: 'Finanzas', icon: TrendingUp },
     { id: 'calculadora', label: 'Calculadora', icon: Calculator },
     { id: 'clientes', label: 'Clientes', icon: Users, badge: clientes.length, badgeColor: 'dark' },
   ];

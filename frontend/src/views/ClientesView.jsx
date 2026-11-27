@@ -616,7 +616,7 @@ export default function ClientesView({
                       return (
                         <div
                           key={pIdx}
-                          className="bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 space-y-3 hover:shadow-sm transition-all"
+                          className="bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-2xl p-3.5 space-y-2.5 hover:shadow-sm transition-all"
                         >
                           {/* Cabecera del Producto */}
                           <div className="flex items-start justify-between gap-3">
@@ -666,11 +666,8 @@ export default function ClientesView({
 
                           {/* Historial de Precios y Volúmenes (Desglose por cantidad) */}
                           {historial.length > 0 && (
-                            <div className="pt-2 border-t border-gray-200/60 dark:border-gray-700/60 space-y-1.5">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                                Historial de precios y pedidos anteriores
-                              </span>
-                              <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-2xs divide-y divide-gray-100 dark:divide-gray-800">
+                            <div className="pt-1.5 border-t border-gray-200/60 dark:border-gray-700/60">
+                              <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl overflow-hidden shadow-2xs divide-y divide-gray-100 dark:divide-gray-800">
                                 {/* Encabezado de columnas */}
                                 <div className="grid grid-cols-12 gap-2 px-3.5 py-2 bg-gray-50/80 dark:bg-gray-800/80 text-[10px] font-bold uppercase text-gray-400 items-center">
                                   <span className="col-span-2">Pedido</span>

@@ -6,6 +6,7 @@ import {
   CheckCircle2, 
   DollarSign, 
   ChevronDown,
+  ChevronRight,
   Sparkles
 } from 'lucide-react';
 import { api } from '../api';

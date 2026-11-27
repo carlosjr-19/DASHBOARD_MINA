@@ -7,6 +7,7 @@ import CotizacionesView from './views/CotizacionesView';
 import ProductosView from './views/ProductosView';
 import InventarioView from './views/InventarioView';
 import FinanzasView from './views/FinanzasView';
+import FinanzasAnalisisView from './views/FinanzasAnalisisView';
 import CalculadoraView from './views/CalculadoraView';
 import ClientesView from './views/ClientesView';
 import PendientesView from './views/PendientesView';
@@ -568,7 +569,7 @@ export default function App() {
           />
         )}
 
-        {currentTab === 'finanzas' && (
+        {currentTab === 'cuentas' && (
           <FinanzasView
             pedidos={pedidos}
             movimientos={movimientos}
@@ -586,6 +587,23 @@ export default function App() {
             onDeleteMovimiento={handleDeleteMovimiento}
             onCancelMovimiento={handleCancelMovimiento}
             onDeleteRecoleccion={handleDeleteRecoleccion}
+          />
+        )}
+
+        {currentTab === 'finanzas' && (
+          <FinanzasAnalisisView
+            pedidos={pedidos}
+            movimientos={movimientos}
+            saldos={saldos}
+            recolecciones={recolecciones}
+            onOpenIngreso={() => {
+              setMovimientoTipo('INGRESO');
+              setIsMovimientoOpen(true);
+            }}
+            onOpenEgreso={() => {
+              setMovimientoTipo('EGRESO');
+              setIsMovimientoOpen(true);
+            }}
           />
         )}
 
