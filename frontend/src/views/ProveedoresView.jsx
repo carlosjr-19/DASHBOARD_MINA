@@ -8,7 +8,12 @@ import {
   Trash2, 
   X, 
   Building2, 
-  MessageCircle
+  MessageCircle,
+  ChevronDown,
+  ChevronRight,
+  Package,
+  Layers,
+  AlertTriangle
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
 
@@ -21,22 +26,68 @@ export default function ProveedoresView({
   const [filtroUbicacion, setFiltroUbicacion] = useState('TODAS');
   const [filtroProveedor, setFiltroProveedor] = useState('TODOS');
 
-  // Modal State
+  // Estado para expandir/colapsar proveedores
+  const [expandedProviders, setExpandedProviders] = useState({});
+
+  // Modal State para Nuevo/Editar Producto e Insumo
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formProveedor, setFormProveedor] = useState('');
   const [formContacto, setFormContacto] = useState('');
-  const [formUbicacion, setFormUbicacion] = useState('Ciudad de México');
+  const [formUbicacion, setFormUbicacion] = useState('');
   const [formInsumo, setFormInsumo] = useState('');
-  const [formMedidas, setFormMedidas] = useState('');
+  const [formMedidas, setFormMedidas] = useState(''); // Especificaciones
   const [formCosto, setFormCosto] = useState('');
   const [formComentarios, setFormComentarios] = useState('');
   const [saving, setSaving] = useState(false);
 
+  // Modal State para Editar Proveedor desde Afuera (nombre, contacto, ubicación)
+  const [isEditGroupModalOpen, setIsEditGroupModalOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState(null);
+  const [editGroupName, setEditGroupName] = useState('');
+  const [editGroupContacto, setEditGroupContacto] = useState('');
+  const [editGroupUbicacion, setEditGroupUbicacion] = useState('');
+
   // Modal para ver comentario completo
   const [viewCommentItem, setViewCommentItem] = useState(null);
 
-  // Extraer listas para filtros únicos con labels descriptivos
+  // Mapeo de proveedores conocidos para autocompletar contacto y ubicación
+  const { knownProveedoresMap, uniqueProviderNames } = useMemo(() => {
+    const map = {};
+    const names = [];
+    (proveedores || []).forEach(p => {
+      const key = (p.proveedor || '').trim();
+      if (key && !map[key.toLowerCase()]) {
+        map[key.toLowerCase()] = {
+          proveedor: key,
+          contacto: p.contacto_telefono || '',
+          ubicacion: p.ubicacion || ''
+        };
+        names.push(key);
+      }
+    });
+    return { knownProveedoresMap: map, uniqueProviderNames: names.sort((a, b) => a.localeCompare(b)) };
+  }, [proveedores]);
+
+  // Al escribir o seleccionar un proveedor, autollenar contacto y ubicación
+  const handleProveedorChange = (val) => {
+    setFormProveedor(val);
+    const matched = knownProveedoresMap[val.trim().toLowerCase()];
+    if (matched) {
+      if (matched.contacto) setFormContacto(matched.contacto);
+      if (matched.ubicacion) setFormUbicacion(matched.ubicacion);
+    }
+  };
+
+  // Toggle de acordeón por proveedor
+  const toggleExpand = (provKey) => {
+    setExpandedProviders(prev => ({
+      ...prev,
+      [provKey]: !prev[provKey]
+    }));
+  };
+
+  // Extraer listas para filtros únicos
   const ubicacionesList = useMemo(() => {
     const set = new Set();
     proveedores.forEach(p => {
@@ -59,16 +110,15 @@ export default function ProveedoresView({
     ];
   }, [proveedores]);
 
-  // Formato para teléfono limpio (solo dígitos, todo junto sin espacios)
+  // Formato para teléfono limpio (solo dígitos, todo junto)
   const cleanPhone = (phone) => (phone || '').replace(/\D/g, '');
 
-  // Formatear medidas: si se ingresan números ej. "50 x 30", formatear automáticamente a "50 cm x 30 cm"; si es texto, mostrar tal cual
+  // Formatear especificaciones: si son números ej. "50 x 30", formatear automáticamente a "50 cm x 30 cm"; si es texto, mostrar tal cual
   const formatMedidas = (input) => {
     if (!input) return '-';
     const trimmed = input.trim();
     if (!trimmed) return '-';
 
-    // Regex para dimensiones numéricas: num1 (opcional cm) x num2 (opcional cm)
     const dimMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*(?:cm)?\s*[xX*]\s*(\d+(?:\.\d+)?)\s*(?:cm)?$/i);
     if (dimMatch) {
       const num1 = dimMatch[1];
@@ -86,7 +136,7 @@ export default function ProveedoresView({
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
-  // Filtrado reactivo inteligente (búsqueda global de proveedor, ubicación, insumo, etc.)
+  // Filtrado reactivo inteligente
   const filtered = useMemo(() => {
     const term = normalizeText(searchTerm.trim());
     return proveedores.filter(item => {
@@ -109,8 +159,35 @@ export default function ProveedoresView({
     });
   }, [proveedores, searchTerm, filtroUbicacion, filtroProveedor]);
 
+  // Agrupar los productos por proveedor
+  const groupedProveedores = useMemo(() => {
+    const groups = {};
+    filtered.forEach(item => {
+      const key = (item.proveedor || 'Sin proveedor').trim();
+      const lowerKey = key.toLowerCase();
+      if (!groups[lowerKey]) {
+        groups[lowerKey] = {
+          key: lowerKey,
+          proveedor: key,
+          contacto: item.contacto_telefono || '',
+          ubicacion: item.ubicacion || '',
+          items: []
+        };
+      }
+      if (!groups[lowerKey].contacto && item.contacto_telefono) {
+        groups[lowerKey].contacto = item.contacto_telefono;
+      }
+      if (!groups[lowerKey].ubicacion && item.ubicacion) {
+        groups[lowerKey].ubicacion = item.ubicacion;
+      }
+      groups[lowerKey].items.push(item);
+    });
+    return Object.values(groups).sort((a, b) => a.proveedor.localeCompare(b.proveedor));
+  }, [filtered]);
+
   const formatMoney = (val) => `$${(parseFloat(val) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+  // Abrir nuevo proveedor / producto
   const handleOpenNew = () => {
     setEditingItem(null);
     setFormProveedor('');
@@ -123,7 +200,21 @@ export default function ProveedoresView({
     setIsModalOpen(true);
   };
 
-  const handleOpenEdit = (item) => {
+  // Abrir modal para añadir producto a un proveedor existente
+  const handleOpenAddProductToGroup = (group) => {
+    setEditingItem(null);
+    setFormProveedor(group.proveedor || '');
+    setFormContacto(group.contacto || '');
+    setFormUbicacion(group.ubicacion || '');
+    setFormInsumo('');
+    setFormMedidas('');
+    setFormCosto('');
+    setFormComentarios('');
+    setIsModalOpen(true);
+  };
+
+  // Abrir modal para editar un producto individual
+  const handleOpenEditItem = (item) => {
     setEditingItem(item);
     setFormProveedor(item.proveedor || '');
     setFormContacto(item.contacto_telefono || '');
@@ -135,6 +226,7 @@ export default function ProveedoresView({
     setIsModalOpen(true);
   };
 
+  // Guardar nuevo o editar producto individual
   const handleSave = async (e) => {
     e.preventDefault();
     if (!formProveedor.trim()) {
@@ -142,7 +234,6 @@ export default function ProveedoresView({
       return;
     }
 
-    // Formatear automáticamente si son números (ej. 50 x 30 -> 50 cm x 30 cm) o texto libre
     const especificacionesFinal = formatMedidas(formMedidas);
 
     try {
@@ -167,13 +258,72 @@ export default function ProveedoresView({
     }
   };
 
-  const handleDelete = async (item) => {
-    if (window.confirm(`¿Seguro que deseas eliminar el registro de "${item.proveedor} - ${item.insumo_producto || 'Sin insumo'}"?`)) {
+  // Abrir modal para editar proveedor desde afuera (actualiza nombre, contacto y ubicación de sus productos)
+  const handleOpenEditGroup = (group) => {
+    setEditingGroup(group);
+    setEditGroupName(group.proveedor || '');
+    setEditGroupContacto(group.contacto || '');
+    setEditGroupUbicacion(group.ubicacion || '');
+    setIsEditGroupModalOpen(true);
+  };
+
+  const handleSaveEditGroup = async (e) => {
+    e.preventDefault();
+    if (!editGroupName.trim()) {
+      alert('Por favor indica el nombre del proveedor');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      for (const item of editingGroup.items) {
+        await onSaveProveedor({
+          ...item,
+          proveedor: editGroupName.trim(),
+          contacto_telefono: editGroupContacto.trim(),
+          ubicacion: editGroupUbicacion.trim()
+        });
+      }
+      setIsEditGroupModalOpen(false);
+      setEditingGroup(null);
+    } catch (err) {
+      console.error('Error al actualizar proveedor:', err);
+      alert('Error al actualizar proveedor: ' + (err.message || ''));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Eliminar proveedor completo desde afuera (con confirmación de que elimina todos sus productos)
+  const handleDeleteGroup = async (group) => {
+    const count = group.items.length;
+    const confirmMsg = count === 1
+      ? `¿Seguro que deseas eliminar al proveedor "${group.proveedor}" y su producto registrado? Esta acción no se puede deshacer.`
+      : `¿Seguro que deseas eliminar al proveedor "${group.proveedor}" y sus ${count} productos asociados? Se eliminarán todos los productos que conllevan.`;
+
+    if (window.confirm(confirmMsg)) {
+      try {
+        setSaving(true);
+        for (const item of group.items) {
+          await onDeleteProveedor(item.id);
+        }
+      } catch (err) {
+        console.error('Error al eliminar grupo de proveedor:', err);
+        alert('Error al eliminar proveedor: ' + (err.message || ''));
+      } finally {
+        setSaving(false);
+      }
+    }
+  };
+
+  // Eliminar un producto individual dentro del proveedor
+  const handleDeleteIndividual = async (item) => {
+    if (window.confirm(`¿Seguro que deseas eliminar el producto "${item.insumo_producto || 'Sin insumo'}" de ${item.proveedor}?`)) {
       try {
         await onDeleteProveedor(item.id);
       } catch (err) {
-        console.error('Error al eliminar proveedor:', err);
-        alert('Error al eliminar: ' + (err.message || ''));
+        console.error('Error al eliminar producto:', err);
+        alert('Error al eliminar producto: ' + (err.message || ''));
       }
     }
   };
@@ -203,7 +353,7 @@ export default function ProveedoresView({
             )}
           </div>
 
-          {/* Pastilla directa de Ubicación (botón desplegable directo) */}
+          {/* Pastilla directa de Ubicación */}
           <div className="shrink-0">
             <PillSelect
               value={filtroUbicacion}
@@ -214,7 +364,7 @@ export default function ProveedoresView({
             />
           </div>
 
-          {/* Pastilla directa de Proveedor (botón desplegable directo) */}
+          {/* Pastilla directa de Proveedor */}
           <div className="shrink-0">
             <PillSelect
               value={filtroProveedor}
@@ -271,7 +421,7 @@ export default function ProveedoresView({
         )}
       </div>
 
-      {/* Tabla de Proveedores con columnas centradas y ancho optimizado para comentarios */}
+      {/* Tabla agrupada por proveedor con acordeón para productos */}
       <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -280,112 +430,221 @@ export default function ProveedoresView({
                 <th className="py-3.5 px-4 sm:px-6 text-left">Proveedor</th>
                 <th className="py-3.5 px-3 text-center whitespace-nowrap">Contacto</th>
                 <th className="py-3.5 px-3 text-center whitespace-nowrap">Ubicación</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Producto</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Medidas</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Costo referencia</th>
-                <th className="py-3.5 px-4 text-center min-w-[200px]">Comentarios</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Acciones</th>
+                <th className="py-3.5 px-3 text-center whitespace-nowrap">Productos</th>
+                <th className="py-3.5 px-4 text-center whitespace-nowrap">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
-              {filtered.length === 0 ? (
+              {groupedProveedores.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-gray-400">
+                  <td colSpan={5} className="py-12 text-center text-gray-400">
                     No se encontraron proveedores que coincidan con la búsqueda.
                   </td>
                 </tr>
               ) : (
-                filtered.map((item) => {
-                  const phoneDigits = cleanPhone(item.contacto_telefono);
+                groupedProveedores.map((group) => {
+                  const isExpanded = !!expandedProviders[group.key];
+                  const phoneDigits = cleanPhone(group.contacto);
+
                   return (
-                    <tr 
-                      key={item.id}
-                      className="hover:bg-blue-50/20 dark:hover:bg-blue-950/10 transition-colors"
-                    >
-                      {/* Proveedor */}
-                      <td className="py-3.5 px-4 sm:px-6 font-bold text-gray-900 dark:text-gray-100 text-left">
-                        {item.proveedor}
-                      </td>
-
-                      {/* Contacto: centrado, número todo junto y enlace de llamada directa */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        {item.contacto_telefono ? (
-                          <a
-                            href={`tel:${phoneDigits}`}
-                            className="inline-flex items-center justify-center gap-1.5 font-bold text-[#173865] hover:text-rose-600 hover:underline transition-colors group"
-                            title="Tocar para llamar directamente"
-                          >
-                            <Phone className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform shrink-0" />
-                            <span>{phoneDigits || item.contacto_telefono}</span>
-                          </a>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </td>
-
-                      {/* Ubicación: centrada */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap text-gray-600 dark:text-gray-300">
-                        {item.ubicacion ? (
-                          <span className="inline-flex items-center justify-center gap-1">
-                            <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
-                            <span>{item.ubicacion}</span>
-                          </span>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </td>
-
-                      {/* Producto: centrado */}
-                      <td className="py-3.5 px-3 text-center font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                        {item.insumo_producto || '-'}
-                      </td>
-
-                      {/* Medidas: centradas, con formato automático a cm si son números */}
-                      <td className="py-3.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                        {formatMedidas(item.especificaciones)}
-                      </td>
-
-                      {/* Costo referencia: centrado */}
-                      <td className="py-3.5 px-3 text-center font-black text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                        {item.costo_referencia ? formatMoney(item.costo_referencia) : '-'}
-                      </td>
-
-                      {/* Comentarios: centrado, columna más amplia y clic para abrir modal completo */}
-                      <td className="py-3.5 px-4 text-center">
-                        {item.comentarios && item.comentarios !== '-' ? (
+                    <React.Fragment key={group.key}>
+                      {/* Fila principal del Proveedor (Afuera / Colapsado) */}
+                      <tr className={`transition-colors ${
+                        isExpanded 
+                          ? 'bg-blue-50/30 dark:bg-blue-950/20' 
+                          : 'hover:bg-gray-50/70 dark:hover:bg-gray-800/50'
+                      }`}>
+                        {/* Nombre del Proveedor con botón de desplegar */}
+                        <td className="py-3.5 px-4 sm:px-6 font-bold text-gray-900 dark:text-gray-100 text-left">
                           <button
                             type="button"
-                            onClick={() => setViewCommentItem(item)}
-                            className="max-w-xs sm:max-w-sm md:max-w-md mx-auto block text-gray-600 dark:text-gray-300 hover:text-[#173865] dark:hover:text-blue-300 hover:underline truncate cursor-pointer transition text-center"
-                            title="Tocar para ver comentario completo"
+                            onClick={() => toggleExpand(group.key)}
+                            className="flex items-center gap-2.5 text-left group/prov focus:outline-none"
+                            title={isExpanded ? 'Colapsar productos' : 'Desplegar productos'}
                           >
-                            {item.comentarios}
+                            <span className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 flex items-center justify-center shrink-0 group-hover/prov:bg-blue-100 group-hover/prov:text-[#173865] transition-colors">
+                              {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                            </span>
+                            <span className="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover/prov:text-[#173865] transition-colors">
+                              {group.proveedor}
+                            </span>
                           </button>
-                        ) : (
-                          <span className="text-gray-400">-</span>
-                        )}
-                      </td>
+                        </td>
 
-                      {/* Acciones: centradas */}
-                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
+                        {/* Contacto directo */}
+                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                          {group.contacto ? (
+                            <a
+                              href={`tel:${phoneDigits}`}
+                              className="inline-flex items-center justify-center gap-1.5 font-bold text-[#173865] hover:text-rose-600 hover:underline transition-colors group"
+                              title="Tocar para llamar directamente"
+                            >
+                              <Phone className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform shrink-0" />
+                              <span>{phoneDigits || group.contacto}</span>
+                            </a>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
+                        </td>
+
+                        {/* Ubicación */}
+                        <td className="py-3.5 px-3 text-center whitespace-nowrap text-gray-600 dark:text-gray-300">
+                          {group.ubicacion ? (
+                            <span className="inline-flex items-center justify-center gap-1">
+                              <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
+                              <span>{group.ubicacion}</span>
+                            </span>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
+                        </td>
+
+                        {/* Pastilla con cantidad de productos (clic para desplegar) */}
+                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
                           <button
-                            onClick={() => handleOpenEdit(item)}
-                            className="p-1.5 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
-                            title="Editar proveedor"
+                            type="button"
+                            onClick={() => toggleExpand(group.key)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                              isExpanded 
+                                ? 'bg-[#173865] text-white shadow-xs' 
+                                : 'bg-blue-50 text-[#173865] border border-blue-100 hover:bg-blue-100'
+                            }`}
+                            title="Tocar para desplegar o colapsar productos"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Package className="w-3 h-3 shrink-0" />
+                            <span>{group.items.length} {group.items.length === 1 ? 'producto' : 'productos'}</span>
                           </button>
-                          <button
-                            onClick={() => handleDelete(item)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-lg transition"
-                            title="Eliminar registro"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                        </td>
+
+                        {/* Acciones a nivel de Proveedor desde afuera */}
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAddProductToGroup(group)}
+                              className="p-1.5 text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
+                              title="Añadir producto a este proveedor"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditGroup(group)}
+                              className="p-1.5 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
+                              title="Editar datos del proveedor (nombre, contacto, ubicación)"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteGroup(group)}
+                              className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-lg transition"
+                              title="Eliminar proveedor y todos sus productos"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Fila Desplegada: Lista de Productos y Especificaciones de este Proveedor */}
+                      {isExpanded && (
+                        <tr className="bg-slate-50/80 dark:bg-gray-950/40">
+                          <td colSpan={5} className="py-3 px-3 sm:px-6">
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4 shadow-2xs space-y-3">
+                              <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-2">
+                                <div className="flex items-center gap-2">
+                                  <Layers className="w-4 h-4 text-[#173865]" />
+                                  <span className="font-bold text-xs text-gray-800 dark:text-gray-200">
+                                    Catálogo de productos e insumos de {group.proveedor}
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenAddProductToGroup(group)}
+                                  className="text-[11px] font-bold text-[#173865] hover:text-blue-900 flex items-center gap-1 hover:underline cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Añadir otro producto</span>
+                                </button>
+                              </div>
+
+                              <div className="overflow-x-auto">
+                                <table className="w-full text-left border-collapse text-xs">
+                                  <thead>
+                                    <tr className="border-b border-gray-100 dark:border-gray-800 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                      <th className="py-2 px-3 text-left">Producto</th>
+                                      <th className="py-2 px-3 text-center whitespace-nowrap">Especificaciones</th>
+                                      <th className="py-2 px-3 text-center whitespace-nowrap">Costo referencia</th>
+                                      <th className="py-2 px-3 text-center min-w-[160px]">Comentarios</th>
+                                      <th className="py-2 px-3 text-center whitespace-nowrap">Acciones</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                    {group.items.map((prod) => (
+                                      <tr key={prod.id} className="hover:bg-blue-50/20 dark:hover:bg-gray-800/40 transition-colors">
+                                        {/* Producto */}
+                                        <td className="py-2.5 px-3 font-semibold text-gray-900 dark:text-gray-100">
+                                          {prod.insumo_producto || '-'}
+                                        </td>
+
+                                        {/* Especificaciones */}
+                                        <td className="py-2.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                          {formatMedidas(prod.especificaciones)}
+                                        </td>
+
+                                        {/* Costo de referencia */}
+                                        <td className="py-2.5 px-3 text-center font-black text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                          {prod.costo_referencia ? formatMoney(prod.costo_referencia) : '-'}
+                                        </td>
+
+                                        {/* Comentarios */}
+                                        <td className="py-2.5 px-3 text-center">
+                                          {prod.comentarios && prod.comentarios !== '-' ? (
+                                            <button
+                                              type="button"
+                                              onClick={() => setViewCommentItem(prod)}
+                                              className="max-w-xs mx-auto block text-gray-600 dark:text-gray-300 hover:text-[#173865] hover:underline truncate cursor-pointer transition text-center text-[11px]"
+                                              title="Tocar para ver comentario completo"
+                                            >
+                                              {prod.comentarios}
+                                            </button>
+                                          ) : (
+                                            <span className="text-gray-400 text-[11px]">-</span>
+                                          )}
+                                        </td>
+
+                                        {/* Acciones individuales */}
+                                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                          <div className="flex items-center justify-center gap-1">
+                                            <button
+                                              type="button"
+                                              onClick={() => handleOpenEditItem(prod)}
+                                              className="p-1 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-md transition"
+                                              title="Editar este producto"
+                                            >
+                                              <Edit3 className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleDeleteIndividual(prod)}
+                                              className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-md transition"
+                                              title="Eliminar este producto"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
                   );
                 })
               )}
@@ -394,7 +653,7 @@ export default function ProveedoresView({
         </div>
       </div>
 
-      {/* Modal Registrar nuevo proveedor / Editar proveedor */}
+      {/* MODAL 1: Registrar nuevo producto / proveedor (con autocompletado inteligente) */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
           <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[85vh] sm:max-h-[90vh] flex flex-col my-auto">
@@ -405,7 +664,7 @@ export default function ProveedoresView({
                 </div>
                 <div>
                   <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100">
-                    {editingItem ? 'Editar proveedor' : 'Registrar nuevo proveedor'}
+                    {editingItem ? 'Editar producto de proveedor' : 'Registrar nuevo producto o proveedor'}
                   </h3>
                   <p className="text-[11px] text-gray-500">
                     Datos de contacto, producto y precio de referencia
@@ -428,10 +687,37 @@ export default function ProveedoresView({
                 <input
                   type="text"
                   required
+                  list="lista-proveedores-registrados"
                   value={formProveedor}
-                  onChange={(e) => setFormProveedor(e.target.value)}
+                  onChange={(e) => handleProveedorChange(e.target.value)}
                   className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
                 />
+                <datalist id="lista-proveedores-registrados">
+                  {uniqueProviderNames.map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+
+                {/* Sugerencias rápidas de proveedores existentes con un clic */}
+                {uniqueProviderNames.length > 0 && !editingItem && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5">
+                    <span className="text-[10px] text-gray-400 font-semibold shrink-0">Registrados:</span>
+                    {uniqueProviderNames.slice(0, 6).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => handleProveedorChange(p)}
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all shrink-0 ${
+                          formProveedor.toLowerCase() === p.toLowerCase()
+                            ? 'bg-[#173865] text-white border-[#173865]'
+                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -472,10 +758,10 @@ export default function ProveedoresView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Medidas como texto libre (con formato automático a cm si son números ej. 50 x 30) */}
+                {/* Especificaciones como texto libre */}
                 <div>
                   <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
-                    Medidas
+                    Especificaciones
                   </label>
                   <input
                     type="text"
@@ -531,7 +817,92 @@ export default function ProveedoresView({
                   disabled={saving}
                   className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition"
                 >
-                  {saving ? 'Guardando...' : (editingItem ? 'Guardar cambios' : 'Registrar proveedor')}
+                  {saving ? 'Guardando...' : (editingItem ? 'Guardar cambios' : 'Registrar producto')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: Editar Proveedor desde Afuera (Actualiza datos de contacto y ubicación de todos sus productos) */}
+      {isEditGroupModalOpen && editingGroup && (
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 flex flex-col my-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
+                  <Edit3 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100">
+                    Editar datos del proveedor
+                  </h3>
+                  <p className="text-[11px] text-gray-500">
+                    Se actualizarán {editingGroup.items.length} {editingGroup.items.length === 1 ? 'producto asociado' : 'productos asociados'}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsEditGroupModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditGroup} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
+                  Nombre del proveedor *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editGroupName}
+                  onChange={(e) => setEditGroupName(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
+                  Contacto / Teléfono
+                </label>
+                <input
+                  type="text"
+                  value={editGroupContacto}
+                  onChange={(e) => setEditGroupContacto(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
+                  Ubicación
+                </label>
+                <input
+                  type="text"
+                  value={editGroupUbicacion}
+                  onChange={(e) => setEditGroupUbicacion(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setIsEditGroupModalOpen(false)}
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition"
+                >
+                  {saving ? 'Guardando...' : 'Guardar proveedor'}
                 </button>
               </div>
             </form>
@@ -550,10 +921,10 @@ export default function ProveedoresView({
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
-                    {viewCommentItem.proveedor}
+                    Comentario del producto
                   </h3>
-                  <p className="text-[11px] text-gray-500">
-                    {viewCommentItem.insumo_producto || 'Proveedor'} • {viewCommentItem.ubicacion || 'Sin ubicación'}
+                  <p className="text-xs text-gray-500">
+                    {viewCommentItem.proveedor} • {viewCommentItem.insumo_producto}
                   </p>
                 </div>
               </div>
@@ -564,34 +935,15 @@ export default function ProveedoresView({
                 <X className="w-4 h-4" />
               </button>
             </div>
-
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
-                Comentarios
-              </span>
-              <div className="p-4 bg-gray-50 dark:bg-gray-800/60 rounded-2xl border border-gray-100 dark:border-gray-700/60 text-xs text-gray-800 dark:text-gray-200 leading-relaxed whitespace-pre-wrap">
-                {viewCommentItem.comentarios}
-              </div>
+            <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-2xl border border-gray-100 dark:border-gray-800 text-xs text-gray-700 dark:text-gray-300 leading-relaxed max-h-60 overflow-y-auto whitespace-pre-wrap">
+              {viewCommentItem.comentarios}
             </div>
-
-            <div className="flex items-center justify-between pt-2">
-              {viewCommentItem.contacto_telefono && (
-                <a
-                  href={`tel:${cleanPhone(viewCommentItem.contacto_telefono)}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#173865] hover:text-rose-600 transition"
-                >
-                  <Phone className="w-3.5 h-3.5 text-rose-500" />
-                  <span>{cleanPhone(viewCommentItem.contacto_telefono) || viewCommentItem.contacto_telefono}</span>
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => setViewCommentItem(null)}
-                className="ml-auto px-5 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm transition"
-              >
-                Cerrar
-              </button>
-            </div>
+            <button
+              onClick={() => setViewCommentItem(null)}
+              className="w-full py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-md transition"
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}
