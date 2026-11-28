@@ -53,7 +53,7 @@ export default function Navbar({
           </button>
 
           {/* Brand Header */}
-          <div className="flex items-center gap-2.5 truncate">
+          <div className="hidden sm:flex items-center gap-2.5 truncate">
             <div className="w-8 h-8 rounded-xl bg-[#173865] flex items-center justify-center font-bold text-white shadow-sm text-sm shrink-0">
               M
             </div>
@@ -67,11 +67,12 @@ export default function Navbar({
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <button
             onClick={onOpenNuevoPedido}
-            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-blue-50 text-[#173865] hover:bg-blue-100 border border-blue-100 text-xs font-bold rounded-full shadow-sm active:scale-95 transition-all"
+            className="flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1.5 sm:py-2 bg-blue-50 text-[#173865] hover:bg-blue-100 border border-blue-100 text-xs font-bold rounded-full shadow-sm active:scale-95 transition-all"
             title="Crear nuevo pedido"
+            aria-label="Crear nuevo pedido"
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>Pedido</span>
+            <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Pedido</span>
           </button>
 
           <button

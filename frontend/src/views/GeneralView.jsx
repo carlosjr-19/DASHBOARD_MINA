@@ -340,21 +340,22 @@ export default function GeneralView({
         <div className="space-y-5">
           {/* Bloque: Pedidos Activos en Taller */}
           <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-center gap-2.5">
-                <Package className="w-4 h-4 text-gray-500" />
-                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Package className="w-4 h-4 text-gray-500 shrink-0" />
+                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">
                   Pedidos activos en taller
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm">
+                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-md bg-slate-900 text-white shadow-sm whitespace-nowrap shrink-0">
                   {pedidosActivosList.length} activos
                 </span>
               </div>
               <button
                 onClick={() => onNavigate('pedidos')}
-                className="text-xs font-semibold text-[#173865] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-[#173865] hover:underline flex items-center gap-0.5 shrink-0"
               >
-                <span>Ver todos los pedidos</span>
+                <span className="sm:hidden">Ver</span>
+                <span className="hidden sm:inline">Ver todos los pedidos</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -400,21 +401,22 @@ export default function GeneralView({
 
           {/* Bloque: Cotizaciones en Seguimiento */}
           <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-              <div className="flex items-center gap-2.5">
-                <FileText className="w-4 h-4 text-gray-500" />
-                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-gray-500 shrink-0" />
+                <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">
                   Cotizaciones en seguimiento
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm">
+                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-md bg-slate-900 text-white shadow-sm whitespace-nowrap shrink-0">
                   {cotizacionesRecientes.length} emitidas
                 </span>
               </div>
               <button
                 onClick={() => onNavigate('cotizaciones')}
-                className="text-xs font-semibold text-[#173865] hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-[#173865] hover:underline flex items-center gap-0.5 shrink-0"
               >
-                <span>Ver cotizaciones</span>
+                <span className="sm:hidden">Ver</span>
+                <span className="hidden sm:inline">Ver cotizaciones</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -469,7 +471,7 @@ export default function GeneralView({
                 <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
                   Radar de pendientes críticos
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm">
+                <span className="text-[10px] font-black uppercase px-2 py-1 rounded-md bg-rose-500 text-white shadow-sm whitespace-nowrap shrink-0">
                   {pendientesActivos} pendientes
                 </span>
               </div>
