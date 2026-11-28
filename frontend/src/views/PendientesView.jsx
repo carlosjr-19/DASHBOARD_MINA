@@ -819,23 +819,27 @@ export default function PendientesView({
                   return (
                     <div 
                       key={c.id || idx} 
-                      className="flex items-start gap-2.5 px-3.5 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs hover:border-blue-200 transition-colors"
+                      className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 px-3.5 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs hover:border-blue-200 transition-colors"
                     >
-                      <span className={`w-14 text-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 mt-0.5 ${
-                        isNathy 
-                          ? 'bg-rose-100 text-rose-700 border-rose-200' 
-                          : 'bg-blue-100 text-[#173865] border-blue-200'
-                      }`}>
-                        {c.autor || 'Nathy'}
-                      </span>
+                      {/* En móvil: autor y fecha arriba en una sola fila */}
+                      <div className="flex items-center gap-2 sm:contents">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 ${
+                          isNathy 
+                            ? 'bg-rose-100 text-rose-700 border-rose-200' 
+                            : 'bg-blue-100 text-[#173865] border-blue-200'
+                        }`}>
+                          {c.autor || 'Nathy'}
+                        </span>
 
-                      <span className="w-28 text-[11px] font-mono text-gray-400 flex-shrink-0 mt-0.5">
-                        {c.fecha || ''}
-                      </span>
+                        <span className="text-[11px] font-mono text-gray-400 flex-shrink-0">
+                          {c.fecha || ''}
+                        </span>
 
-                      <span className="text-gray-300 font-bold flex-shrink-0 mt-0.5">:</span>
+                        <span className="hidden sm:inline text-gray-300 font-bold flex-shrink-0">:</span>
+                      </div>
 
-                      <div className="text-gray-800 flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed">
+                      {/* En móvil: texto abajo abarcando todo el ancho del recuadro */}
+                      <div className="text-gray-800 w-full sm:flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 sm:pt-0">
                         {c.texto}
                       </div>
                     </div>
