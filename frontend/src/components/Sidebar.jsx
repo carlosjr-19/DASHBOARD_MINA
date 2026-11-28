@@ -95,13 +95,13 @@ export default function Sidebar({
           ${isOpen ? 'translate-x-0 shadow-2xl lg:shadow-sm lg:w-64' : '-translate-x-full lg:w-20 lg:shadow-sm'}
         `}
       >
-        {/* Brand Header */}
-        <div className={`px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between ${!isOpen ? 'lg:px-3 lg:justify-center' : ''}`}>
+        {/* Brand Header: Oculto en web/desktop porque ya se encuentra en la Navbar superior */}
+        <div className="lg:hidden px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#173865] flex items-center justify-center font-bold text-white shadow-md text-base shrink-0">
               M
             </div>
-            <div className={!isOpen ? 'lg:hidden' : ''}>
+            <div>
               <h1 className="font-bold text-base text-gray-900 dark:text-gray-100 leading-tight tracking-tight">
                 MINA
               </h1>
@@ -114,7 +114,7 @@ export default function Sidebar({
           {/* Mobile close button */}
           <button 
             onClick={onClose}
-            className="lg:hidden text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
+            className="text-gray-400 hover:text-gray-700 w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
             aria-label="Cerrar menú"
           >
             ✕
