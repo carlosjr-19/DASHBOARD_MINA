@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { 
   Plus, 
   Search, 
@@ -51,23 +51,52 @@ export default function ProveedoresView({
   // Modal para ver comentario completo
   const [viewCommentItem, setViewCommentItem] = useState(null);
 
-  // Mapeo de proveedores conocidos para autocompletar contacto y ubicación
-  const { knownProveedoresMap, uniqueProviderNames } = useMemo(() => {
+  // Dropdown de proveedores sugeridos estilo Nuevo Pedido
+  const [openProviderDrop, setOpenProviderDrop] = useState(false);
+  const providerDropRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (providerDropRef.current && !providerDropRef.current.contains(e.target)) {
+        setOpenProviderDrop(false);
+      }
+    };
+    if (openProviderDrop) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [openProviderDrop]);
+
+  // Mapeo de proveedores conocidos para autocompletar contacto y ubicación y listado alfabético
+  const { knownProveedoresMap, knownProveedoresList } = useMemo(() => {
     const map = {};
-    const names = [];
+    const list = [];
     (proveedores || []).forEach(p => {
       const key = (p.proveedor || '').trim();
       if (key && !map[key.toLowerCase()]) {
-        map[key.toLowerCase()] = {
+        const item = {
           proveedor: key,
           contacto: p.contacto_telefono || '',
           ubicacion: p.ubicacion || ''
         };
-        names.push(key);
+        map[key.toLowerCase()] = item;
+        list.push(item);
       }
     });
-    return { knownProveedoresMap: map, uniqueProviderNames: names.sort((a, b) => a.localeCompare(b)) };
+    list.sort((a, b) => a.proveedor.localeCompare(b.proveedor, 'es', { sensitivity: 'base' }));
+    return { knownProveedoresMap: map, knownProveedoresList: list };
   }, [proveedores]);
+
+  // Lista filtrada reactivamente para el dropdown de proveedores
+  const filteredProviders = useMemo(() => {
+    const query = (formProveedor || '').trim().toLowerCase();
+    if (!query) return knownProveedoresList;
+    return knownProveedoresList.filter(p =>
+      p.proveedor.toLowerCase().includes(query)
+    );
+  }, [knownProveedoresList, formProveedor]);
 
   // Al escribir o seleccionar un proveedor, autollenar contacto y ubicación
   const handleProveedorChange = (val) => {
@@ -197,6 +226,7 @@ export default function ProveedoresView({
     setFormMedidas('');
     setFormCosto('');
     setFormComentarios('');
+    setOpenProviderDrop(false);
     setIsModalOpen(true);
   };
 
@@ -210,6 +240,7 @@ export default function ProveedoresView({
     setFormMedidas('');
     setFormCosto('');
     setFormComentarios('');
+    setOpenProviderDrop(false);
     setIsModalOpen(true);
   };
 
@@ -223,6 +254,7 @@ export default function ProveedoresView({
     setFormMedidas(item.especificaciones || '');
     setFormCosto(item.costo_referencia ? String(item.costo_referencia) : '');
     setFormComentarios(item.comentarios && item.comentarios !== '-' ? item.comentarios : '');
+    setOpenProviderDrop(false);
     setIsModalOpen(true);
   };
 
@@ -680,41 +712,50 @@ export default function ProveedoresView({
             </div>
 
             <form onSubmit={handleSave} className="space-y-3.5 overflow-y-auto pr-1 flex-1">
-              <div>
+              <div className="relative" ref={providerDropRef}>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                   Nombre del proveedor *
                 </label>
                 <input
                   type="text"
                   required
-                  list="lista-proveedores-registrados"
                   value={formProveedor}
-                  onChange={(e) => handleProveedorChange(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+                  onFocus={(e) => {
+                    e.stopPropagation();
+                    setOpenProviderDrop(true);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpenProviderDrop(true);
+                  }}
+                  onChange={(e) => {
+                    handleProveedorChange(e.target.value);
+                    setOpenProviderDrop(true);
+                  }}
+                  className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-bold focus:outline-none transition"
                 />
-                <datalist id="lista-proveedores-registrados">
-                  {uniqueProviderNames.map((p) => (
-                    <option key={p} value={p} />
-                  ))}
-                </datalist>
 
-                {/* Sugerencias rápidas de proveedores existentes con un clic */}
-                {uniqueProviderNames.length > 0 && !editingItem && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5">
-                    <span className="text-[10px] text-gray-400 font-semibold shrink-0">Registrados:</span>
-                    {uniqueProviderNames.slice(0, 6).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => handleProveedorChange(p)}
-                        className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition-all shrink-0 ${
-                          formProveedor.toLowerCase() === p.toLowerCase()
-                            ? 'bg-[#173865] text-white border-[#173865]'
-                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'
-                        }`}
+                {openProviderDrop && filteredProviders.length > 0 && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-gray-900 rounded-2xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 dark:border-gray-800 p-1.5 z-50 max-h-52 overflow-y-auto animate-modal-in"
+                  >
+                    {filteredProviders.map((p, i) => (
+                      <div
+                        key={p.proveedor || i}
+                        onClick={() => {
+                          handleProveedorChange(p.proveedor);
+                          setOpenProviderDrop(false);
+                        }}
+                        className="px-4 py-2 rounded-xl hover:bg-[#eff4ff] dark:hover:bg-blue-950/40 hover:text-[#173865] dark:hover:text-blue-300 cursor-pointer text-xs font-bold text-gray-700 dark:text-gray-200 flex justify-between items-center transition-colors"
                       >
-                        {p}
-                      </button>
+                        <span>{p.proveedor}</span>
+                        {(p.contacto || p.ubicacion) && (
+                          <span className="text-[11px] text-gray-400 font-normal">
+                            {p.contacto || p.ubicacion}
+                          </span>
+                        )}
+                      </div>
                     ))}
                   </div>
                 )}
