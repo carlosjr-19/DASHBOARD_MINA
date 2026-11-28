@@ -38,7 +38,7 @@ export default function PillSelect({
     const estimatedMenuHeight = Math.min(normalizedOptions.length * 38 + 16, 250);
     const openUp = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
 
-    const width = Math.max(rect.width, menuMinWidth || 0);
+    const width = Math.max(rect.width, menuMinWidth || 180);
     let left = align === 'right' ? rect.right - width : rect.left;
     if (left + width > window.innerWidth - 12) {
       left = Math.max(12, window.innerWidth - width - 12);
