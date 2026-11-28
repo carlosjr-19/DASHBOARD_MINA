@@ -7,6 +7,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import MobileOrderCard from '../components/MobileOrderCard';
+import ModalNuevoPendientePedido from '../components/ModalNuevoPendientePedido';
 
 export default function PedidosView({ 
   pedidos = [], 
@@ -15,10 +16,12 @@ export default function PedidosView({
   onPdfClick, 
   onOpenNuevoPedido,
   onEdit,
-  onDelete
+  onDelete,
+  onSavePendiente
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('TODOS');
+  const [selectedOrderForPendiente, setSelectedOrderForPendiente] = useState(null);
 
   // Filter only PEDIDO type
   const listPedidos = pedidos.filter(p => p.tipo !== 'COTIZACION');
@@ -174,6 +177,7 @@ export default function PedidosView({
                     onPdfClick={onPdfClick}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onAddPendiente={(order) => setSelectedOrderForPendiente(order)}
                   />
                 ))
               ) : (
@@ -189,6 +193,16 @@ export default function PedidosView({
           </table>
         </div>
       </div>
+
+      {/* Modal para agregar un nuevo pendiente ligado a este pedido */}
+      {selectedOrderForPendiente && (
+        <ModalNuevoPendientePedido
+          isOpen={!!selectedOrderForPendiente}
+          order={selectedOrderForPendiente}
+          onClose={() => setSelectedOrderForPendiente(null)}
+          onSave={onSavePendiente}
+        />
+      )}
     </div>
   );
 }

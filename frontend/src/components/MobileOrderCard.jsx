@@ -8,7 +8,8 @@ import {
   CheckCircle2, 
   Truck,
   Edit3,
-  XCircle
+  XCircle,
+  ListTodo
 } from 'lucide-react';
 
 export default function MobileOrderCard({ 
@@ -18,7 +19,8 @@ export default function MobileOrderCard({
   onPdfClick, 
   onAprobarCotizacion,
   onEdit,
-  onDelete
+  onDelete,
+  onAddPendiente
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -191,6 +193,16 @@ export default function MobileOrderCard({
             >
               <Printer className="w-3.5 h-3.5" />
             </button>
+
+            {onAddPendiente && (
+              <button
+                onClick={() => onAddPendiente(order)}
+                className="w-7 h-7 xl:w-8 xl:h-8 flex items-center justify-center rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors"
+                title="Crear pendiente ligado a este pedido"
+              >
+                <ListTodo className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {order.telefono && (
               <button

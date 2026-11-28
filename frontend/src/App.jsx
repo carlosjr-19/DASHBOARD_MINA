@@ -526,6 +526,7 @@ export default function App() {
             }}
             onEdit={handleEditOrder}
             onDelete={handleDeletePedido}
+            onSavePendiente={handleSavePendiente}
           />
         )}
 
