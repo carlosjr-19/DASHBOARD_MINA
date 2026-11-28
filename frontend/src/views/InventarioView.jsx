@@ -513,7 +513,7 @@ export default function InventarioView({
                     <th className="py-3 px-2 text-center">Categoría</th>
                     <th className="py-3 px-2 text-center">Proveedor</th>
                     <th className="py-3 px-2 text-center">Costo unit.</th>
-                    <th className="py-3 px-2 text-center">Stock / pzas</th>
+                    <th className="py-3 px-2 text-center">Stock</th>
                     <th className="py-3 px-2 text-right">Valor total</th>
                     <th className="py-3 px-2 text-center">Fecha compra</th>
                     <th className="py-3 px-2 text-center">Acciones</th>
@@ -582,9 +582,9 @@ export default function InventarioView({
                             {formatMoney(item.precio)}
                           </td>
 
-                          <td className="py-3 px-3 text-center">
-                            <span className={`font-black text-xs px-3 py-1 rounded-full border ${isLow ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
-                              {item.stock} un.
+                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                            <span className={`font-black text-xs px-2.5 py-1 rounded-full border whitespace-nowrap inline-block ${isLow ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
+                              {item.stock}
                             </span>
                           </td>
 
@@ -723,9 +723,9 @@ export default function InventarioView({
                           {formatMoney(item.precio)}
                         </td>
 
-                        <td className="py-3 px-2 text-center">
-                          <span className="font-black text-xs px-3 py-1 rounded-full bg-blue-50 text-[#173865] border border-blue-200">
-                            {item.stock} pzas
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          <span className="font-black text-xs px-2.5 py-1 rounded-full bg-blue-50 text-[#173865] border border-blue-200 whitespace-nowrap inline-block">
+                            {item.stock}
                           </span>
                         </td>
 
@@ -796,8 +796,8 @@ export default function InventarioView({
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 text-center font-bold text-xs text-gray-700 dark:text-gray-300">
-                        {item.stock || 1} un.
+                      <td className="py-3 px-2 text-center font-bold text-xs text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                        {item.stock || 1}
                       </td>
 
                       <td className="py-3 px-2 text-right font-black text-gray-900 dark:text-gray-100 text-sm">

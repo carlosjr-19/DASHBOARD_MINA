@@ -160,9 +160,9 @@ export default function ProductosView({
                           <span className="font-bold text-gray-800 dark:text-gray-100 text-sm">{prod.nombre}</span>
                         </td>
 
-                        {/* Proveedor (Centrado) */}
+                        {/* Proveedor (Centrado con recuadro ligeramente redondeado) */}
                         <td className="py-3.5 px-3 text-center">
-                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                          <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 inline-block leading-tight text-center max-w-[120px]">
                             {prod.proveedor || 'Propio'}
                           </span>
                         </td>

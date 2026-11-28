@@ -36,13 +36,16 @@ export default function ProveedoresView({
   // Modal para ver comentario completo
   const [viewCommentItem, setViewCommentItem] = useState(null);
 
-  // Extraer listas para filtros únicos
+  // Extraer listas para filtros únicos con labels descriptivos
   const ubicacionesList = useMemo(() => {
     const set = new Set();
     proveedores.forEach(p => {
       if (p.ubicacion) set.add(p.ubicacion.trim());
     });
-    return ['TODAS', ...Array.from(set).sort()];
+    return [
+      { value: 'TODAS', label: 'Ubicación' },
+      ...Array.from(set).sort().map(u => ({ value: u, label: u }))
+    ];
   }, [proveedores]);
 
   const proveedoresList = useMemo(() => {
@@ -50,7 +53,10 @@ export default function ProveedoresView({
     proveedores.forEach(p => {
       if (p.proveedor) set.add(p.proveedor.trim());
     });
-    return ['TODOS', ...Array.from(set).sort()];
+    return [
+      { value: 'TODOS', label: 'Proveedor' },
+      ...Array.from(set).sort().map(p => ({ value: p, label: p }))
+    ];
   }, [proveedores]);
 
   // Formato para teléfono limpio (solo dígitos, todo junto sin espacios)
@@ -174,11 +180,11 @@ export default function ProveedoresView({
 
   return (
     <div className="w-full space-y-4">
-      {/* Barra de Búsqueda, Filtros y Nuevo Proveedor en la misma fila */}
-      <div className="bg-white dark:bg-gray-900 p-3 sm:p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* Barra de búsqueda (más pequeña, aprox a la mitad) */}
-          <div className="relative w-full lg:w-72 xl:w-80 shrink-0">
+      {/* Barra de Búsqueda, Filtros y Nuevo Proveedor en UNA SOLA LÍNEA */}
+      <div className="bg-white dark:bg-gray-900 p-2.5 sm:p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          {/* Barra de búsqueda */}
+          <div className="relative min-w-[140px] sm:min-w-[200px] flex-1 shrink-0">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -197,45 +203,36 @@ export default function ProveedoresView({
             )}
           </div>
 
-          {/* Filtros a la derecha: Ubicación, Proveedor y Botón + Nuevo proveedor */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 justify-start lg:justify-end">
-            {/* Ubicación */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 shrink-0">
-                Ubicación:
-              </span>
-              <PillSelect
-                value={filtroUbicacion}
-                onChange={setFiltroUbicacion}
-                options={ubicacionesList}
-                menuMinWidth={200}
-                className="min-w-[130px] px-3.5 py-1.5 text-xs font-bold"
-              />
-            </div>
-
-            {/* Proveedor */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 shrink-0">
-                Proveedor:
-              </span>
-              <PillSelect
-                value={filtroProveedor}
-                onChange={setFiltroProveedor}
-                options={proveedoresList}
-                menuMinWidth={220}
-                className="min-w-[130px] px-3.5 py-1.5 text-xs font-bold"
-              />
-            </div>
-
-            {/* Botón Nuevo proveedor (solo icono Plus y texto sin '+') */}
-            <button
-              onClick={handleOpenNew}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Nuevo proveedor</span>
-            </button>
+          {/* Pastilla directa de Ubicación (botón desplegable directo) */}
+          <div className="shrink-0">
+            <PillSelect
+              value={filtroUbicacion}
+              onChange={setFiltroUbicacion}
+              options={ubicacionesList}
+              menuMinWidth={190}
+              className="px-3.5 py-2 text-xs font-bold"
+            />
           </div>
+
+          {/* Pastilla directa de Proveedor (botón desplegable directo) */}
+          <div className="shrink-0">
+            <PillSelect
+              value={filtroProveedor}
+              onChange={setFiltroProveedor}
+              options={proveedoresList}
+              menuMinWidth={190}
+              className="px-3.5 py-2 text-xs font-bold"
+            />
+          </div>
+
+          {/* Botón Nuevo proveedor al lado en la misma línea */}
+          <button
+            onClick={handleOpenNew}
+            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0 whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Nuevo proveedor</span>
+          </button>
         </div>
 
         {/* Limpiar filtros activos si hay alguno */}

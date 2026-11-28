@@ -153,12 +153,12 @@ export default function ModalCotizacionPdf({ order, onClose }) {
 
         {/* Printable Document Container */}
         <div
-          className="px-6 py-6 sm:p-[2cm] bg-white text-gray-900 text-sm"
+          className="px-4 py-6 sm:px-6 sm:py-6 sm:p-[2cm] bg-white text-gray-900 text-sm overflow-x-auto"
           id="printable-cotizacion"
         >
-          <div ref={contentRef} className="space-y-5">
+          <div ref={contentRef} className="space-y-5 min-w-[320px]">
             {/* Header */}
-            <div className="flex items-start justify-between border-b pb-5 border-gray-200 gap-4">
+            <div className="flex items-start justify-between border-b pb-5 border-gray-200 gap-4 flex-wrap sm:flex-nowrap">
               <div>
                 <img
                   src={minaLogoBlue}
@@ -185,8 +185,8 @@ export default function ModalCotizacionPdf({ order, onClose }) {
                 <span className="inline-block px-3 py-1 bg-blue-50 text-[#173865] font-bold rounded-full text-xs uppercase tracking-wider border border-blue-100">
                   {order.tipo === 'COTIZACION' ? 'COTIZACIÓN' : 'PEDIDO'}
                 </span>
-                <p className="font-mono text-base font-bold text-gray-900">{order.id}</p>
-                <p className="text-xs text-gray-600">
+                <p className="font-mono text-base font-bold text-gray-900 whitespace-nowrap">{order.id}</p>
+                <p className="text-xs text-gray-600 whitespace-nowrap">
                   <strong>Fecha:</strong> {formatFechaDDMMYYYY(order.fecha)}
                 </p>
               </div>
@@ -229,72 +229,74 @@ export default function ModalCotizacionPdf({ order, onClose }) {
 
             {/* Products Table */}
             <div className="border border-gray-200 rounded-2xl overflow-hidden">
-              <table className="w-full table-fixed text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#173865] text-white text-[11px] font-bold uppercase tracking-wider">
-                    <th className="py-2.5 px-2 w-12 text-center">Item</th>
-                    <th className="py-2.5 px-3 w-[38%]">Producto</th>
-                    <th className="py-2.5 px-3 w-[24%] text-center">Detalle</th>
-                    <th className="py-2.5 px-2 w-20 text-center">Cantidad</th>
-                    <th className="py-2.5 px-3 w-28 text-right">P. Unitario</th>
-                    <th className="py-2.5 px-3 w-28 text-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 text-xs">
-                  {order.productos &&
-                    order.productos.map((prod, idx) => {
-                      const insumoSpecs = (prod.insumos || [])
-                        .map((ins) =>
-                          [ins.detalle, ins.medida, ins.nota]
-                            .map((v) => (v || '').trim())
-                            .filter(Boolean)
-                            .join(' | ')
-                        )
-                        .filter(Boolean);
+              <div className="overflow-x-auto w-full">
+                <table className="w-full min-w-[620px] text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#173865] text-white text-[11px] font-bold uppercase tracking-wider">
+                      <th className="py-2.5 px-2 w-12 text-center whitespace-nowrap">Item</th>
+                      <th className="py-2.5 px-3 min-w-[180px] whitespace-nowrap">Producto</th>
+                      <th className="py-2.5 px-3 min-w-[120px] text-center whitespace-nowrap">Detalle</th>
+                      <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">Cantidad</th>
+                      <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">P. Unitario</th>
+                      <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 text-xs">
+                    {order.productos &&
+                      order.productos.map((prod, idx) => {
+                        const insumoSpecs = (prod.insumos || [])
+                          .map((ins) =>
+                            [ins.detalle, ins.medida, ins.nota]
+                              .map((v) => (v || '').trim())
+                              .filter(Boolean)
+                              .join(' | ')
+                          )
+                          .filter(Boolean);
 
-                      const cantNum = parseFloat(prod.cant) || 0;
-                      const puNum = parseFloat(prod.precioUnitario) || 0;
+                        const cantNum = parseFloat(prod.cant) || 0;
+                        const puNum = parseFloat(prod.precioUnitario) || 0;
 
-                      return (
-                        <tr key={idx}>
-                          <td className="py-3 px-2 text-center font-mono font-bold text-gray-500 align-top">
-                            {idx + 1}
-                          </td>
-                          <td className="py-3 px-3 align-top">
-                            <p className="font-semibold text-gray-900">{prod.nombre}</p>
-                            {insumoSpecs.length > 0 && (
-                              <div className="text-[11px] text-gray-500 mt-0.5 space-y-0.5">
-                                {insumoSpecs.map((spec, sIdx) => (
-                                  <p key={sIdx}>{spec}</p>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 text-gray-600 text-center align-top">
-                            {prod.nota ? prod.nota : '—'}
-                          </td>
-                          <td className="py-3 px-2 text-center font-medium text-gray-700 align-top">
-                            {prod.cant}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono text-gray-700 align-top whitespace-nowrap">
-                            {formatMoney(puNum)}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono font-bold text-gray-900 align-top whitespace-nowrap">
-                            {formatMoney(cantNum * puNum)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-                <tfoot>
-                  <tr className="bg-[#173865] text-white text-xs font-bold">
-                    <td colSpan={6} className="py-2.5 px-3 text-right">
-                      Total: {totalArticulos}{' '}
-                      {totalArticulos === 1 ? 'artículo' : 'artículos'}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
+                        return (
+                          <tr key={idx}>
+                            <td className="py-3 px-2 text-center font-mono font-bold text-gray-500 align-top whitespace-nowrap">
+                              {idx + 1}
+                            </td>
+                            <td className="py-3 px-3 align-top min-w-[180px]">
+                              <p className="font-semibold text-gray-900">{prod.nombre}</p>
+                              {insumoSpecs.length > 0 && (
+                                <div className="text-[11px] text-gray-500 mt-0.5 space-y-0.5">
+                                  {insumoSpecs.map((spec, sIdx) => (
+                                    <p key={sIdx}>{spec}</p>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-gray-600 text-center align-top min-w-[120px]">
+                              {prod.nota ? prod.nota : '—'}
+                            </td>
+                            <td className="py-3 px-2 text-center font-bold text-gray-700 align-top whitespace-nowrap">
+                              {prod.cant}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono text-gray-700 align-top whitespace-nowrap">
+                              {formatMoney(puNum)}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono font-bold text-gray-900 align-top whitespace-nowrap">
+                              {formatMoney(cantNum * puNum)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#173865] text-white text-xs font-bold">
+                      <td colSpan={6} className="py-2.5 px-3 text-right whitespace-nowrap">
+                        Total: {totalArticulos}{' '}
+                        {totalArticulos === 1 ? 'artículo' : 'artículos'}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
 
             {/* Financial Summary - 2cm de separación del último ítem de la tabla */}
