@@ -274,8 +274,13 @@ export const api = {
       body: JSON.stringify(pendiente)
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || 'Error al guardar pendiente');
+      const data = await res.json().catch(() => ({}));
+      const msg = typeof data.detail === 'string'
+        ? data.detail
+        : Array.isArray(data.detail)
+          ? data.detail.map(d => `${d.loc ? d.loc.slice(-1)[0] + ': ' : ''}${d.msg || JSON.stringify(d)}`).join(', ')
+          : (data.message || 'Error al guardar pendiente');
+      throw new Error(msg);
     }
     return res.json();
   },

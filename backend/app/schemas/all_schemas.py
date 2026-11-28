@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from typing import List, Optional
+from typing import List, Optional, Union
 
 # --- INSUMOS Y MERMAS ---
 
@@ -417,7 +417,7 @@ class FacturaXMLUploadSchema(BaseModel):
 
 class ComentarioPendienteSchema(BaseModel):
 
-    id: Optional[str] = None
+    id: Optional[Union[str, int]] = None
 
     fecha: Optional[str] = None
 

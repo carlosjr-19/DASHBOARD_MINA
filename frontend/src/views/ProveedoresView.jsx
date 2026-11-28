@@ -362,7 +362,7 @@ export default function ProveedoresView({
   return (
     <div className="w-full space-y-4">
       {/* Barra de Búsqueda, Filtros y Nuevo Proveedor en UNA SOLA LÍNEA */}
-      <div className="bg-white dark:bg-gray-900 p-2.5 sm:p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2">
+      <div className="bg-white dark:bg-gray-900 p-2.5 sm:p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {/* Barra de búsqueda */}
           <div className="relative min-w-[140px] sm:min-w-[200px] flex-1 shrink-0">
@@ -371,7 +371,7 @@ export default function ProveedoresView({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:ring-2 focus:ring-[#173865]/20 focus:bg-white dark:focus:bg-gray-800 rounded-full pl-9 pr-8 py-2 text-gray-800 dark:text-gray-100 focus:outline-none transition text-xs font-medium"
+              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:ring-2 focus:ring-[#173865]/20 focus:bg-white dark:focus:bg-gray-800 rounded-xl pl-9 pr-8 py-2 text-gray-800 dark:text-gray-100 focus:outline-none transition text-xs font-medium"
             />
             {searchTerm && (
               <button 
@@ -409,109 +409,63 @@ export default function ProveedoresView({
           {/* Botón Nuevo proveedor al lado en la misma línea */}
           <button
             onClick={handleOpenNew}
-            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0 whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nuevo proveedor</span>
           </button>
         </div>
-
-        {/* Limpiar filtros activos si hay alguno */}
-        {(searchTerm || filtroUbicacion !== 'TODAS' || filtroProveedor !== 'TODOS') && (
-          <div className="flex items-center gap-2 pt-1 text-xs flex-wrap">
-            <span className="text-gray-400">Filtros aplicados:</span>
-            {searchTerm && (
-              <span className="bg-blue-50 text-[#173865] px-2.5 py-0.5 rounded-lg font-semibold border border-blue-100 flex items-center gap-1">
-                Búsqueda: {searchTerm}
-                <button onClick={() => setSearchTerm('')}><X className="w-3 h-3" /></button>
-              </span>
-            )}
-            {filtroUbicacion !== 'TODAS' && (
-              <span className="bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-lg font-semibold border border-amber-200 flex items-center gap-1">
-                {filtroUbicacion}
-                <button onClick={() => setFiltroUbicacion('TODAS')}><X className="w-3 h-3" /></button>
-              </span>
-            )}
-            {filtroProveedor !== 'TODOS' && (
-              <span className="bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-lg font-semibold border border-slate-200 flex items-center gap-1">
-                {filtroProveedor}
-                <button onClick={() => setFiltroProveedor('TODOS')}><X className="w-3 h-3" /></button>
-              </span>
-            )}
-            <button
-              onClick={() => {
-                setSearchTerm('');
-                setFiltroUbicacion('TODAS');
-                setFiltroProveedor('TODOS');
-              }}
-              className="text-gray-500 hover:text-red-600 underline font-semibold ml-2"
-            >
-              Restablecer todo
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Tabla agrupada por proveedor con acordeón para productos */}
-      <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40 text-[11px] font-bold uppercase tracking-wider text-gray-500">
-                <th className="py-3.5 px-4 sm:px-6 text-left">Proveedor</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Contacto</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Ubicación</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap">Productos</th>
-                <th className="py-3.5 px-4 text-center whitespace-nowrap">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
-              {groupedProveedores.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-12 text-center text-gray-400">
-                    No se encontraron proveedores que coincidan con la búsqueda.
-                  </td>
+      {/* Contenido: Si se busca por producto o texto, mostrar directamente la lista de productos encontrados */}
+      {searchTerm.trim() ? (
+        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <th className="py-3.5 px-4 sm:px-6 text-left whitespace-nowrap">Producto</th>
+                  <th className="py-3.5 px-4 text-left whitespace-nowrap">Proveedor</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Contacto</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Ubicación</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Especificaciones</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Costo referencia</th>
+                  <th className="py-3.5 px-3 text-center min-w-[140px]">Comentarios</th>
+                  <th className="py-3.5 px-4 text-center whitespace-nowrap">Acciones</th>
                 </tr>
-              ) : (
-                groupedProveedores.map((group) => {
-                  const isExpanded = !!expandedProviders[group.key];
-                  const phoneDigits = cleanPhone(group.contacto);
-
-                  return (
-                    <React.Fragment key={group.key}>
-                      {/* Fila principal del Proveedor (Afuera / Colapsado) */}
-                      <tr className={`transition-colors ${
-                        isExpanded 
-                          ? 'bg-blue-50/30 dark:bg-blue-950/20' 
-                          : 'hover:bg-gray-50/70 dark:hover:bg-gray-800/50'
-                      }`}>
-                        {/* Nombre del Proveedor con botón de desplegar */}
-                        <td className="py-3.5 px-4 sm:px-6 font-bold text-gray-900 dark:text-gray-100 text-left">
-                          <button
-                            type="button"
-                            onClick={() => toggleExpand(group.key)}
-                            className="flex items-center gap-2.5 text-left group/prov focus:outline-none"
-                            title={isExpanded ? 'Colapsar productos' : 'Desplegar productos'}
-                          >
-                            <span className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 flex items-center justify-center shrink-0 group-hover/prov:bg-blue-100 group-hover/prov:text-[#173865] transition-colors">
-                              {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                            </span>
-                            <span className="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover/prov:text-[#173865] transition-colors">
-                              {group.proveedor}
-                            </span>
-                          </button>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-gray-400">
+                      No se encontraron productos que coincidan con la búsqueda.
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((item) => {
+                    const phoneDigits = cleanPhone(item.contacto_telefono);
+                    return (
+                      <tr key={item.id} className="hover:bg-blue-50/20 dark:hover:bg-gray-800/40 transition-colors">
+                        {/* Producto */}
+                        <td className="py-3.5 px-4 sm:px-6 font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                          {item.insumo_producto || '-'}
                         </td>
 
-                        {/* Contacto directo */}
+                        {/* Proveedor */}
+                        <td className="py-3.5 px-4 font-bold text-[#173865] dark:text-blue-400 whitespace-nowrap">
+                          {item.proveedor || '-'}
+                        </td>
+
+                        {/* Contacto */}
                         <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                          {group.contacto ? (
+                          {item.contacto_telefono ? (
                             <a
                               href={`tel:${phoneDigits}`}
                               className="inline-flex items-center justify-center gap-1.5 font-bold text-[#173865] hover:text-rose-600 hover:underline transition-colors group"
                               title="Tocar para llamar directamente"
                             >
                               <Phone className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform shrink-0" />
-                              <span>{phoneDigits || group.contacto}</span>
+                              <span>{phoneDigits || item.contacto_telefono}</span>
                             </a>
                           ) : (
                             <span className="text-gray-400">-</span>
@@ -520,152 +474,287 @@ export default function ProveedoresView({
 
                         {/* Ubicación */}
                         <td className="py-3.5 px-3 text-center whitespace-nowrap text-gray-600 dark:text-gray-300">
-                          {group.ubicacion ? (
+                          {item.ubicacion ? (
                             <span className="inline-flex items-center justify-center gap-1">
                               <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
-                              <span>{group.ubicacion}</span>
+                              <span>{item.ubicacion}</span>
                             </span>
                           ) : (
                             <span className="text-gray-400">-</span>
                           )}
                         </td>
 
-                        {/* Pastilla con cantidad de productos (clic para desplegar) */}
-                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => toggleExpand(group.key)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                              isExpanded 
-                                ? 'bg-[#173865] text-white shadow-xs' 
-                                : 'bg-blue-50 text-[#173865] border border-blue-100 hover:bg-blue-100'
-                            }`}
-                            title="Tocar para desplegar o colapsar productos"
-                          >
-                            <Package className="w-3 h-3 shrink-0" />
-                            <span>{group.items.length} {group.items.length === 1 ? 'producto' : 'productos'}</span>
-                          </button>
+                        {/* Especificaciones */}
+                        <td className="py-3.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                          {formatMedidas(item.especificaciones)}
                         </td>
 
-                        {/* Acciones a nivel de Proveedor desde afuera */}
+                        {/* Costo referencia */}
+                        <td className="py-3.5 px-3 text-center font-black text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                          {item.costo_referencia ? formatMoney(item.costo_referencia) : '-'}
+                        </td>
+
+                        {/* Comentarios */}
+                        <td className="py-3.5 px-3 text-center">
+                          {item.comentarios && item.comentarios !== '-' ? (
+                            <button
+                              type="button"
+                              onClick={() => setViewCommentItem(item)}
+                              className="max-w-xs mx-auto block text-gray-600 dark:text-gray-300 hover:text-[#173865] hover:underline truncate cursor-pointer transition text-center text-[11px]"
+                              title="Tocar para ver comentario completo"
+                            >
+                              {item.comentarios}
+                            </button>
+                          ) : (
+                            <span className="text-gray-400 text-[11px]">-</span>
+                          )}
+                        </td>
+
+                        {/* Acciones */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1">
                             <button
                               type="button"
-                              onClick={() => handleOpenAddProductToGroup(group)}
-                              className="p-1.5 text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
-                              title="Añadir producto a este proveedor"
-                            >
-                              <Plus className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditGroup(group)}
+                              onClick={() => handleOpenEditItem(item)}
                               className="p-1.5 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
-                              title="Editar datos del proveedor (nombre, contacto, ubicación)"
+                              title="Editar este producto"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeleteGroup(group)}
+                              onClick={() => handleDeleteIndividual(item)}
                               className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-lg transition"
-                              title="Eliminar proveedor y todos sus productos"
+                              title="Eliminar este producto"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </td>
                       </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* Tabla agrupada por proveedor con acordeón para productos */
+        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/40 text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <th className="py-3.5 px-4 sm:px-6 text-left">Proveedor</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Contacto</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Ubicación</th>
+                  <th className="py-3.5 px-3 text-center whitespace-nowrap">Productos</th>
+                  <th className="py-3.5 px-4 text-center whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
+                {groupedProveedores.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-12 text-center text-gray-400">
+                      No se encontraron proveedores que coincidan con los filtros.
+                    </td>
+                  </tr>
+                ) : (
+                  groupedProveedores.map((group) => {
+                    const isExpanded = !!expandedProviders[group.key];
+                    const phoneDigits = cleanPhone(group.contacto);
 
-                      {/* Fila Desplegada: Lista de Productos y Especificaciones de este Proveedor */}
-                      {isExpanded && (
-                        <tr className="bg-slate-50/80 dark:bg-gray-950/40">
-                          <td colSpan={5} className="py-2.5 px-3 sm:px-6">
-                            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-2 sm:p-3 shadow-2xs">
-                              <div className="overflow-x-auto">
-                                <table className="w-full text-left border-collapse text-xs">
-                                  <thead>
-                                    <tr className="border-b border-gray-100 dark:border-gray-800 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                      <th className="py-2 px-3 text-left">Producto</th>
-                                      <th className="py-2 px-3 text-center whitespace-nowrap">Especificaciones</th>
-                                      <th className="py-2 px-3 text-center whitespace-nowrap">Costo referencia</th>
-                                      <th className="py-2 px-3 text-center min-w-[160px]">Comentarios</th>
-                                      <th className="py-2 px-3 text-center whitespace-nowrap">Acciones</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                                    {group.items.map((prod) => (
-                                      <tr key={prod.id} className="hover:bg-blue-50/20 dark:hover:bg-gray-800/40 transition-colors">
-                                        {/* Producto */}
-                                        <td className="py-2.5 px-3 font-semibold text-gray-900 dark:text-gray-100">
-                                          {prod.insumo_producto || '-'}
-                                        </td>
+                    return (
+                      <React.Fragment key={group.key}>
+                        {/* Fila principal del Proveedor (Afuera / Colapsado) */}
+                        <tr className={`transition-colors ${
+                          isExpanded 
+                            ? 'bg-blue-50/30 dark:bg-blue-950/20' 
+                            : 'hover:bg-gray-50/70 dark:hover:bg-gray-800/50'
+                        }`}>
+                          {/* Nombre del Proveedor con botón de desplegar */}
+                          <td className="py-3.5 px-4 sm:px-6 font-bold text-gray-900 dark:text-gray-100 text-left">
+                            <button
+                              type="button"
+                              onClick={() => toggleExpand(group.key)}
+                              className="flex items-center gap-2.5 text-left group/prov focus:outline-none"
+                              title={isExpanded ? 'Colapsar productos' : 'Desplegar productos'}
+                            >
+                              <span className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 flex items-center justify-center shrink-0 group-hover/prov:bg-blue-100 group-hover/prov:text-[#173865] transition-colors">
+                                {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                              </span>
+                              <span className="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover/prov:text-[#173865] transition-colors">
+                                {group.proveedor}
+                              </span>
+                            </button>
+                          </td>
 
-                                        {/* Especificaciones */}
-                                        <td className="py-2.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                                          {formatMedidas(prod.especificaciones)}
-                                        </td>
+                          {/* Contacto directo */}
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                            {group.contacto ? (
+                              <a
+                                href={`tel:${phoneDigits}`}
+                                className="inline-flex items-center justify-center gap-1.5 font-bold text-[#173865] hover:text-rose-600 hover:underline transition-colors group"
+                                title="Tocar para llamar directamente"
+                              >
+                                <Phone className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform shrink-0" />
+                                <span>{phoneDigits || group.contacto}</span>
+                              </a>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
 
-                                        {/* Costo de referencia */}
-                                        <td className="py-2.5 px-3 text-center font-black text-gray-900 dark:text-gray-100 whitespace-nowrap">
-                                          {prod.costo_referencia ? formatMoney(prod.costo_referencia) : '-'}
-                                        </td>
+                          {/* Ubicación */}
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap text-gray-600 dark:text-gray-300">
+                            {group.ubicacion ? (
+                              <span className="inline-flex items-center justify-center gap-1">
+                                <MapPin className="w-3 h-3 text-gray-400 shrink-0" />
+                                <span>{group.ubicacion}</span>
+                              </span>
+                            ) : (
+                              <span className="text-gray-400">-</span>
+                            )}
+                          </td>
 
-                                        {/* Comentarios */}
-                                        <td className="py-2.5 px-3 text-center">
-                                          {prod.comentarios && prod.comentarios !== '-' ? (
-                                            <button
-                                              type="button"
-                                              onClick={() => setViewCommentItem(prod)}
-                                              className="max-w-xs mx-auto block text-gray-600 dark:text-gray-300 hover:text-[#173865] hover:underline truncate cursor-pointer transition text-center text-[11px]"
-                                              title="Tocar para ver comentario completo"
-                                            >
-                                              {prod.comentarios}
-                                            </button>
-                                          ) : (
-                                            <span className="text-gray-400 text-[11px]">-</span>
-                                          )}
-                                        </td>
+                          {/* Pastilla con cantidad de productos (clic para desplegar) */}
+                          <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => toggleExpand(group.key)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                                isExpanded 
+                                  ? 'bg-[#173865] text-white shadow-xs' 
+                                  : 'bg-blue-50 text-[#173865] border border-blue-100 hover:bg-blue-100'
+                              }`}
+                              title="Tocar para desplegar o colapsar productos"
+                            >
+                              <Package className="w-3 h-3 shrink-0" />
+                              <span>{group.items.length} {group.items.length === 1 ? 'producto' : 'productos'}</span>
+                            </button>
+                          </td>
 
-                                        {/* Acciones individuales */}
-                                        <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                          <div className="flex items-center justify-center gap-1">
-                                            <button
-                                              type="button"
-                                              onClick={() => handleOpenEditItem(prod)}
-                                              className="p-1 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-md transition"
-                                              title="Editar este producto"
-                                            >
-                                              <Edit3 className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleDeleteIndividual(prod)}
-                                              className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-md transition"
-                                              title="Eliminar este producto"
-                                            >
-                                              <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
+                          {/* Acciones a nivel de Proveedor desde afuera */}
+                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAddProductToGroup(group)}
+                                className="p-1.5 text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
+                                title="Añadir producto a este proveedor"
+                              >
+                                <Plus className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditGroup(group)}
+                                className="p-1.5 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition"
+                                title="Editar datos del proveedor (nombre, contacto, ubicación)"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGroup(group)}
+                                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-lg transition"
+                                title="Eliminar proveedor y todos sus productos"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </td>
                         </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+
+                        {/* Fila Desplegada: Lista de Productos y Especificaciones de este Proveedor */}
+                        {isExpanded && (
+                          <tr className="bg-slate-50/80 dark:bg-gray-950/40">
+                            <td colSpan={5} className="py-2.5 px-3 sm:px-6">
+                              <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-2 sm:p-3 shadow-2xs">
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                      <tr className="border-b border-gray-100 dark:border-gray-800 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                        <th className="py-2 px-3 text-left">Producto</th>
+                                        <th className="py-2 px-3 text-center whitespace-nowrap">Especificaciones</th>
+                                        <th className="py-2 px-3 text-center whitespace-nowrap">Costo referencia</th>
+                                        <th className="py-2 px-3 text-center min-w-[160px]">Comentarios</th>
+                                        <th className="py-2 px-3 text-center whitespace-nowrap">Acciones</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                                      {group.items.map((prod) => (
+                                        <tr key={prod.id} className="hover:bg-blue-50/20 dark:hover:bg-gray-800/40 transition-colors">
+                                          {/* Producto */}
+                                          <td className="py-2.5 px-3 font-semibold text-gray-900 dark:text-gray-100">
+                                            {prod.insumo_producto || '-'}
+                                          </td>
+
+                                          {/* Especificaciones */}
+                                          <td className="py-2.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                            {formatMedidas(prod.especificaciones)}
+                                          </td>
+
+                                          {/* Costo de referencia */}
+                                          <td className="py-2.5 px-3 text-center font-black text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                            {prod.costo_referencia ? formatMoney(prod.costo_referencia) : '-'}
+                                          </td>
+
+                                          {/* Comentarios */}
+                                          <td className="py-2.5 px-3 text-center">
+                                            {prod.comentarios && prod.comentarios !== '-' ? (
+                                              <button
+                                                type="button"
+                                                onClick={() => setViewCommentItem(prod)}
+                                                className="max-w-xs mx-auto block text-gray-600 dark:text-gray-300 hover:text-[#173865] hover:underline truncate cursor-pointer transition text-center text-[11px]"
+                                                title="Tocar para ver comentario completo"
+                                              >
+                                                {prod.comentarios}
+                                              </button>
+                                            ) : (
+                                              <span className="text-gray-400 text-[11px]">-</span>
+                                            )}
+                                          </td>
+
+                                          {/* Acciones individuales */}
+                                          <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                                            <div className="flex items-center justify-center gap-1">
+                                              <button
+                                                type="button"
+                                                onClick={() => handleOpenEditItem(prod)}
+                                                className="p-1 text-gray-400 hover:text-[#173865] hover:bg-blue-50 dark:hover:bg-gray-800 rounded-md transition"
+                                                title="Editar este producto"
+                                              >
+                                                <Edit3 className="w-3.5 h-3.5" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => handleDeleteIndividual(prod)}
+                                                className="p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-gray-800 rounded-md transition"
+                                                title="Eliminar este producto"
+                                              >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                              </button>
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* MODAL 1: Registrar nuevo producto / proveedor (con autocompletado inteligente) */}
       {isModalOpen && (
@@ -831,14 +920,14 @@ export default function ProveedoresView({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition"
+                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition"
                 >
                   {saving ? 'Guardando...' : (editingItem ? 'Guardar cambios' : 'Registrar producto')}
                 </button>
@@ -868,7 +957,7 @@ export default function ProveedoresView({
               </div>
               <button
                 onClick={() => setIsEditGroupModalOpen(false)}
-                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0"
+                className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -916,14 +1005,14 @@ export default function ProveedoresView({
                 <button
                   type="button"
                   onClick={() => setIsEditGroupModalOpen(false)}
-                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition"
+                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition"
                 >
                   {saving ? 'Guardando...' : 'Guardar proveedor'}
                 </button>
@@ -953,7 +1042,7 @@ export default function ProveedoresView({
               </div>
               <button
                 onClick={() => setViewCommentItem(null)}
-                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition"
+                className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -963,7 +1052,7 @@ export default function ProveedoresView({
             </div>
             <button
               onClick={() => setViewCommentItem(null)}
-              className="w-full py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-md transition"
+              className="w-full py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-md transition"
             >
               Cerrar
             </button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   X, 
   ListTodo, 
@@ -24,6 +24,19 @@ export default function ModalNuevoPendientePedido({
   const [formUrgencia, setFormUrgencia] = useState('Media');
   const [formFechaEntrega, setFormFechaEntrega] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const descRef = useRef(null);
+
+  const handleDescChange = (e) => {
+    setFormDescripcion(e.target.value);
+  };
+
+  useEffect(() => {
+    if (descRef.current) {
+      descRef.current.style.height = 'auto';
+      descRef.current.style.height = `${Math.max(42, descRef.current.scrollHeight)}px`;
+    }
+  }, [formDescripcion]);
 
   const handleAddTag = () => {
     const clean = tagInput.trim().replace(/^,|,$/g, '');
@@ -78,7 +91,7 @@ export default function ModalNuevoPendientePedido({
         estatus: 'Pendiente',
         comentarios: formDescripcion.trim() ? [
           {
-            id: Date.now(),
+            id: `com-${Date.now()}`,
             autor: formAutor,
             fecha: new Date().toISOString().replace('T', ' ').slice(0, 16),
             texto: formDescripcion.trim()
@@ -88,22 +101,23 @@ export default function ModalNuevoPendientePedido({
       onClose();
     } catch (err) {
       console.error('Error al crear pendiente de pedido:', err);
-      alert('Error al crear pendiente: ' + (err.message || ''));
+      const errMsg = err?.message || (typeof err === 'string' ? err : JSON.stringify(err));
+      alert('Error al crear pendiente: ' + errMsg);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
-      <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[88vh] flex flex-col my-auto">
+    <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150 overflow-y-auto overflow-x-hidden">
+      <div className="bg-white dark:bg-gray-900 rounded-3xl w-full max-w-lg p-4 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col my-auto overflow-x-hidden min-w-0">
         {/* Cabecera del Modal */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+        <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
               <ListTodo className="w-4 h-4" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100 truncate">
                 Nuevo pendiente de pedido
               </h3>
@@ -114,29 +128,29 @@ export default function ModalNuevoPendientePedido({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0"
+            className="w-8 h-8 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0 ml-2"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Formulario scrolleable */}
-        <form onSubmit={handleSubmit} className="space-y-3.5 overflow-y-auto pr-1 flex-1">
+        {/* Formulario scrolleable sin scroll horizontal */}
+        <form onSubmit={handleSubmit} className="space-y-3.5 overflow-y-auto overflow-x-hidden pr-0.5 flex-1 min-w-0 w-full">
           {/* Tarjeta resumen del pedido ligado */}
-          <div className="p-3 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 rounded-2xl flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
+          <div className="p-3 bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/40 rounded-2xl flex items-center justify-between text-xs min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="text-gray-500 font-medium">Pedido:</span>
               <span className="px-2.5 py-0.5 rounded-lg bg-[#173865] text-white text-[11px] font-black tracking-wide shadow-2xs">
                 {order.id}
               </span>
             </div>
-            <span className="font-bold text-gray-800 dark:text-gray-200 truncate max-w-[180px]">
+            <span className="font-bold text-gray-800 dark:text-gray-200 truncate ml-2 text-right">
               {order.cliente}
             </span>
           </div>
 
           {/* Título de la tarea */}
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
               Título o tarea a realizar *
             </label>
@@ -145,25 +159,26 @@ export default function ModalNuevoPendientePedido({
               required
               value={formTitulo}
               onChange={(e) => setFormTitulo(e.target.value)}
-              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none min-w-0"
             />
           </div>
 
-          {/* Descripción / Redactar lo que se necesita */}
-          <div>
+          {/* Descripción / Redactar lo que se necesita - Auto-expandible */}
+          <div className="min-w-0">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
               Descripción o detalles de la tarea
             </label>
             <textarea
-              rows={3}
+              ref={descRef}
+              rows={1}
               value={formDescripcion}
-              onChange={(e) => setFormDescripcion(e.target.value)}
-              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl p-3 text-xs font-medium focus:outline-none resize-none"
+              onChange={handleDescChange}
+              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none resize-none overflow-hidden transition-[height] duration-75 block leading-relaxed min-w-0"
             />
           </div>
 
           {/* Quién lo escribió (Autor) */}
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
               Quién lo escribió
             </label>
@@ -171,7 +186,7 @@ export default function ModalNuevoPendientePedido({
               <button
                 type="button"
                 onClick={() => setFormAutor('Nathy')}
-                className={`py-2 px-3 rounded-2xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
                   formAutor === 'Nathy'
                     ? 'bg-rose-500 text-white border-rose-500 shadow-xs'
                     : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 hover:bg-gray-100'
@@ -183,7 +198,7 @@ export default function ModalNuevoPendientePedido({
               <button
                 type="button"
                 onClick={() => setFormAutor('Emi')}
-                className={`py-2 px-3 rounded-2xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
                   formAutor === 'Emi'
                     ? 'bg-[#173865] text-white border-[#173865] shadow-xs'
                     : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 hover:bg-gray-100'
@@ -196,13 +211,13 @@ export default function ModalNuevoPendientePedido({
           </div>
 
           {/* Tags ligados: Etiqueta fija del pedido + tags manuales adicionales */}
-          <div>
+          <div className="min-w-0">
             <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
               Etiquetas del pendiente
             </label>
-            <div className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus-within:border-[#173865] focus-within:bg-white dark:focus-within:bg-gray-800 rounded-2xl p-2.5 flex flex-wrap items-center gap-1.5 min-h-[44px] transition">
+            <div className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus-within:border-[#173865] focus-within:bg-white dark:focus-within:bg-gray-800 rounded-2xl p-2.5 flex flex-wrap items-center gap-1.5 min-h-[44px] transition min-w-0">
               {/* Etiqueta fija del pedido */}
-              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#173865] text-white text-[11px] font-black tracking-wide shadow-2xs">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#173865] text-white text-[11px] font-black tracking-wide shadow-2xs shrink-0">
                 {order.id}
               </span>
 
@@ -210,13 +225,13 @@ export default function ModalNuevoPendientePedido({
               {manualTags.map((tag, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold max-w-full truncate"
                 >
-                  <span>{tag}</span>
+                  <span className="truncate">{tag}</span>
                   <button
                     type="button"
                     onClick={() => removeManualTag(tag)}
-                    className="hover:text-red-500 font-bold ml-0.5"
+                    className="hover:text-red-500 font-bold ml-0.5 shrink-0"
                   >
                     ×
                   </button>
@@ -229,7 +244,7 @@ export default function ModalNuevoPendientePedido({
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 onBlur={handleAddTag}
-                className="bg-transparent border-none text-xs font-medium text-gray-800 dark:text-gray-100 focus:outline-none flex-1 min-w-[120px] px-1 py-0.5"
+                className="bg-transparent border-none text-xs font-medium text-gray-800 dark:text-gray-100 focus:outline-none flex-1 min-w-[70px] px-1 py-0.5"
               />
             </div>
             <p className="text-[10px] text-gray-400 mt-1 pl-1">
@@ -238,15 +253,15 @@ export default function ModalNuevoPendientePedido({
           </div>
 
           {/* Urgencia y Fecha de entrega */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                 Urgencia
               </label>
               <select
                 value={formUrgencia}
                 onChange={(e) => setFormUrgencia(e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none"
+                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-xl px-3 py-2.5 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none"
               >
                 <option value="Baja">Baja</option>
                 <option value="Media">Media</option>
@@ -254,7 +269,7 @@ export default function ModalNuevoPendientePedido({
               </select>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                 Fecha de entrega (opcional)
               </label>
@@ -262,7 +277,7 @@ export default function ModalNuevoPendientePedido({
                 type="date"
                 value={formFechaEntrega}
                 onChange={(e) => setFormFechaEntrega(e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-3 py-2 text-xs font-medium text-gray-800 dark:text-gray-200 focus:outline-none"
+                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-xl px-3 py-2 text-xs font-medium text-gray-800 dark:text-gray-200 focus:outline-none"
               />
             </div>
           </div>
