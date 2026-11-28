@@ -105,7 +105,7 @@ export default function PillSelect({
           e.stopPropagation();
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`rounded-full font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
+        className={`rounded-xl font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
           open ? 'ring-2 ring-[#173865]/25 border-[#173865]' : ''
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${defaultAppearance} ${
           className || 'w-full px-4 py-2 text-xs'
@@ -134,7 +134,7 @@ export default function PillSelect({
               width: `${coords.width}px`,
               zIndex: 9999
             }}
-            className="bg-white dark:bg-gray-900 rounded-[26px] shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 dark:border-gray-800 p-1.5 max-h-60 overflow-y-auto animate-modal-in"
+            className="bg-white dark:bg-gray-900 rounded-2xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 dark:border-gray-800 p-1.5 max-h-60 overflow-y-auto animate-modal-in"
           >
             {normalizedOptions.map((opt) => {
               const isSelected = String(opt.value) === String(value);
@@ -146,7 +146,7 @@ export default function PillSelect({
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className={`w-full text-left px-3.5 py-2 rounded-full text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#eff4ff] dark:bg-blue-950/70 text-[#173865] dark:text-blue-300'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-[#eff4ff] dark:hover:bg-blue-950/40 hover:text-[#173865]'

@@ -241,7 +241,7 @@ export default function GeneralView({
                 {pedidosPorCobrar.length} pedidos pendientes por liquidar
               </span>
               {rezagadosMesAnterior.length > 0 && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
                   {rezagadosMesAnterior.length} de mes anterior
                 </span>
               )}
@@ -389,7 +389,7 @@ export default function GeneralView({
                       <span className="font-black text-xs text-gray-900 dark:text-gray-100 block">
                         {formatMoney(p.total)}
                       </span>
-                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
                         Activo
                       </span>
                     </div>
@@ -450,7 +450,7 @@ export default function GeneralView({
                       <span className="font-black text-xs text-gray-900 dark:text-gray-100 block">
                         {formatMoney(c.total)}
                       </span>
-                      <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">
                         Emitida
                       </span>
                     </div>
@@ -509,7 +509,7 @@ export default function GeneralView({
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                   <span className="font-bold text-xs text-gray-800">Tarjetas & reembolsos</span>
                 </div>
-                <span className="text-xs font-bold text-amber-900 px-2 py-0.5 rounded-full bg-amber-100">
+                <span className="text-xs font-bold text-amber-900 px-2 py-0.5 rounded-lg bg-amber-100">
                   {comprasActivasCount} por liquidar ({formatMoney(mensualidadMSIEsteMes)}/mes)
                 </span>
               </div>
@@ -523,7 +523,7 @@ export default function GeneralView({
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
                   <span className="font-bold text-xs text-gray-800">Pedidos por cobrar</span>
                 </div>
-                <span className="text-xs font-black text-rose-800 px-2.5 py-0.5 rounded-full bg-rose-100">
+                <span className="text-xs font-black text-rose-800 px-2.5 py-0.5 rounded-lg bg-rose-100">
                   {pedidosPorCobrar.length} pedidos ({formatMoney(totalPorCobrar)})
                 </span>
               </div>
@@ -537,7 +537,7 @@ export default function GeneralView({
                   <span className="w-2.5 h-2.5 rounded-full bg-[#173865] shrink-0"></span>
                   <span className="font-bold text-xs text-gray-800">Tareas y notas del taller</span>
                 </div>
-                <span className="text-xs font-bold text-[#173865] px-2 py-0.5 rounded-full bg-blue-100">
+                <span className="text-xs font-bold text-[#173865] px-2 py-0.5 rounded-lg bg-blue-100">
                   {pendientesActivos} activas
                 </span>
               </div>

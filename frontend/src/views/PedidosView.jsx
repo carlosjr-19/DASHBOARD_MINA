@@ -125,7 +125,7 @@ export default function PedidosView({
               <button
                 key={st.id}
                 onClick={() => setStatusFilter(st.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-[#173865] text-white shadow-md'
                     : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-gray-700'
@@ -133,7 +133,7 @@ export default function PedidosView({
               >
                 <span>{st.label}</span>
                 <span
-                  className={`min-w-[18px] h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+                  className={`min-w-[18px] h-4 px-1 rounded-md text-[11px] font-bold flex items-center justify-center leading-none ${
                     isSelected
                       ? 'bg-white text-[#173865]'
                       : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200'

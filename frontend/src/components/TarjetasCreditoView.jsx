@@ -549,7 +549,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
             {/* Botón registrar compra */}
             <button
               onClick={() => openModalMSI()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Registrar compra a meses</span>
@@ -602,7 +602,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
                       <td className="py-3 px-2 text-center">
                         <span 
-                          className="px-2.5 py-0.5 rounded-full text-[10px] font-bold"
+                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold"
                           style={{ backgroundColor: `${compra.tarjetaColor}15`, color: compra.tarjetaColor }}
                         >
                           {nombreT}
@@ -610,7 +610,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                       </td>
 
                       <td className="py-3 px-2 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                           {compra.categoria || 'Maquinaria y equipo'}
                         </span>
                       </td>
@@ -621,11 +621,11 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
                       <td className="py-3 px-2 text-center">
                         {compra.conIntereses ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
                             +{formatMoney(compra.montoIntereses)}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-50 text-green-700">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-green-50 text-green-700">
                             Sin interés
                           </span>
                         )}
@@ -658,11 +658,11 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
                       <td className="py-3 px-2 text-center">
                         {isFinished ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
                             Liquidada
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200">
                             Activa ({compra.mesesRestantes}m)
                           </span>
                         )}
@@ -674,7 +674,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                             <button
                               type="button"
                               onClick={() => handleAbonarMes(compra.id, compra.concepto)}
-                              className="px-2 py-1 bg-green-50 hover:bg-green-100 text-green-700 font-bold rounded-full text-[10px] flex items-center gap-1 transition-colors"
+                              className="px-2 py-1 bg-green-50 hover:bg-green-100 text-green-700 font-bold rounded-lg text-[10px] flex items-center gap-1 transition-colors"
                               title="Registrar pago de 1 mensualidad"
                             >
                               <Check className="w-3 h-3" />

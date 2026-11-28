@@ -90,7 +90,7 @@ export default function ModalFactura({ order, onClose, onSave }) {
               <PillDatePicker
                 value={fecha}
                 onChange={setFecha}
-                className="bg-white text-gray-800 border border-gray-200 rounded-full px-4 py-2 text-xs font-bold shadow-sm"
+                className="bg-white text-gray-800 border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold shadow-sm"
               />
             </div>
           </div>
@@ -139,14 +139,14 @@ export default function ModalFactura({ order, onClose, onSave }) {
         <div className="p-5 pt-2 flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-full text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
+            className="flex-1 py-3 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
           >
             Cerrar
           </button>
           <button
             onClick={handleSave}
             disabled={loading}
-            className="flex-1 py-3 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all"
+            className="flex-1 py-3 rounded-xl text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{loading ? 'Guardando...' : 'Guardar Factura'}</span>

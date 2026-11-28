@@ -251,11 +251,11 @@ export default function InventarioView({
     <div className="space-y-5">
       {/* Selector de pestañas en pastillas: Insumo | Compras | Herramientas */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-1.5 rounded-2xl sm:rounded-full shadow-sm inline-flex flex-wrap gap-1.5 w-full sm:w-max">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-1.5 rounded-2xl shadow-sm inline-flex flex-wrap gap-1.5 w-full sm:w-max">
           <button
             type="button"
             onClick={() => setActiveTab('insumos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'insumos'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -263,7 +263,7 @@ export default function InventarioView({
           >
             <Boxes className="w-3.5 h-3.5" />
             <span>Insumo</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+            <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'insumos' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
               {insumosList.length}
@@ -273,7 +273,7 @@ export default function InventarioView({
           <button
             type="button"
             onClick={() => setActiveTab('compras')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'compras'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -281,7 +281,7 @@ export default function InventarioView({
           >
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Compras</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+            <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'compras' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
               {comprasList.length}
@@ -291,7 +291,7 @@ export default function InventarioView({
           <button
             type="button"
             onClick={() => setActiveTab('maquinaria')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'maquinaria'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
@@ -299,7 +299,7 @@ export default function InventarioView({
           >
             <Wrench className="w-3.5 h-3.5" />
             <span>Herramientas</span>
-            <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+            <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'maquinaria' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
               {herramientasList.length}
@@ -573,7 +573,7 @@ export default function InventarioView({
                           </td>
 
                           <td className="py-3 px-3 text-center">
-                            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                            <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                               {item.proveedor || 'Propio'}
                             </span>
                           </td>
@@ -583,19 +583,19 @@ export default function InventarioView({
                           </td>
 
                           <td className="py-3 px-3 text-center whitespace-nowrap">
-                            <span className={`font-black text-xs px-2.5 py-1 rounded-full border whitespace-nowrap inline-block ${isLow ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
+                            <span className={`font-black text-xs px-2.5 py-1 rounded-lg border whitespace-nowrap inline-block ${isLow ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
                               {item.stock}
                             </span>
                           </td>
 
                           <td className="py-3 px-3 text-center">
                             {isLow ? (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-100 text-red-800 border border-red-200 inline-flex items-center gap-1">
+                              <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-100 text-red-800 border border-red-200 inline-flex items-center gap-1">
                                 <AlertTriangle className="w-3 h-3" />
                                 Bajo
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-100 text-green-800 border border-green-200 inline-flex items-center gap-1">
+                              <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-green-100 text-green-800 border border-green-200 inline-flex items-center gap-1">
                                 <CheckCircle2 className="w-3 h-3" />
                                 Óptimo
                               </span>
@@ -656,7 +656,7 @@ export default function InventarioView({
                                         {item.usos.map((uso, uIdx) => (
                                           <tr key={uIdx} className="hover:bg-gray-50 text-gray-700 dark:text-gray-300">
                                             <td className="py-2 px-3 text-center">
-                                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                              <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${
                                                 uso.tipo === 'MERMA' 
                                                   ? 'bg-red-100 text-red-700 border-red-200' 
                                                   : 'bg-blue-50 text-[#173865] border-blue-200'
@@ -708,13 +708,13 @@ export default function InventarioView({
                         </td>
 
                         <td className="py-3 px-2 text-center">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#173865]">
+                          <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 text-[#173865]">
                             {item.categoria || 'Compras generales'}
                           </span>
                         </td>
 
                         <td className="py-3 px-2 text-center">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                          <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                             {item.proveedor || 'Propio'}
                           </span>
                         </td>
@@ -724,7 +724,7 @@ export default function InventarioView({
                         </td>
 
                         <td className="py-3 px-2 text-center whitespace-nowrap">
-                          <span className="font-black text-xs px-2.5 py-1 rounded-full bg-blue-50 text-[#173865] border border-blue-200 whitespace-nowrap inline-block">
+                          <span className="font-black text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 whitespace-nowrap inline-block">
                             {item.stock}
                           </span>
                         </td>
@@ -773,19 +773,19 @@ export default function InventarioView({
                       </td>
 
                       <td className="py-3 px-2 text-center">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                           {item.categoria || 'Maquinaria y equipo'}
                         </span>
                       </td>
 
                       <td className="py-3 px-2 text-center">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-[#173865]">
+                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 text-[#173865]">
                           {item.proveedor || 'Propio'}
                         </span>
                       </td>
 
                       <td className="py-3 px-2 text-center">
-                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 ${
+                        <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border inline-flex items-center gap-1 ${
                           item.estado === 'Excelente' 
                             ? 'bg-green-50 text-green-800 border-green-200'
                             : item.estado === 'En Mantenimiento'

@@ -210,7 +210,7 @@ export default function ModalNuevoPendientePedido({
               {manualTags.map((tag, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
                 >
                   <span>{tag}</span>
                   <button
@@ -272,14 +272,14 @@ export default function ModalNuevoPendientePedido({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition"
+              className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition"
+              className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition"
             >
               {saving ? 'Guardando...' : 'Crear pendiente'}
             </button>

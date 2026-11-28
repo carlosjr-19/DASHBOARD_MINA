@@ -367,7 +367,7 @@ export default function ClientesView({
                 </h3>
                 {selectedClienteHistory.rfc && (
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[11px] font-mono font-bold text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100">
+                    <span className="text-[11px] font-mono font-bold text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-100">
                       RFC: {selectedClienteHistory.rfc}
                     </span>
                   </div>
@@ -425,11 +425,11 @@ export default function ClientesView({
 
             {/* Pastillas Tab Switcher: Historial de pedidos | Historial de productos */}
             <div className="px-5 pt-3.5 pb-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shrink-0">
-              <div className="bg-gray-100 dark:bg-gray-800 p-1 rounded-full inline-flex gap-1 w-full sm:w-auto">
+              <div className="bg-gray-100 dark:bg-gray-800 p-1 rounded-xl inline-flex gap-1 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setActiveHistoryTab('pedidos')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeHistoryTab === 'pedidos'
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
@@ -437,7 +437,7 @@ export default function ClientesView({
                 >
                   <ShoppingBag className="w-3.5 h-3.5" />
                   <span>Historial de pedidos</span>
-                  <span className={`px-2 py-0.2 rounded-full text-[10px] ${
+                  <span className={`px-2 py-0.2 rounded-md text-[10px] ${
                     activeHistoryTab === 'pedidos' ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                   }`}>
                     {clientOrders.length}
@@ -447,7 +447,7 @@ export default function ClientesView({
                 <button
                   type="button"
                   onClick={() => setActiveHistoryTab('productos')}
-                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
+                  className={`flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
                     activeHistoryTab === 'productos'
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'text-gray-600 dark:text-gray-300 hover:text-gray-900'
@@ -455,7 +455,7 @@ export default function ClientesView({
                 >
                   <Package className="w-3.5 h-3.5" />
                   <span>Historial de productos</span>
-                  <span className={`px-2 py-0.2 rounded-full text-[10px] ${
+                  <span className={`px-2 py-0.2 rounded-md text-[10px] ${
                     activeHistoryTab === 'productos' ? 'bg-white/20 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                   }`}>
                     {clienteProductos.length}
@@ -708,7 +708,7 @@ export default function ClientesView({
                                               {formatMoney(p)}
                                             </td>
                                             <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold text-[#173865] dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 whitespace-nowrap inline-block">
+                                              <span className="px-2 py-0.5 rounded-lg text-[11px] font-bold text-[#173865] dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 whitespace-nowrap inline-block">
                                                 {c} {c === 1 ? 'pza' : 'pzas'}
                                               </span>
                                             </td>

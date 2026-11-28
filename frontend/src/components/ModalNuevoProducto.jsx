@@ -453,7 +453,7 @@ export default function ModalNuevoProducto({
 
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-gray-500 font-semibold">Rendimiento:</span>
-                <span className="px-3 py-0.5 rounded-full bg-green-100 border border-green-200 text-green-800 font-black">
+                <span className="px-3 py-0.5 rounded-lg bg-green-100 border border-green-200 text-green-800 font-black">
                   +{margenFinal}%
                 </span>
               </div>
@@ -464,13 +464,13 @@ export default function ModalNuevoProducto({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 rounded-full text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
+              className="flex-1 py-3 rounded-xl text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-full bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
+              className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold shadow-md active:scale-95 transition-all"
             >
               <Save className="w-4 h-4" />
               <span>{editingProduct ? 'Actualizar Producto' : 'Guardar en Catálogo'}</span>

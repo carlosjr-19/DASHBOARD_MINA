@@ -554,14 +554,14 @@ export default function PendientesView({
                         options={ESTATUS_OPTIONS}
                         hasCustomColors
                         menuMinWidth={140}
-                        className={`text-[11px] font-bold rounded-full px-3 py-1 border shadow-xs transition-all ${cfg.badge}`}
+                        className={`text-[11px] font-bold rounded-lg px-3 py-1 border shadow-xs transition-all ${cfg.badge}`}
                       />
 
                       <button
                         type="button"
                         onClick={() => handleOpenBitacora(item)}
                         title="Abrir bitácora y comentarios"
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
                           comentariosCount > 0 
                             ? 'bg-blue-50 text-[#173865] border-blue-200 hover:bg-blue-100' 
                             : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'
@@ -673,7 +673,7 @@ export default function PendientesView({
 
                       {/* Status Pill Badge / Select */}
                       <div className="shrink-0 flex items-center gap-1.5">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cfg.badge}`}>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold border ${cfg.badge}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`}></span>
                           {normStatus}
                         </span>
@@ -711,7 +711,7 @@ export default function PendientesView({
                           type="button"
                           onClick={() => handleOpenBitacora(item)}
                           title="Abrir bitácora y comentarios"
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
                             comentariosCount > 0 
                               ? 'bg-blue-50 text-[#173865] border-blue-200 hover:bg-blue-100' 
                               : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'
@@ -793,7 +793,7 @@ export default function PendientesView({
                 <span className="text-gray-400 font-bold uppercase">Tags:</span>
                 {(bitacoraItem.tags || []).length > 0 ? (
                   bitacoraItem.tags.map((t, idx) => (
-                    <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-full text-[11px] font-semibold border border-gray-200">
+                    <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200">
                       {t}
                     </span>
                   ))
@@ -801,7 +801,7 @@ export default function PendientesView({
                   <span className="text-gray-400 italic">Sin tags</span>
                 )}
               </div>
-              <span className={`px-3 py-0.5 rounded-full border text-[11px] font-bold ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
+              <span className={`px-3 py-0.5 rounded-lg border text-[11px] font-bold ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
                 ● {normalizeStatus(bitacoraItem.estatus)}
               </span>
             </div>
@@ -823,7 +823,7 @@ export default function PendientesView({
                     >
                       {/* En móvil: autor y fecha arriba en una sola fila */}
                       <div className="flex items-center gap-2 sm:contents">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 ${
+                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 ${
                           isNathy 
                             ? 'bg-rose-100 text-rose-700 border-rose-200' 
                             : 'bg-blue-100 text-[#173865] border-blue-200'
@@ -994,7 +994,7 @@ export default function PendientesView({
                   {formTags.map((tag, idx) => (
                     <span 
                       key={idx}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
                     >
                       {tag}
                       <button

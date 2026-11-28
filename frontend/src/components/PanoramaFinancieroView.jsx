@@ -260,7 +260,7 @@ export default function PanoramaFinancieroView({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className={`px-4 py-1.5 rounded-full border text-xs font-black flex items-center gap-2 ${nivelSalud.color}`}>
+            <div className={`px-4 py-1.5 rounded-xl border text-xs font-black flex items-center gap-2 ${nivelSalud.color}`}>
               {nivelSalud.score >= 90 ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
               <span>{nivelSalud.texto} ({nivelSalud.score}/100)</span>
             </div>
@@ -342,7 +342,7 @@ export default function PanoramaFinancieroView({
             <ShieldAlert className="w-3.5 h-3.5" />
             <span>Auditoría &amp; Conciliación</span>
           </div>
-          <span className={`px-2 py-0.5 rounded-full text-[10px] ${
+          <span className={`px-2 py-0.5 rounded-md text-[10px] ${
             expandedSection === 'conciliacion' ? 'bg-white/20 text-white' : 'bg-red-100 text-red-700 font-bold'
           }`}>
             {auditoriaInconsistencias.length}
@@ -377,7 +377,7 @@ export default function PanoramaFinancieroView({
             <Wrench className="w-3.5 h-3.5 text-blue-500" />
             <span>Estrategia de maquinaria</span>
           </div>
-          <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-md">
             Inversión
           </span>
         </button>
@@ -431,7 +431,7 @@ export default function PanoramaFinancieroView({
                             Caso de conciliación
                           </span>
                         </div>
-                        <span className={`text-[10px] uppercase font-black px-2.5 py-0.5 rounded-full shrink-0 ${
+                        <span className={`text-[10px] uppercase font-black px-2.5 py-0.5 rounded-lg shrink-0 ${
                           isCritica ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'
                         }`}>
                           {al.severidad}
@@ -610,7 +610,7 @@ export default function PanoramaFinancieroView({
                       <span className="text-[10px] text-blue-600 font-bold uppercase">Prioridad Alta • Mayor Impacto en Margen</span>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-green-100 text-green-800 text-[10px] font-black">
+                  <span className="px-2.5 py-1 rounded-lg bg-green-100 text-green-800 text-[10px] font-black">
                     ROI: 7-9 meses
                   </span>
                 </div>
@@ -649,7 +649,7 @@ export default function PanoramaFinancieroView({
                       <span className="text-[10px] text-gray-500 font-bold uppercase">Inversión Accesible • Reducción Inmediata de Mermas</span>
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-100 text-[#173865] text-[10px] font-black">
+                  <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-[#173865] text-[10px] font-black">
                     Inversión Baja
                   </span>
                 </div>

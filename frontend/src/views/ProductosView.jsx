@@ -174,7 +174,7 @@ export default function ProductosView({
 
                         {/* Margen % (Centrado) */}
                         <td className="py-3.5 px-3 text-center">
-                          <span className="bg-gray-100 px-3 py-1 rounded-full text-xs font-bold text-gray-600">
+                          <span className="bg-gray-100 px-3 py-1 rounded-lg text-xs font-bold text-gray-600">
                             {margenPct}%
                           </span>
                         </td>

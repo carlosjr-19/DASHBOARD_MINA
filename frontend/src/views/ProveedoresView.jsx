@@ -390,19 +390,19 @@ export default function ProveedoresView({
           <div className="flex items-center gap-2 pt-1 text-xs flex-wrap">
             <span className="text-gray-400">Filtros aplicados:</span>
             {searchTerm && (
-              <span className="bg-blue-50 text-[#173865] px-2.5 py-0.5 rounded-full font-semibold border border-blue-100 flex items-center gap-1">
+              <span className="bg-blue-50 text-[#173865] px-2.5 py-0.5 rounded-lg font-semibold border border-blue-100 flex items-center gap-1">
                 Búsqueda: {searchTerm}
                 <button onClick={() => setSearchTerm('')}><X className="w-3 h-3" /></button>
               </span>
             )}
             {filtroUbicacion !== 'TODAS' && (
-              <span className="bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-full font-semibold border border-amber-200 flex items-center gap-1">
+              <span className="bg-amber-50 text-amber-800 px-2.5 py-0.5 rounded-lg font-semibold border border-amber-200 flex items-center gap-1">
                 {filtroUbicacion}
                 <button onClick={() => setFiltroUbicacion('TODAS')}><X className="w-3 h-3" /></button>
               </span>
             )}
             {filtroProveedor !== 'TODOS' && (
-              <span className="bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-full font-semibold border border-slate-200 flex items-center gap-1">
+              <span className="bg-slate-100 text-slate-800 px-2.5 py-0.5 rounded-lg font-semibold border border-slate-200 flex items-center gap-1">
                 {filtroProveedor}
                 <button onClick={() => setFiltroProveedor('TODOS')}><X className="w-3 h-3" /></button>
               </span>
@@ -504,7 +504,7 @@ export default function ProveedoresView({
                           <button
                             type="button"
                             onClick={() => toggleExpand(group.key)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
                               isExpanded 
                                 ? 'bg-[#173865] text-white shadow-xs' 
                                 : 'bg-blue-50 text-[#173865] border border-blue-100 hover:bg-blue-100'
@@ -707,7 +707,7 @@ export default function ProveedoresView({
                         key={p}
                         type="button"
                         onClick={() => handleProveedorChange(p)}
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all shrink-0 ${
+                        className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border transition-all shrink-0 ${
                           formProveedor.toLowerCase() === p.toLowerCase()
                             ? 'bg-[#173865] text-white border-[#173865]'
                             : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-200'

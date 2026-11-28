@@ -319,7 +319,7 @@ export default function FinanzasView({
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               Cancelados
             </span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-gray-100 text-gray-600 shrink-0">
               {canceladosMovs.length} {canceladosMovs.length === 1 ? 'mov.' : 'movs.'}
             </span>
           </div>
@@ -443,10 +443,10 @@ export default function FinanzasView({
 
       {/* Tabs Switcher: en móvil esquinas ligeramente redondeadas (rounded-2xl), en web pastilla */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-white dark:bg-gray-900 p-2 sm:p-1.5 rounded-2xl sm:rounded-full shadow-sm border border-gray-100 dark:border-gray-800 w-full sm:w-max max-w-full">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 bg-white dark:bg-gray-900 p-2 sm:p-1.5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 w-full sm:w-max max-w-full">
           <button
             onClick={() => setActiveTab('movimientos')}
-            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'movimientos'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
@@ -457,7 +457,7 @@ export default function FinanzasView({
               <span>Movimientos de Caja</span>
             </div>
             <span
-              className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+              className={`min-w-[18px] h-4 px-1.5 rounded-md text-[11px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'movimientos'
                   ? 'bg-white text-[#173865]'
                   : 'bg-gray-100 text-gray-700'
@@ -469,7 +469,7 @@ export default function FinanzasView({
 
           <button
             onClick={() => setActiveTab('tarjetas')}
-            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'tarjetas'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
@@ -480,12 +480,12 @@ export default function FinanzasView({
               <span>Tarjetas & MSI</span>
             </div>
             {tarjetasAlertas.length > 0 ? (
-              <span className="min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none bg-amber-500 text-white animate-pulse">
+              <span className="min-w-[18px] h-4 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center leading-none bg-amber-500 text-white animate-pulse">
                 {tarjetasAlertas.length}
               </span>
             ) : (
               <span
-                className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
+                className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center leading-none ${
                   activeTab === 'tarjetas'
                     ? 'bg-white text-[#173865]'
                     : 'bg-blue-50 text-[#173865]'
@@ -498,7 +498,7 @@ export default function FinanzasView({
 
           <button
             onClick={() => setActiveTab('recolecciones')}
-            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'recolecciones'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
@@ -509,7 +509,7 @@ export default function FinanzasView({
               <span>Gastos Operativos</span>
             </div>
             <span
-              className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+              className={`min-w-[18px] h-4 px-1.5 rounded-md text-[11px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'recolecciones'
                   ? 'bg-white text-[#173865]'
                   : 'bg-gray-100 text-gray-700'
@@ -521,7 +521,7 @@ export default function FinanzasView({
 
           <button
             onClick={() => setActiveTab('resico')}
-            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl sm:rounded-full text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'resico'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-500 hover:text-gray-800 hover:bg-gray-50'
@@ -532,7 +532,7 @@ export default function FinanzasView({
               <span>Declaración & RESICO SAT</span>
             </div>
             <span
-              className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center leading-none ${
+              className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center leading-none ${
                 activeTab === 'resico'
                   ? 'bg-white text-[#173865]'
                   : 'bg-blue-50 text-[#173865]'
@@ -570,7 +570,7 @@ export default function FinanzasView({
             {/* Fila 1: Todas (izq) | Insumos (der) */}
             <button
               onClick={() => setSelectedCategoria('TODAS')}
-              className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+              className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                 selectedCategoria === 'TODAS'
                   ? 'bg-[#173865] text-white shadow-sm'
                   : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -578,7 +578,7 @@ export default function FinanzasView({
             >
               <span className="truncate">Todas</span>
               <span
-                className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                   selectedCategoria === 'TODAS'
                     ? 'bg-white text-[#173865]'
                     : 'bg-gray-200 text-gray-700'
@@ -594,7 +594,7 @@ export default function FinanzasView({
               return (
                 <button
                   onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Insumos')}
-                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -602,7 +602,7 @@ export default function FinanzasView({
                 >
                   <span className="truncate">Insumos</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -621,7 +621,7 @@ export default function FinanzasView({
               return (
                 <button
                   onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Gasolina')}
-                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -629,7 +629,7 @@ export default function FinanzasView({
                 >
                   <span className="truncate">Gasolina</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -647,7 +647,7 @@ export default function FinanzasView({
               return (
                 <button
                   onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Alimentos')}
-                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -655,7 +655,7 @@ export default function FinanzasView({
                 >
                   <span className="truncate">Alimentos</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -674,7 +674,7 @@ export default function FinanzasView({
               return (
                 <button
                   onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Recolección')}
-                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -682,7 +682,7 @@ export default function FinanzasView({
                 >
                   <span className="truncate">Recolección</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -700,7 +700,7 @@ export default function FinanzasView({
               return (
                 <button
                   onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Otros')}
-                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                  className={`w-full px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
@@ -708,7 +708,7 @@ export default function FinanzasView({
                 >
                   <span className="truncate">Otros</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-md text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -786,7 +786,7 @@ export default function FinanzasView({
                           </td>
 
                           <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
-                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase border ${
+                            <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold uppercase border ${
                               isCancelado
                                 ? 'bg-gray-200 text-gray-500 border-gray-300'
                                 : isIng 
@@ -802,7 +802,7 @@ export default function FinanzasView({
                           </td>
 
                           <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
-                            <span className="bg-gray-100 text-gray-700 font-bold px-3 py-1 rounded-full text-xs border border-gray-200">
+                            <span className="bg-gray-100 text-gray-700 font-bold px-3 py-1 rounded-lg text-xs border border-gray-200">
                               {mov.cuenta}
                             </span>
                           </td>
@@ -823,7 +823,7 @@ export default function FinanzasView({
                               </div>
                               {isCancelado && (
                                 <div className="text-[11px] text-gray-500 font-semibold flex items-center gap-1.5 flex-wrap">
-                                  <span className="px-2 py-0.5 rounded-full bg-gray-200 text-gray-600 font-bold uppercase text-[10px]">
+                                  <span className="px-2 py-0.5 rounded-lg bg-gray-200 text-gray-600 font-bold uppercase text-[10px]">
                                     Cancelado
                                   </span>
                                   <span>
@@ -838,7 +838,7 @@ export default function FinanzasView({
 
                           <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
                             {mov.categoria ? (
-                              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getCategoriaBadge(mov.categoria)}`}>
+                              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${getCategoriaBadge(mov.categoria)}`}>
                                 {normalizeCategoria(mov.categoria)}
                               </span>
                             ) : (
@@ -868,7 +868,7 @@ export default function FinanzasView({
                                 <Ban className="w-3.5 h-3.5" />
                               </button>
                             ) : (
-                              <span className="text-[10px] font-bold uppercase text-gray-400 px-2 py-0.5 rounded-full bg-gray-200/80">
+                              <span className="text-[10px] font-bold uppercase text-gray-400 px-2 py-0.5 rounded-lg bg-gray-200/80">
                                 Anulado
                               </span>
                             )}
@@ -958,7 +958,7 @@ export default function FinanzasView({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-700 bg-white dark:bg-gray-800 px-3.5 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 shadow-2xs">
+              <span className="text-xs font-bold text-gray-700 bg-white dark:bg-gray-800 px-3.5 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 shadow-2xs">
                 Total Operativo en Rutas: <strong className="text-red-600">{formatMoney(totalGastosOpAcumulados)}</strong>
               </span>
             </div>
@@ -1055,7 +1055,7 @@ export default function FinanzasView({
                           </td>
 
                           <td className="py-3 px-3 text-center whitespace-nowrap">
-                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">
+                            <span className="px-3 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200">
                               {rec.cuenta}
                             </span>
                           </td>

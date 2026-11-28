@@ -151,7 +151,7 @@ export default function FinanzasAnalisisView({
         <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Ganancia neta</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-[#173865] border border-blue-100">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-blue-50 text-[#173865] border border-blue-100">
               {margenGlobal}% margen
             </span>
           </div>
@@ -194,7 +194,7 @@ export default function FinanzasAnalisisView({
                   Comparativa con meses anteriores
                 </h3>
                 {ultimoMes?.varGanancia !== null && ultimoMes?.varGanancia !== undefined && (
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
+                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg border flex items-center gap-1 ${
                     ultimoMes.varGanancia >= 0
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-rose-50 text-rose-800 border-rose-200'
@@ -210,7 +210,7 @@ export default function FinanzasAnalisisView({
           </div>
 
           <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-50 border border-slate-200 text-xs text-gray-600">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-gray-600">
               <Target className="w-3.5 h-3.5 text-[#173865]" />
               <span>Meta mensual: <strong className="text-[#173865] font-black">Superar {formatMoney(ultimoMes?.ganancia || 0)}</strong></span>
             </div>
@@ -256,12 +256,12 @@ export default function FinanzasAnalisisView({
                       {m.label}
                     </span>
                     {isActual && (
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-[#173865] text-white px-2 py-0.5 rounded-full shadow-sm">
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-[#173865] text-white px-2 py-0.5 rounded-lg shadow-sm">
                         Mes actual
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] font-bold text-gray-600 bg-white dark:bg-gray-800 px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700">
+                  <span className="text-[11px] font-bold text-gray-600 bg-white dark:bg-gray-800 px-2.5 py-0.5 rounded-lg border border-gray-200 dark:border-gray-700">
                     Margen: {m.margenNeto.toFixed(1)}%
                   </span>
                 </div>
@@ -328,24 +328,24 @@ export default function FinanzasAnalisisView({
       </div>
 
       {/* Recuadro Informativo Rápido: Retroalimentación y Palancas de Ingresos */}
-      <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/20 dark:from-gray-900 dark:to-gray-800 border border-blue-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+      <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/20 dark:from-gray-900 dark:to-gray-800 border border-blue-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm space-y-3">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+              <h4 className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 leading-snug">
                 Retroalimentación financiera mensual y palancas de crecimiento
               </h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Acciones clave detectadas en tus números para aumentar los ingresos y superar las ganancias del mes
-              </p>
             </div>
+            <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg border border-emerald-200 shrink-0 whitespace-nowrap">
+              Enfoque activo
+            </span>
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full border border-emerald-200 shrink-0">
-            Enfoque activo
-          </span>
+          <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 w-full sm:pl-[38px] leading-relaxed">
+            Acciones clave detectadas en tus números para aumentar los ingresos y superar las ganancias del mes
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">

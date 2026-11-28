@@ -154,7 +154,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                     e.stopPropagation();
                     setDropdownOpen(!dropdownOpen);
                   }}
-                  className="w-full bg-white border border-gray-200 rounded-full px-4 py-2.5 text-left font-bold text-xs text-gray-800 shadow-sm flex items-center justify-between hover:border-[#173865] transition focus:outline-none focus:ring-2 focus:ring-[#173865]/20"
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-left font-bold text-xs text-gray-800 shadow-sm flex items-center justify-between hover:border-[#173865] transition focus:outline-none focus:ring-2 focus:ring-[#173865]/20"
                 >
                   {selectedPedido ? (
                     <span className="truncate pr-2 text-gray-800 font-bold">
@@ -176,7 +176,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                   >
                     <div
                       onClick={() => handleSelectOrder(null)}
-                      className={`px-4 py-2 rounded-full hover:bg-[#eff4ff] cursor-pointer text-xs font-bold flex justify-between items-center transition-colors ${
+                      className={`px-4 py-2 rounded-xl hover:bg-[#eff4ff] cursor-pointer text-xs font-bold flex justify-between items-center transition-colors ${
                         !selectedPedidoId ? 'bg-[#eff4ff] text-[#173865]' : 'text-gray-700'
                       }`}
                     >
@@ -198,13 +198,13 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                           <div
                             key={p.id}
                             onClick={() => handleSelectOrder(p)}
-                            className={`px-4 py-2 rounded-full hover:bg-[#eff4ff] cursor-pointer text-xs font-bold flex justify-between items-center transition-colors ${
+                            className={`px-4 py-2 rounded-xl hover:bg-[#eff4ff] cursor-pointer text-xs font-bold flex justify-between items-center transition-colors ${
                               isThisSelected ? 'bg-[#eff4ff] text-[#173865]' : 'text-gray-700'
                             }`}
                           >
                             <div className="flex items-center gap-2 truncate">
                               {isThisSelected && <Check className="w-3.5 h-3.5 text-[#173865] shrink-0" />}
-                              <span className="bg-blue-50 text-[#173865] px-2 py-0.5 rounded-full font-mono text-[10px] font-bold">
+                              <span className="bg-blue-50 text-[#173865] px-2 py-0.5 rounded-lg font-mono text-[10px] font-bold">
                                 {p.id}
                               </span>
                               <span className="truncate">{p.cliente || 'Sin nombre'}</span>
@@ -235,7 +235,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                     required
                     value={detalle}
                     onChange={(e) => setDetalle(e.target.value)}
-                    className="w-full bg-white border border-gray-200 rounded-full px-4 py-2.5 font-bold text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 font-bold text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
                   />
                 </div>
               ) : (
@@ -258,7 +258,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                     Monto *
                   </label>
-                  <div className="flex items-center bg-green-50 rounded-full border border-green-200 px-3.5 py-2 shadow-inner">
+                  <div className="flex items-center bg-green-50 rounded-xl border border-green-200 px-3.5 py-2 shadow-inner">
                     <span className="text-green-700 font-bold mr-1">$</span>
                     <input
                       type="number"
@@ -296,7 +296,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                   required
                   value={detalle}
                   onChange={(e) => setDetalle(e.target.value)}
-                  className="w-full bg-white border border-gray-200 rounded-full px-4 py-2.5 font-bold text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 font-bold text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
                 />
               </div>
 
@@ -305,7 +305,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                     Monto *
                   </label>
-                  <div className="flex items-center bg-red-50 rounded-full border border-red-200 px-3.5 py-2 shadow-inner">
+                  <div className="flex items-center bg-red-50 rounded-xl border border-red-200 px-3.5 py-2 shadow-inner">
                     <span className="text-red-600 font-bold mr-1">$</span>
                     <input
                       type="number"
@@ -353,7 +353,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
                     type="text"
                     value={nota}
                     onChange={(e) => setNota(e.target.value)}
-                    className="w-full bg-white border border-gray-200 rounded-full px-4 py-2 font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
+                    className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
                   />
                 </div>
               </div>
@@ -365,14 +365,14 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 bg-gray-100 text-gray-600 py-3.5 rounded-full font-bold hover:bg-gray-200 transition-colors"
+              className="flex-1 bg-gray-100 text-gray-600 py-3.5 rounded-xl font-bold hover:bg-gray-200 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading}
-              className={`flex-1 py-3.5 rounded-full font-bold text-white shadow-md transition-colors ${
+              className={`flex-1 py-3.5 rounded-xl font-bold text-white shadow-md transition-colors ${
                 isIngreso
                   ? 'bg-green-600 hover:bg-green-700'
                   : 'bg-red-600 hover:bg-red-700'
