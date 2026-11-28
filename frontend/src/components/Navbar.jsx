@@ -52,21 +52,13 @@ export default function Navbar({
             <Menu className="w-4 h-4" />
           </button>
 
-          {/* Brand Logo (siempre visible en móvil cuando el sidebar está oculto) */}
-          <div className="flex items-center gap-2 lg:hidden shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-[#173865] flex items-center justify-center font-bold text-white shadow-sm text-sm">
+          {/* Brand Header */}
+          <div className="flex items-center gap-2.5 truncate">
+            <div className="w-8 h-8 rounded-xl bg-[#173865] flex items-center justify-center font-bold text-white shadow-sm text-sm shrink-0">
               M
             </div>
-            <div className="hidden sm:block">
-              <span className="font-bold text-xs tracking-wide text-gray-900 dark:text-gray-100 block leading-none">MINA</span>
-              <span className="text-[9px] font-semibold text-[#173865] dark:text-blue-400 block uppercase leading-none mt-0.5">DESIGN</span>
-            </div>
-          </div>
-
-          {/* Current section indicator */}
-          <div className="hidden md:flex items-center gap-2 truncate">
-            <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100 uppercase tracking-wide truncate">
-              {currentTabLabel}
+            <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight truncate">
+              Mina Design
             </h2>
           </div>
         </div>

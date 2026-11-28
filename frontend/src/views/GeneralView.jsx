@@ -256,7 +256,7 @@ export default function GeneralView({
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
-              Tarjetas & Deudas MSI
+              Tarjetas y deudas MSI
             </span>
             <div className="w-9 h-9 rounded-full bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <CreditCard className="w-4 h-4" />
@@ -334,49 +334,6 @@ export default function GeneralView({
         </div>
       </div>
 
-      {/* Botones de Acciones Rápidas (Estilo exacto a la imagen) */}
-      <div className="flex items-center gap-2.5 overflow-x-auto pb-1 no-scrollbar">
-        <button
-          onClick={onOpenNuevoPedido}
-          className="flex items-center gap-2 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nuevo Pedido</span>
-        </button>
-
-        <button
-          onClick={onOpenNuevaCotizacion}
-          className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nueva Cotización</span>
-        </button>
-
-        <button
-          onClick={onOpenEgreso}
-          className="flex items-center gap-2 px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 shrink-0"
-        >
-          <ArrowUpRight className="w-4 h-4" />
-          <span>Registrar Gasto</span>
-        </button>
-
-        <button
-          onClick={onOpenIngreso}
-          className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full text-xs font-bold shadow-sm transition active:scale-95 shrink-0"
-        >
-          <ArrowDownLeft className="w-4 h-4" />
-          <span>Registrar Ingreso</span>
-        </button>
-
-        <button
-          onClick={() => onNavigate('pendientes')}
-          className="flex items-center gap-2 px-5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-full text-xs font-bold shadow-sm transition active:scale-95 shrink-0 ml-auto"
-        >
-          <Bell className="w-4 h-4 text-amber-700" />
-          <span>Ver Pendientes ({pendientesActivos})</span>
-        </button>
-      </div>
-
       {/* Grid Principal de 2 Columnas (Estilo imagen adjunta) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Columna Izquierda: Pedidos Activos en Taller & Cotizaciones */}
@@ -387,7 +344,7 @@ export default function GeneralView({
               <div className="flex items-center gap-2.5">
                 <Package className="w-4 h-4 text-gray-500" />
                 <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
-                  Pedidos Activos en Taller
+                  Pedidos activos en taller
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm">
                   {pedidosActivosList.length} activos
@@ -447,7 +404,7 @@ export default function GeneralView({
               <div className="flex items-center gap-2.5">
                 <FileText className="w-4 h-4 text-gray-500" />
                 <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
-                  Cotizaciones en Seguimiento
+                  Cotizaciones en seguimiento
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-900 text-white shadow-sm">
                   {cotizacionesRecientes.length} emitidas
@@ -510,7 +467,7 @@ export default function GeneralView({
               <div className="flex items-center gap-2.5">
                 <Bell className="w-4 h-4 text-amber-600" />
                 <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100">
-                  Radar de Pendientes Críticos
+                  Radar de pendientes críticos
                 </h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500 text-white shadow-sm">
                   {pendientesActivos} pendientes
@@ -534,7 +491,7 @@ export default function GeneralView({
               >
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span className="font-bold text-xs text-gray-800">Insumos & Stock</span>
+                  <span className="font-bold text-xs text-gray-800">Insumos & stock</span>
                 </div>
                 <span className="text-xs font-bold text-emerald-800">
                   {insumosBajoStock > 0 ? `⚠️ ${insumosBajoStock} bajo mínimo` : '✓ En orden'}
@@ -548,7 +505,7 @@ export default function GeneralView({
               >
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-                  <span className="font-bold text-xs text-gray-800">Tarjetas & Reembolsos</span>
+                  <span className="font-bold text-xs text-gray-800">Tarjetas & reembolsos</span>
                 </div>
                 <span className="text-xs font-bold text-amber-900 px-2 py-0.5 rounded-full bg-amber-100">
                   {comprasActivasCount} por liquidar ({formatMoney(mensualidadMSIEsteMes)}/mes)
@@ -562,7 +519,7 @@ export default function GeneralView({
               >
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
-                  <span className="font-bold text-xs text-gray-800">Pedidos por Cobrar</span>
+                  <span className="font-bold text-xs text-gray-800">Pedidos por cobrar</span>
                 </div>
                 <span className="text-xs font-black text-rose-800 px-2.5 py-0.5 rounded-full bg-rose-100">
                   {pedidosPorCobrar.length} pedidos ({formatMoney(totalPorCobrar)})
@@ -576,12 +533,23 @@ export default function GeneralView({
               >
                 <div className="flex items-center gap-2.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#173865] shrink-0"></span>
-                  <span className="font-bold text-xs text-gray-800">Tareas y Notas del Taller</span>
+                  <span className="font-bold text-xs text-gray-800">Tareas y notas del taller</span>
                 </div>
                 <span className="text-xs font-bold text-[#173865] px-2 py-0.5 rounded-full bg-blue-100">
                   {pendientesActivos} activas
                 </span>
               </div>
+            </div>
+
+            {/* Botón Ver pendientes dentro de la tarjeta */}
+            <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+              <button
+                onClick={() => onNavigate('pendientes')}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-full text-xs font-bold shadow-xs transition active:scale-95"
+              >
+                <Bell className="w-4 h-4 text-amber-700" />
+                <span>Ver pendientes ({pendientesActivos})</span>
+              </button>
             </div>
           </div>
 
@@ -595,7 +563,7 @@ export default function GeneralView({
               <div className="flex items-center gap-2.5">
                 <TrendingUp className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" />
                 <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 group-hover:text-[#173865] transition-colors">
-                  Finanzas & Flujo de Caja
+                  Finanzas y flujo de caja
                 </h3>
               </div>
               <span className="text-sm font-black text-[#173865] dark:text-blue-400 group-hover:underline">

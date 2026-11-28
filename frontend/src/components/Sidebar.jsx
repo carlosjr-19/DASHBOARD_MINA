@@ -63,16 +63,16 @@ export default function Sidebar({
 
   const tabs = [
     { id: 'general', label: 'General', icon: LayoutDashboard },
-    { id: 'pedidos', label: 'Pedidos', icon: Package, badge: pedidosBadge, badgeColor: 'dark' },
     { id: 'pendientes', label: 'Pendientes', icon: ListTodo, badge: pendientesActivos, badgeColor: 'red' },
+    { id: 'pedidos', label: 'Pedidos', icon: Package, badge: pedidosBadge, badgeColor: 'dark' },
     { id: 'cotizaciones', label: 'Cotizaciones', icon: FileText, badge: cotizacionesCount, badgeColor: 'dark' },
     { id: 'productos', label: 'Catálogo', icon: Layers, badge: catalogo.length, badgeColor: 'dark' },
     { id: 'inventario', label: 'Inventario', icon: Boxes, badge: inventario.length, badgeColor: 'dark' },
     { id: 'proveedores', label: 'Proveedores', icon: Truck, badge: proveedores.length, badgeColor: 'dark' },
+    { id: 'clientes', label: 'Clientes', icon: Users, badge: clientes.length, badgeColor: 'dark' },
+    { id: 'calculadora', label: 'Calculadora', icon: Calculator },
     { id: 'cuentas', label: 'Cuentas', icon: Wallet },
     { id: 'finanzas', label: 'Finanzas', icon: TrendingUp },
-    { id: 'calculadora', label: 'Calculadora', icon: Calculator },
-    { id: 'clientes', label: 'Clientes', icon: Users, badge: clientes.length, badgeColor: 'dark' },
   ];
 
   return (
