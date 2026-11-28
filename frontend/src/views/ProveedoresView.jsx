@@ -28,8 +28,7 @@ export default function ProveedoresView({
   const [formContacto, setFormContacto] = useState('');
   const [formUbicacion, setFormUbicacion] = useState('Ciudad de México');
   const [formInsumo, setFormInsumo] = useState('');
-  const [formAncho, setFormAncho] = useState('');
-  const [formAlto, setFormAlto] = useState('');
+  const [formMedidas, setFormMedidas] = useState('');
   const [formCosto, setFormCosto] = useState('');
   const [formComentarios, setFormComentarios] = useState('');
   const [saving, setSaving] = useState(false);
@@ -54,21 +53,24 @@ export default function ProveedoresView({
     return ['TODOS', ...Array.from(set).sort()];
   }, [proveedores]);
 
-  // Formato para teléfono limpio (solo dígitos)
+  // Formato para teléfono limpio (solo dígitos, todo junto sin espacios)
   const cleanPhone = (phone) => (phone || '').replace(/\D/g, '');
 
-  // Formato de teléfono con espacios: primero lada y luego pares: ej. 55 25 25 26 24
-  const formatPhoneWithSpaces = (phone) => {
-    if (!phone) return '-';
-    const digits = cleanPhone(phone);
-    if (digits.length === 10) {
-      return `${digits.slice(0, 2)} ${digits.slice(2, 4)} ${digits.slice(4, 6)} ${digits.slice(6, 8)} ${digits.slice(8, 10)}`;
+  // Formatear medidas: si se ingresan números ej. "50 x 30", formatear automáticamente a "50 cm x 30 cm"; si es texto, mostrar tal cual
+  const formatMedidas = (input) => {
+    if (!input) return '-';
+    const trimmed = input.trim();
+    if (!trimmed) return '-';
+
+    // Regex para dimensiones numéricas: num1 (opcional cm) x num2 (opcional cm)
+    const dimMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*(?:cm)?\s*[xX*]\s*(\d+(?:\.\d+)?)\s*(?:cm)?$/i);
+    if (dimMatch) {
+      const num1 = dimMatch[1];
+      const num2 = dimMatch[2];
+      return `${num1} cm x ${num2} cm`;
     }
-    if (digits.length === 12 && digits.startsWith('52')) {
-      const d = digits.slice(2);
-      return `${d.slice(0, 2)} ${d.slice(2, 4)} ${d.slice(4, 6)} ${d.slice(6, 8)} ${d.slice(8, 10)}`;
-    }
-    return phone;
+
+    return trimmed;
   };
 
   const normalizeText = (txt) =>
@@ -109,8 +111,7 @@ export default function ProveedoresView({
     setFormContacto('');
     setFormUbicacion('Ciudad de México');
     setFormInsumo('');
-    setFormAncho('');
-    setFormAlto('');
+    setFormMedidas('');
     setFormCosto('');
     setFormComentarios('');
     setIsModalOpen(true);
@@ -122,23 +123,7 @@ export default function ProveedoresView({
     setFormContacto(item.contacto_telefono || '');
     setFormUbicacion(item.ubicacion || 'Ciudad de México');
     setFormInsumo(item.insumo_producto || '');
-
-    // Desglosar medidas en ancho y alto si vienen separadas por x
-    let ancho = '';
-    let alto = '';
-    if (item.especificaciones) {
-      const esp = item.especificaciones.trim();
-      if (/[xX]/.test(esp)) {
-        const parts = esp.split(/[xX]/);
-        ancho = parts[0].replace(/cm/gi, '').trim();
-        alto = parts[1].replace(/cm/gi, '').trim();
-      } else {
-        ancho = esp;
-      }
-    }
-    setFormAncho(ancho);
-    setFormAlto(alto);
-
+    setFormMedidas(item.especificaciones || '');
     setFormCosto(item.costo_referencia ? String(item.costo_referencia) : '');
     setFormComentarios(item.comentarios && item.comentarios !== '-' ? item.comentarios : '');
     setIsModalOpen(true);
@@ -151,15 +136,8 @@ export default function ProveedoresView({
       return;
     }
 
-    // Componer medidas a partir de ancho y alto
-    let especificaciones = '';
-    if (formAncho.trim() && formAlto.trim()) {
-      especificaciones = `${formAncho.trim()} cm x ${formAlto.trim()} cm`;
-    } else if (formAncho.trim()) {
-      especificaciones = formAncho.trim();
-    } else if (formAlto.trim()) {
-      especificaciones = formAlto.trim();
-    }
+    // Formatear automáticamente si son números (ej. 50 x 30 -> 50 cm x 30 cm) o texto libre
+    const especificacionesFinal = formatMedidas(formMedidas);
 
     try {
       setSaving(true);
@@ -169,7 +147,7 @@ export default function ProveedoresView({
         contacto_telefono: formContacto.trim(),
         ubicacion: formUbicacion.trim(),
         insumo_producto: formInsumo.trim(),
-        especificaciones: especificaciones.trim(),
+        especificaciones: especificacionesFinal === '-' ? '' : especificacionesFinal,
         costo_referencia: parseFloat(formCosto) || 0,
         comentarios: formComentarios.trim() || '-'
       });
@@ -249,13 +227,13 @@ export default function ProveedoresView({
               />
             </div>
 
-            {/* Botón + Nuevo proveedor */}
+            {/* Botón Nuevo proveedor (solo icono Plus y texto sin '+') */}
             <button
               onClick={handleOpenNew}
               className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>+ Nuevo proveedor</span>
+              <span>Nuevo proveedor</span>
             </button>
           </div>
         </div>
@@ -332,7 +310,7 @@ export default function ProveedoresView({
                         {item.proveedor}
                       </td>
 
-                      {/* Contacto: centrado, con espacios y enlace de llamada directa */}
+                      {/* Contacto: centrado, número todo junto y enlace de llamada directa */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         {item.contacto_telefono ? (
                           <a
@@ -341,7 +319,7 @@ export default function ProveedoresView({
                             title="Tocar para llamar directamente"
                           >
                             <Phone className="w-3.5 h-3.5 text-rose-500 group-hover:scale-110 transition-transform shrink-0" />
-                            <span>{formatPhoneWithSpaces(item.contacto_telefono)}</span>
+                            <span>{phoneDigits || item.contacto_telefono}</span>
                           </a>
                         ) : (
                           <span className="text-gray-400">-</span>
@@ -365,9 +343,9 @@ export default function ProveedoresView({
                         {item.insumo_producto || '-'}
                       </td>
 
-                      {/* Medidas: centradas */}
+                      {/* Medidas: centradas, con formato automático a cm si son números */}
                       <td className="py-3.5 px-3 text-center text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                        {item.especificaciones || '-'}
+                        {formatMedidas(item.especificaciones)}
                       </td>
 
                       {/* Costo referencia: centrado */}
@@ -497,35 +475,17 @@ export default function ProveedoresView({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Medidas con campo para ancho y campo para alto */}
+                {/* Medidas como texto libre (con formato automático a cm si son números ej. 50 x 30) */}
                 <div>
                   <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                     Medidas
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={formAncho}
-                        onChange={(e) => setFormAncho(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl pl-3 pr-12 py-2.5 text-xs font-medium focus:outline-none"
-                      />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 font-bold pointer-events-none">
-                        Ancho
-                      </span>
-                    </div>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={formAlto}
-                        onChange={(e) => setFormAlto(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl pl-3 pr-10 py-2.5 text-xs font-medium focus:outline-none"
-                      />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 font-bold pointer-events-none">
-                        Alto
-                      </span>
-                    </div>
-                  </div>
+                  <input
+                    type="text"
+                    value={formMedidas}
+                    onChange={(e) => setFormMedidas(e.target.value)}
+                    className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-2xl px-4 py-2.5 text-xs font-medium focus:outline-none"
+                  />
                 </div>
 
                 {/* Costo de referencia con signo $ adelante */}
@@ -624,7 +584,7 @@ export default function ProveedoresView({
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#173865] hover:text-rose-600 transition"
                 >
                   <Phone className="w-3.5 h-3.5 text-rose-500" />
-                  <span>{formatPhoneWithSpaces(viewCommentItem.contacto_telefono)}</span>
+                  <span>{cleanPhone(viewCommentItem.contacto_telefono) || viewCommentItem.contacto_telefono}</span>
                 </a>
               )}
               <button
