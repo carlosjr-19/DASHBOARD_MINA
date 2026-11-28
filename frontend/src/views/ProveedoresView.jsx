@@ -12,7 +12,6 @@ import {
   ChevronDown,
   ChevronRight,
   Package,
-  Layers,
   AlertTriangle
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
@@ -582,25 +581,8 @@ export default function ProveedoresView({
                       {/* Fila Desplegada: Lista de Productos y Especificaciones de este Proveedor */}
                       {isExpanded && (
                         <tr className="bg-slate-50/80 dark:bg-gray-950/40">
-                          <td colSpan={5} className="py-3 px-3 sm:px-6">
-                            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-3 sm:p-4 shadow-2xs space-y-3">
-                              <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-2">
-                                <div className="flex items-center gap-2">
-                                  <Layers className="w-4 h-4 text-[#173865]" />
-                                  <span className="font-bold text-xs text-gray-800 dark:text-gray-200">
-                                    Catálogo de productos e insumos de {group.proveedor}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenAddProductToGroup(group)}
-                                  className="text-[11px] font-bold text-[#173865] hover:text-blue-900 flex items-center gap-1 hover:underline cursor-pointer"
-                                >
-                                  <Plus className="w-3 h-3" />
-                                  <span>Añadir otro producto</span>
-                                </button>
-                              </div>
-
+                          <td colSpan={5} className="py-2.5 px-3 sm:px-6">
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-2 sm:p-3 shadow-2xs">
                               <div className="overflow-x-auto">
                                 <table className="w-full text-left border-collapse text-xs">
                                   <thead>
