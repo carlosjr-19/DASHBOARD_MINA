@@ -327,20 +327,22 @@ export default function PanoramaFinancieroView({
         </div>
       </div>
 
-      {/* TABS SECUNDARIOS DE PANORAMA */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+      {/* TABS SECUNDARIOS DE PANORAMA: Uno abajo del otro */}
+      <div className="flex flex-col gap-2 w-full">
         <button
           type="button"
           onClick={() => setExpandedSection('conciliacion')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 ${
+          className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all w-full ${
             expandedSection === 'conciliacion'
               ? 'bg-[#173865] text-white shadow-md'
               : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50'
           }`}
         >
-          <ShieldAlert className="w-3.5 h-3.5" />
-          <span>Auditoría &amp; Conciliación</span>
-          <span className={`px-2 py-0.2 rounded-full text-[10px] ${
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Auditoría &amp; Conciliación</span>
+          </div>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] ${
             expandedSection === 'conciliacion' ? 'bg-white/20 text-white' : 'bg-red-100 text-red-700 font-bold'
           }`}>
             {auditoriaInconsistencias.length}
@@ -350,28 +352,32 @@ export default function PanoramaFinancieroView({
         <button
           type="button"
           onClick={() => setExpandedSection('gastos_fugas')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 ${
+          className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all w-full ${
             expandedSection === 'gastos_fugas'
               ? 'bg-[#173865] text-white shadow-md'
               : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50'
           }`}
         >
-          <Flame className="w-3.5 h-3.5 text-amber-500" />
-          <span>Control de Fugas &amp; Gastos Operativos</span>
+          <div className="flex items-center gap-2">
+            <Flame className="w-3.5 h-3.5 text-amber-500" />
+            <span>Fugas y gastos operativos</span>
+          </div>
         </button>
 
         <button
           type="button"
           onClick={() => setExpandedSection('maquinaria')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all shrink-0 ${
+          className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all w-full ${
             expandedSection === 'maquinaria'
               ? 'bg-[#173865] text-white shadow-md'
               : 'bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-800 hover:bg-gray-50'
           }`}
         >
-          <Wrench className="w-3.5 h-3.5 text-blue-500" />
-          <span>Estrategia de Maquinaria &amp; ROI</span>
-          <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.2 rounded-full">
+          <div className="flex items-center gap-2">
+            <Wrench className="w-3.5 h-3.5 text-blue-500" />
+            <span>Estrategia de maquinaria</span>
+          </div>
+          <span className="bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
             Inversión
           </span>
         </button>
@@ -412,32 +418,41 @@ export default function PanoramaFinancieroView({
                           : 'bg-amber-50/40 border-amber-200 text-amber-950'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                          isCritica ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'
-                        }`}>
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="space-y-1">
-                          <h4 className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100">
-                            {al.titulo}
-                          </h4>
-                          <p className="text-xs text-gray-700 dark:text-gray-300">
-                            {al.detalle}
-                          </p>
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-900 dark:text-blue-300 bg-white/70 dark:bg-gray-800/70 p-2 rounded-xl mt-1.5 border border-blue-100 dark:border-gray-700">
-                            <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                            <span><strong>Acción recomendada:</strong> {al.sugerencia}</span>
+                    <div className="space-y-2.5">
+                      {/* Estatus afuera / arriba en su propia fila */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                            isCritica ? 'bg-red-600 text-white' : 'bg-amber-500 text-white'
+                          }`}>
+                            <AlertTriangle className="w-3 h-3" />
                           </div>
+                          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                            Caso de conciliación
+                          </span>
                         </div>
+                        <span className={`text-[10px] uppercase font-black px-2.5 py-0.5 rounded-full shrink-0 ${
+                          isCritica ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'
+                        }`}>
+                          {al.severidad}
+                        </span>
                       </div>
 
-                      <span className={`text-[10px] uppercase font-black px-2.5 py-0.5 rounded-full shrink-0 ${
-                        isCritica ? 'bg-red-100 text-red-800 border border-red-200' : 'bg-amber-100 text-amber-800 border border-amber-200'
-                      }`}>
-                        {al.severidad}
-                      </span>
+                      {/* Título y detalle aprovechando todo el ancho */}
+                      <div className="w-full space-y-1">
+                        <h4 className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100 leading-snug">
+                          {al.titulo}
+                        </h4>
+                        <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                          {al.detalle}
+                        </p>
+                      </div>
+
+                      {/* Acción recomendada a todo el ancho */}
+                      <div className="flex items-start gap-2 text-[11px] font-medium text-blue-900 dark:text-blue-300 bg-white/80 dark:bg-gray-800/80 p-2.5 rounded-xl border border-blue-100 dark:border-gray-700 w-full">
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                        <span className="leading-relaxed"><strong>Acción recomendada:</strong> {al.sugerencia}</span>
+                      </div>
                     </div>
                   </div>
                 );

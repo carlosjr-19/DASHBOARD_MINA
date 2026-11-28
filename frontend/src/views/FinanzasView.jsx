@@ -362,17 +362,17 @@ export default function FinanzasView({
               </button>
             )}
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
             <button
               onClick={onOpenIngreso}
-              className="flex items-center gap-1.5 px-4 py-2 bg-white border border-green-100 text-green-700 hover:bg-green-50 text-xs font-bold rounded-full shadow-sm transition-colors active:scale-95"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 bg-white border border-green-100 text-green-700 hover:bg-green-50 text-xs font-bold rounded-full shadow-sm transition-colors active:scale-95 shrink-0"
             >
               <ArrowDownLeft className="w-3.5 h-3.5" />
               <span>Ingreso</span>
             </button>
             <button
               onClick={onOpenEgreso}
-              className="flex items-center gap-1.5 px-4 py-2 bg-white border border-red-100 text-red-600 hover:bg-red-50 text-xs font-bold rounded-full shadow-sm transition-colors active:scale-95"
+              className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 bg-white border border-red-100 text-red-600 hover:bg-red-50 text-xs font-bold rounded-full shadow-sm transition-colors active:scale-95 shrink-0"
             >
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span>Egreso</span>
@@ -380,7 +380,7 @@ export default function FinanzasView({
             {onOpenRecoleccion && (
               <button
                 onClick={onOpenRecoleccion}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition-all active:scale-95"
+                className="flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition-all active:scale-95 shrink-0 whitespace-nowrap"
                 title="Registrar gastos de gasolina, comida y ruta prorrateada entre pedidos"
               >
                 <Truck className="w-3.5 h-3.5" />
@@ -565,18 +565,20 @@ export default function FinanzasView({
             <span className="text-xs text-gray-400">Filtrar transacciones:</span>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Gastos por categoría divididos en 2 columnas de igual ancho */}
+          <div className="grid grid-cols-2 gap-2 w-full pt-1">
+            {/* Fila 1: Todas (izq) | Insumos (der) */}
             <button
               onClick={() => setSelectedCategoria('TODAS')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+              className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                 selectedCategoria === 'TODAS'
                   ? 'bg-[#173865] text-white shadow-sm'
                   : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
               }`}
             >
-              <span>Todas</span>
+              <span className="truncate">Todas</span>
               <span
-                className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+                className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                   selectedCategoria === 'TODAS'
                     ? 'bg-white text-[#173865]'
                     : 'bg-gray-200 text-gray-700'
@@ -586,22 +588,21 @@ export default function FinanzasView({
               </span>
             </button>
 
-            {CATEGORIAS.map((cat) => {
-              const spent = categoryTotals[cat] || 0;
-              const isSelected = selectedCategoria === cat;
+            {(() => {
+              const spent = categoryTotals['Insumos'] || 0;
+              const isSelected = selectedCategoria === 'Insumos';
               return (
                 <button
-                  key={cat}
-                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Insumos')}
+                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
                     isSelected
                       ? 'bg-[#173865] text-white shadow-sm'
                       : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
                   }`}
                 >
-                  <span>{cat}</span>
+                  <span className="truncate">Insumos</span>
                   <span
-                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                       isSelected
                         ? 'bg-white text-[#173865]'
                         : 'bg-gray-200 text-gray-700'
@@ -611,7 +612,113 @@ export default function FinanzasView({
                   </span>
                 </button>
               );
-            })}
+            })()}
+
+            {/* Fila 2: Gasolina (izq) | Alimentos (der) */}
+            {(() => {
+              const spent = categoryTotals['Gasolina'] || 0;
+              const isSelected = selectedCategoria === 'Gasolina';
+              return (
+                <button
+                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Gasolina')}
+                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  <span className="truncate">Gasolina</span>
+                  <span
+                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                      isSelected
+                        ? 'bg-white text-[#173865]'
+                        : 'bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {formatMoney(spent)}
+                  </span>
+                </button>
+              );
+            })()}
+
+            {(() => {
+              const spent = categoryTotals['Alimentos'] || 0;
+              const isSelected = selectedCategoria === 'Alimentos';
+              return (
+                <button
+                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Alimentos')}
+                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  <span className="truncate">Alimentos</span>
+                  <span
+                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                      isSelected
+                        ? 'bg-white text-[#173865]'
+                        : 'bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {formatMoney(spent)}
+                  </span>
+                </button>
+              );
+            })()}
+
+            {/* Fila 3: Recolección (izq) | Otros (der) */}
+            {(() => {
+              const spent = categoryTotals['Recolección'] || 0;
+              const isSelected = selectedCategoria === 'Recolección';
+              return (
+                <button
+                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Recolección')}
+                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  <span className="truncate">Recolección</span>
+                  <span
+                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                      isSelected
+                        ? 'bg-white text-[#173865]'
+                        : 'bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {formatMoney(spent)}
+                  </span>
+                </button>
+              );
+            })()}
+
+            {(() => {
+              const spent = categoryTotals['Otros'] || 0;
+              const isSelected = selectedCategoria === 'Otros';
+              return (
+                <button
+                  onClick={() => setSelectedCategoria(isSelected ? 'TODAS' : 'Otros')}
+                  className={`w-full px-3 py-2 rounded-full text-xs font-bold transition-all flex items-center justify-between gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#173865] text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  <span className="truncate">Otros</span>
+                  <span
+                    className={`min-w-[18px] h-4 px-1.5 rounded-full text-[10px] sm:text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
+                      isSelected
+                        ? 'bg-white text-[#173865]'
+                        : 'bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {formatMoney(spent)}
+                  </span>
+                </button>
+              );
+            })()}
           </div>
         </div>
       )}

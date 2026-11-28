@@ -115,7 +115,7 @@ export default function FinanzasAnalisisView({
   const ultimoMes = comparativaMensual[comparativaMensual.length - 1];
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
+    <div className="space-y-4 sm:space-y-5 w-full">
       {/* 4 Tarjetas Métricas Superiores */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">

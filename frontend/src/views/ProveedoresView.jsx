@@ -115,7 +115,7 @@ export default function ProveedoresView({
     setEditingItem(null);
     setFormProveedor('');
     setFormContacto('');
-    setFormUbicacion('Ciudad de México');
+    setFormUbicacion('');
     setFormInsumo('');
     setFormMedidas('');
     setFormCosto('');
@@ -127,7 +127,7 @@ export default function ProveedoresView({
     setEditingItem(item);
     setFormProveedor(item.proveedor || '');
     setFormContacto(item.contacto_telefono || '');
-    setFormUbicacion(item.ubicacion || 'Ciudad de México');
+    setFormUbicacion(item.ubicacion || '');
     setFormInsumo(item.insumo_producto || '');
     setFormMedidas(item.especificaciones || '');
     setFormCosto(item.costo_referencia ? String(item.costo_referencia) : '');
@@ -396,31 +396,31 @@ export default function ProveedoresView({
 
       {/* Modal Registrar nuevo proveedor / Editar proveedor */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-gray-800 mb-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center">
-                  <Building2 className="w-5 h-5" />
+        <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[85vh] sm:max-h-[90vh] flex flex-col my-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-gray-900 dark:text-gray-100">
+                  <h3 className="font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100">
                     {editingItem ? 'Editar proveedor' : 'Registrar nuevo proveedor'}
                   </h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-[11px] text-gray-500">
                     Datos de contacto, producto y precio de referencia
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition"
+                className="w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 flex items-center justify-center transition shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="space-y-3.5 overflow-y-auto pr-1 flex-1">
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                   Nombre del proveedor *
