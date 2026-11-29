@@ -390,7 +390,7 @@ export default function InventarioView({
       </div>
 
       {/* Metrics Row Dinámica según Pestaña */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+      <div className={`grid gap-3 sm:gap-4 ${activeTab === 'compras' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {activeTab === 'insumos' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
@@ -437,7 +437,7 @@ export default function InventarioView({
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-                {isMesSelected ? `Compras de ${nombreMesSeleccionado}` : 'Artículos de compra'}
+                {isMesSelected ? `Artículos de compra (${nombreMesSeleccionado})` : 'Artículos de compra'}
               </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasCount}</span>
@@ -447,21 +447,9 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-                {isMesSelected ? `Piezas compradas (${nombreMesSeleccionado})` : 'Piezas en stock'}
-              </span>
-              <div className="flex items-center justify-between mt-1.5">
-                <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{comprasTotalStock}</span>
-                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
-                  <Package className="w-4 h-4" />
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-                {isMesSelected ? `Gasto en compras (${nombreMesSeleccionado})` : 'Inversión en almacén'}
+                {isMesSelected ? `Inversión en almacén (${nombreMesSeleccionado})` : 'Inversión en almacén'}
               </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(comprasTotalValue)}</span>
@@ -582,10 +570,9 @@ export default function InventarioView({
                 {activeTab === 'compras' && (
                   <>
                     <th className="py-3 px-3">Producto</th>
-                    <th className="py-3 px-2 text-center">Categoría</th>
                     <th className="py-3 px-2 text-center">Proveedor</th>
                     <th className="py-3 px-2 text-center">Costo unit.</th>
-                    <th className="py-3 px-2 text-center">Stock</th>
+                    <th className="py-3 px-2 text-center">Cantidad</th>
                     <th className="py-3 px-2 text-right">Valor total</th>
                     <th className="py-3 px-2 text-center">Fecha compra</th>
                     <th className="py-3 px-2 text-center">Acciones</th>
@@ -777,12 +764,6 @@ export default function InventarioView({
                           {item.notas && (
                             <span className="text-[11px] text-gray-400 block mt-0.5">{item.notas}</span>
                           )}
-                        </td>
-
-                        <td className="py-3 px-2 text-center">
-                          <span className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-700 inline-block">
-                            {item.categoria || 'Compras generales'}
-                          </span>
                         </td>
 
                         <td className="py-3 px-2 text-center">
