@@ -434,13 +434,13 @@ export default function PendientesView({
       <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
         {/* Cabecera de columnas para versión web / escritorio */}
         {filtered.length > 0 && (
-          <div className="hidden sm:grid grid-cols-[36px_minmax(220px,360px)_140px_1fr_130px_110px] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40">
+          <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(105px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40">
             <div className="text-center"></div>
-            <div>Título</div>
+            <div className="pl-1">Título</div>
             <div className="text-center">Fecha máxima</div>
             <div className="text-center">Tags</div>
             <div className="text-center">Estatus</div>
-            <div className="text-right pr-2">Acciones</div>
+            <div className="text-center">Acciones</div>
           </div>
         )}
 
@@ -508,7 +508,7 @@ export default function PendientesView({
                   {/* ========================================================= */}
                   {/* VERSIÓN ESCRITORIO / WEB (hidden sm:grid): 6 COLUMNAS */}
                   {/* ========================================================= */}
-                  <div className="hidden sm:grid grid-cols-[36px_minmax(220px,360px)_140px_1fr_130px_110px] items-center gap-3 w-full">
+                  <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(105px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 w-full">
                     {/* 1. Columna: Checklist */}
                     <div className="flex items-center justify-center">
                       <button
@@ -634,8 +634,8 @@ export default function PendientesView({
                       />
                     </div>
 
-                    {/* 6. Columna: Acciones (comentarios, editar y borrar) */}
-                    <div className="flex items-center justify-end gap-1.5">
+                    {/* 6. Columna: Acciones (comentarios, editar y borrar) centradas */}
+                    <div className="flex items-center justify-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => handleOpenBitacora(item)}
