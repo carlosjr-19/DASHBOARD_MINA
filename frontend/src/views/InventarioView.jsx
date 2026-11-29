@@ -103,6 +103,7 @@ export default function InventarioView({
   const [conIntereses, setConIntereses] = useState(false);
   const [plazoMeses, setPlazoMeses] = useState('12');
   const [montoIntereses, setMontoIntereses] = useState('');
+  const [tasaInteres, setTasaInteres] = useState('');
 
   // Normalizar y clasificar items
   const insumosList = inventario.filter(i => (!i.tipo || i.tipo.toUpperCase() === 'INSUMO'));
@@ -177,7 +178,13 @@ export default function InventarioView({
       setTipoPago(item.tipoPago || 'CONTADO');
       setConIntereses(Boolean(item.conIntereses));
       setPlazoMeses(String(item.plazoMeses || 12));
-      setMontoIntereses(item.montoIntereses ? String(item.montoIntereses) : '');
+      const mInteres = item.montoIntereses ? String(item.montoIntereses) : '';
+      setMontoIntereses(mInteres);
+      if (mInteres && item.precio) {
+        setTasaInteres(((parseFloat(mInteres) / parseFloat(item.precio)) * 100).toFixed(1));
+      } else {
+        setTasaInteres('');
+      }
     } else {
       const targetTipo = defaultTipo 
         ? defaultTipo.toUpperCase() 
@@ -202,11 +209,34 @@ export default function InventarioView({
       setConIntereses(false);
       setPlazoMeses('12');
       setMontoIntereses('');
+      setTasaInteres('');
     }
     setShowAddModal(true);
   };
 
   const isTDC = ['NU TDC', 'PLATA TDC', 'MERCADO PAGO'].includes(metodoPago);
+
+  const handleTasaInteresChange = (val) => {
+    setTasaInteres(val);
+    const p = parseFloat(precio) || 0;
+    if (p > 0 && val !== '') {
+      const t = parseFloat(val) || 0;
+      setMontoIntereses(((p * t) / 100).toFixed(2));
+    } else if (val === '') {
+      setMontoIntereses('');
+    }
+  };
+
+  const handleMontoInteresesChange = (val) => {
+    setMontoIntereses(val);
+    const p = parseFloat(precio) || 0;
+    if (p > 0 && val !== '') {
+      const m = parseFloat(val) || 0;
+      setTasaInteres(((m / p) * 100).toFixed(1));
+    } else if (val === '') {
+      setTasaInteres('');
+    }
+  };
 
   // Cálculo de mensualidad estimada en tiempo real
   const calcPrecioBase = parseFloat(precio) || 0;
@@ -1113,18 +1143,38 @@ export default function InventarioView({
                           </div>
 
                           {conIntereses && (
-                            <div>
-                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                                Intereses adicionales ($)
-                              </label>
-                              <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                value={montoIntereses}
-                                onChange={(e) => setMontoIntereses(e.target.value)}
-                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-4 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
-                              />
+                            <div className="grid grid-cols-2 gap-2">
+                              <div>
+                                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                                  Tasa interés (%)
+                                </label>
+                                <div className="relative">
+                                  <input
+                                    type="number"
+                                    step="0.1"
+                                    min="0"
+                                    value={tasaInteres}
+                                    onChange={(e) => handleTasaInteresChange(e.target.value)}
+                                    className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-4 pr-7 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                  />
+                                  <span className="absolute right-2.5 top-2 text-xs font-semibold text-gray-400">
+                                    %
+                                  </span>
+                                </div>
+                              </div>
+                              <div>
+                                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                                  Interés en pesos ($)
+                                </label>
+                                <input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  value={montoIntereses}
+                                  onChange={(e) => handleMontoInteresesChange(e.target.value)}
+                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                />
+                              </div>
                             </div>
                           )}
                         </div>
@@ -1132,13 +1182,15 @@ export default function InventarioView({
                         {/* Resumen de cálculo y aviso de vinculación */}
                         <div className="p-2.5 bg-white dark:bg-gray-900 border border-blue-200 dark:border-gray-700 rounded-2xl flex items-center justify-between">
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Pago mensual estimado</span>
+                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Pago mensual</span>
                             <span className="text-sm font-black text-[#173865] dark:text-blue-300">
                               {formatMoney(parseFloat(calcPagoMensual))} / mes
                             </span>
                           </div>
                           <div className="text-right">
-                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Total con intereses</span>
+                            <span className="text-[10px] uppercase font-bold text-gray-400 block">
+                              {conIntereses ? 'Total con intereses' : 'Total a pagar'}
+                            </span>
                             <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
                               {formatMoney(calcTotalFinal)}
                             </span>

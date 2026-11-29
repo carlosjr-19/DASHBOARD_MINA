@@ -28,7 +28,7 @@ const MESES_NOMBRES = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
 
-export default function TarjetasCreditoView({ onOpenEgreso }) {
+export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, saldos = {} }) {
   const [tarjetasData, setTarjetasData] = useState({
     tarjetas: [],
     resumenGlobal: { totalDeudaMSI: 0, totalPagarEsteMesMSI: 0, alertas: [] }
@@ -42,6 +42,18 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
   const [showModalTarjeta, setShowModalTarjeta] = useState(false);
   const [editingTarjeta, setEditingTarjeta] = useState(null);
 
+  // Modal Pagar Tarjeta
+  const [showModalPagar, setShowModalPagar] = useState(false);
+  const [tarjetaAPagar, setTarjetaAPagar] = useState(null);
+  const [montoPago, setMontoPago] = useState('');
+  const [tipoOpcionPago, setTipoOpcionPago] = useState('MENSUALIDAD'); // 'MENSUALIDAD' | 'TOTAL' | 'OTRO'
+  const [cuentaPago, setCuentaPago] = useState('NU MINA');
+  const [fechaPago, setFechaPago] = useState(new Date().toISOString().split('T')[0]);
+  const [notasPago, setNotasPago] = useState('');
+  const [comprasSeleccionadasPago, setComprasSeleccionadasPago] = useState({});
+  const [saldosCuentas, setSaldosCuentas] = useState(saldos);
+  const [savingPago, setSavingPago] = useState(false);
+
   // Form State Compra a Meses
   const [msiTarjetaId, setMsiTarjetaId] = useState('NU TDC');
   const [msiConcepto, setMsiConcepto] = useState('');
@@ -50,6 +62,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
   const [msiConIntereses, setMsiConIntereses] = useState(false);
   const [msiPlazoMeses, setMsiPlazoMeses] = useState('12');
   const [msiMontoIntereses, setMsiMontoIntereses] = useState('');
+  const [msiTasaInteres, setMsiTasaInteres] = useState('');
   const [msiMontoMensual, setMsiMontoMensual] = useState('');
   const [msiMesesPagados, setMsiMesesPagados] = useState('0');
   const [msiFechaInicio, setMsiFechaInicio] = useState(new Date().toISOString().split('T')[0]);
@@ -76,12 +89,14 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [tRes, mRes] = await Promise.all([
+      const [tRes, mRes, sRes] = await Promise.all([
         api.getTarjetas(),
-        api.getComprasMSI()
+        api.getComprasMSI(),
+        api.getSaldos()
       ]);
       setTarjetasData(tRes);
       setComprasMSI(mRes);
+      if (sRes) setSaldosCuentas(sRes);
     } catch (err) {
       console.error('Error al cargar datos de tarjetas:', err);
     } finally {
@@ -108,11 +123,39 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
   const handleMontoBaseChange = (val) => {
     setMsiMontoTotal(val);
-    recalcMensualidad(val, msiConIntereses, msiMontoIntereses, msiPlazoMeses);
+    if (msiTasaInteres && val !== '') {
+      const base = parseFloat(val) || 0;
+      const t = parseFloat(msiTasaInteres) || 0;
+      const intCalculado = ((base * t) / 100).toFixed(2);
+      setMsiMontoIntereses(intCalculado);
+      recalcMensualidad(val, msiConIntereses, intCalculado, msiPlazoMeses);
+    } else {
+      recalcMensualidad(val, msiConIntereses, msiMontoIntereses, msiPlazoMeses);
+    }
+  };
+
+  const handleTasaInteresChange = (val) => {
+    setMsiTasaInteres(val);
+    const base = parseFloat(msiMontoTotal) || 0;
+    if (base > 0 && val !== '') {
+      const t = parseFloat(val) || 0;
+      const intCalculado = ((base * t) / 100).toFixed(2);
+      setMsiMontoIntereses(intCalculado);
+      recalcMensualidad(msiMontoTotal, msiConIntereses, intCalculado, msiPlazoMeses);
+    } else if (val === '') {
+      setMsiMontoIntereses('');
+      recalcMensualidad(msiMontoTotal, msiConIntereses, 0, msiPlazoMeses);
+    }
   };
 
   const handleInteresesChange = (val) => {
     setMsiMontoIntereses(val);
+    const base = parseFloat(msiMontoTotal) || 0;
+    if (base > 0 && val !== '') {
+      setMsiTasaInteres(((parseFloat(val) / base) * 100).toFixed(1));
+    } else if (val === '') {
+      setMsiTasaInteres('');
+    }
     recalcMensualidad(msiMontoTotal, msiConIntereses, val, msiPlazoMeses);
   };
 
@@ -123,7 +166,13 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
   const handleToggleIntereses = (conInt) => {
     setMsiConIntereses(conInt);
-    recalcMensualidad(msiMontoTotal, conInt, msiMontoIntereses, msiPlazoMeses);
+    if (!conInt) {
+      setMsiMontoIntereses('');
+      setMsiTasaInteres('');
+      recalcMensualidad(msiMontoTotal, false, 0, msiPlazoMeses);
+    } else {
+      recalcMensualidad(msiMontoTotal, true, msiMontoIntereses, msiPlazoMeses);
+    }
   };
 
   // Abrir modal registrar o editar compra a meses
@@ -135,7 +184,13 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       setMsiCategoria(item.categoria || 'Maquinaria y equipo');
       setMsiMontoTotal(String(item.montoTotal || ''));
       setMsiConIntereses(Boolean(item.conIntereses));
-      setMsiMontoIntereses(item.montoIntereses ? String(item.montoIntereses) : '');
+      const mInteres = item.montoIntereses ? String(item.montoIntereses) : '';
+      setMsiMontoIntereses(mInteres);
+      if (mInteres && item.montoTotal) {
+        setMsiTasaInteres(((parseFloat(mInteres) / parseFloat(item.montoTotal)) * 100).toFixed(1));
+      } else {
+        setMsiTasaInteres('');
+      }
       setMsiPlazoMeses(String(item.plazoMeses || 12));
       setMsiMontoMensual(String(item.montoMensual || ''));
       setMsiMesesPagados(String(item.mesesPagados || 0));
@@ -149,6 +204,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       setMsiMontoTotal('');
       setMsiConIntereses(false);
       setMsiMontoIntereses('');
+      setMsiTasaInteres('');
       setMsiPlazoMeses('12');
       setMsiMontoMensual('');
       setMsiMesesPagados('0');
@@ -156,6 +212,98 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       setMsiNotas('');
     }
     setShowModalMSI(true);
+  };
+
+  // Abrir modal Pagar Tarjeta
+  const openModalPagar = (tarjeta) => {
+    setTarjetaAPagar(tarjeta);
+    const comprasTarjeta = comprasMSI.filter(
+      (c) => c.tarjetaId === tarjeta.id && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0
+    );
+    const sel = {};
+    comprasTarjeta.forEach((c) => {
+      sel[c.id] = true;
+    });
+    setComprasSeleccionadasPago(sel);
+    const sumMensual = comprasTarjeta.reduce((sum, c) => sum + (c.montoMensual || 0), 0);
+    const montoDef = sumMensual > 0 ? sumMensual : (tarjeta.totalMesMSI || tarjeta.deudaRestante || 0);
+    setMontoPago(String(montoDef.toFixed(2)));
+    setTipoOpcionPago('MENSUALIDAD');
+    setCuentaPago('NU MINA');
+    setFechaPago(new Date().toISOString().split('T')[0]);
+    setNotasPago(`Pago mensualidad ${tarjeta.nombre === 'Plata Card' ? 'Plata TDC' : tarjeta.nombre}`);
+    setShowModalPagar(true);
+  };
+
+  const toggleCompraSeleccionada = (compraId) => {
+    setComprasSeleccionadasPago((prev) => {
+      const next = { ...prev, [compraId]: !prev[compraId] };
+      if (tipoOpcionPago === 'MENSUALIDAD') {
+        const comprasT = comprasMSI.filter(
+          (c) => c.tarjetaId === tarjetaAPagar?.id && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0
+        );
+        const sum = comprasT.filter((c) => next[c.id]).reduce((s, c) => s + (c.montoMensual || 0), 0);
+        setMontoPago(sum.toFixed(2));
+      }
+      return next;
+    });
+  };
+
+  const handleConfirmarPagoTarjeta = async (e) => {
+    e.preventDefault();
+    const montoNum = parseFloat(montoPago);
+    if (!montoNum || montoNum <= 0) {
+      alert('Por favor ingresa un monto válido mayor a 0');
+      return;
+    }
+    const saldoActual = saldosCuentas[cuentaPago] || 0;
+    if (montoNum > saldoActual) {
+      const continuar = window.confirm(
+        `Atención: La cuenta seleccionada (${cuentaPago}) tiene un saldo de ${formatMoney(saldoActual)}, menor al monto a pagar (${formatMoney(montoNum)}). ¿Deseas registrar el pago de todos modos?`
+      );
+      if (!continuar) return;
+    }
+
+    setSavingPago(true);
+    try {
+      const nombreT = tarjetaAPagar.nombre === 'Plata Card' ? 'Plata TDC' : tarjetaAPagar.nombre;
+      
+      const comprasAbonar = comprasMSI.filter(
+        (c) => c.tarjetaId === tarjetaAPagar.id && comprasSeleccionadasPago[c.id] && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0
+      );
+
+      const detalleEgreso = `Pago tarjeta ${nombreT} ${comprasAbonar.length > 0 ? `(${comprasAbonar.map(c => c.concepto).join(', ')})` : ''}`.trim();
+
+      await api.addMovimiento({
+        tipo: 'EGRESO',
+        cuenta: cuentaPago,
+        monto: montoNum,
+        categoria: 'Pago de Tarjeta de Crédito',
+        detalle: detalleEgreso,
+        nota: notasPago.trim() || `Pago de tarjeta de crédito ${nombreT}`,
+        fecha: fechaPago ? new Date(fechaPago + 'T12:00:00').toISOString() : new Date().toISOString()
+      });
+
+      for (const c of comprasAbonar) {
+        try {
+          await api.abonarMesMSI(c.id);
+        } catch (errAbono) {
+          console.error(`Error al abonar mes a compra ${c.id}:`, errAbono);
+        }
+      }
+
+      await fetchData();
+      if (onRefreshGlobal) {
+        await onRefreshGlobal();
+      }
+
+      setShowModalPagar(false);
+      alert(`¡Pago de ${formatMoney(montoNum)} a ${nombreT} registrado con éxito! Se descontó de ${cuentaPago}.`);
+    } catch (err) {
+      alert('Error al registrar el pago de tarjeta: ' + (err.message || ''));
+    } finally {
+      setSavingPago(false);
+    }
   };
 
   const handleSaveMSI = async (e) => {
@@ -475,6 +623,16 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                       </span>
                     </div>
                   </div>
+
+                  {/* Botón Pagar Tarjeta */}
+                  <button
+                    type="button"
+                    onClick={() => openModalPagar(tarjeta)}
+                    className="w-full mt-3 py-2 px-3 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
+                  >
+                    <DollarSign className="w-3.5 h-3.5" />
+                    <span>Pagar tarjeta</span>
+                  </button>
                 </div>
 
                 {/* Asesor de compra inteligente */}
@@ -560,7 +718,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
         {/* Tabla de Compras */}
         <div className="overflow-x-auto w-full">
-          <table className="w-full text-left border-collapse text-xs min-w-[960px]">
+          <table className="w-full text-left border-collapse text-xs min-w-[880px]">
             <thead>
               <tr className="text-gray-400 border-b border-gray-100 dark:border-gray-800 text-[10px] uppercase font-bold tracking-wider">
                 <th className="py-2.5 px-3 min-w-[200px]">Descripción de la compra</th>
@@ -571,7 +729,6 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                 <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Mensualidad</th>
                 <th className="py-2.5 px-3 text-center whitespace-nowrap min-w-[160px]">Progreso de pago</th>
                 <th className="py-2.5 px-2 text-right whitespace-nowrap min-w-[110px]">Saldo restante</th>
-                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Estado</th>
                 <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[110px]">Acciones</th>
               </tr>
             </thead>
@@ -603,15 +760,19 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
                       <td className="py-3 px-2 text-center whitespace-nowrap">
                         <span 
-                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap inline-block"
-                          style={{ backgroundColor: `${compra.tarjetaColor}15`, color: compra.tarjetaColor }}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center justify-center border shadow-2xs"
+                          style={{ 
+                            backgroundColor: `${compra.tarjetaColor}12`, 
+                            color: compra.tarjetaColor,
+                            borderColor: `${compra.tarjetaColor}30`
+                          }}
                         >
                           {nombreT}
                         </span>
                       </td>
 
                       <td className="py-3 px-2 text-center whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 whitespace-nowrap inline-block">
+                        <span className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 whitespace-nowrap inline-flex items-center justify-center shadow-2xs">
                           {compra.categoria || 'Maquinaria y equipo'}
                         </span>
                       </td>
@@ -658,28 +819,15 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                       </td>
 
                       <td className="py-3 px-2 text-center whitespace-nowrap">
-                        {isFinished ? (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 whitespace-nowrap inline-block">
-                            Liquidada
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200 whitespace-nowrap inline-block">
-                            Activa ({compra.mesesRestantes}m)
-                          </span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-2 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1">
+                        <div className="flex items-center justify-center gap-1.5">
                           {!isFinished && (
                             <button
                               type="button"
                               onClick={() => handleAbonarMes(compra.id, compra.concepto)}
-                              className="px-2 py-1 bg-green-50 hover:bg-green-100 text-green-700 font-bold rounded-lg text-[10px] flex items-center gap-1 transition-colors"
-                              title="Registrar pago de 1 mensualidad"
+                              className="w-7 h-7 rounded-xl bg-green-50 hover:bg-green-100 text-green-700 font-bold border border-green-200 flex items-center justify-center transition-all shadow-2xs active:scale-90"
+                              title="Abonar 1 mensualidad"
                             >
-                              <Check className="w-3 h-3" />
-                              <span>Abonar mes</span>
+                              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                             </button>
                           )}
                           <button
@@ -865,21 +1013,45 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                 </div>
               </div>
 
-              {/* Si es con intereses: Monto de interés adicional */}
+              {/* Si es con intereses: Tasa e Intereses */}
               {msiConIntereses && (
                 <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-2xl space-y-2">
-                  <label className="text-xs font-bold text-amber-900 dark:text-amber-200 block mb-1">
-                    Monto de intereses adicionales ($) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={msiMontoIntereses}
-                    onChange={(e) => handleInteresesChange(e.target.value)}
-                    className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-4 py-2 rounded-full border border-amber-300 focus:outline-none focus:ring-2 focus:ring-[#173865]"
-                  />
-                  <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs font-bold text-amber-900 dark:text-amber-200 block mb-1">
+                        Tasa de interés (%)
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0"
+                          value={msiTasaInteres}
+                          onChange={(e) => handleTasaInteresChange(e.target.value)}
+                          className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-4 pr-7 py-2 rounded-full border border-amber-300 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                        />
+                        <span className="absolute right-2.5 top-2 text-xs font-semibold text-gray-400">
+                          %
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-amber-900 dark:text-amber-200 block mb-1">
+                        Intereses adicionales ($) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={msiMontoIntereses}
+                        onChange={(e) => handleInteresesChange(e.target.value)}
+                        className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-4 py-2 rounded-full border border-amber-300 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-amber-800 dark:text-amber-300 pt-1 border-t border-amber-200/60">
                     <span>Monto base: <strong>{formatMoney(parseFloat(msiMontoTotal) || 0)}</strong></span>
                     <span>Interés: <strong>+{formatMoney(parseFloat(msiMontoIntereses) || 0)}</strong></span>
                     <span>Total final: <strong>{formatMoney((parseFloat(msiMontoTotal) || 0) + (parseFloat(msiMontoIntereses) || 0))}</strong></span>
@@ -891,7 +1063,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Pago mensual estimado
+                    Pago mensual
                   </label>
                   <input
                     type="number"
@@ -1064,6 +1236,255 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                   className="px-6 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition-all active:scale-95 disabled:opacity-50"
                 >
                   {savingTarjeta ? 'Guardando...' : 'Guardar fechas'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: PAGAR TARJETA DE CRÉDITO */}
+      {showModalPagar && tarjetaAPagar && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer"
+          onClick={() => setShowModalPagar(false)}
+        >
+          <div 
+            className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="p-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div 
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-white shadow-xs"
+                  style={{ backgroundColor: tarjetaAPagar.color || '#173865' }}
+                >
+                  <CreditCard className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
+                    Pagar {tarjetaAPagar.nombre === 'Plata Card' ? 'Plata TDC' : tarjetaAPagar.nombre}
+                  </h3>
+                  <span className="text-xs text-gray-400">
+                    Registrar abono o liquidación con descuento en cuenta de débito
+                  </span>
+                </div>
+              </div>
+              <button 
+                onClick={() => setShowModalPagar(false)} 
+                className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleConfirmarPagoTarjeta} className="p-5 space-y-4 overflow-y-auto overflow-x-hidden flex-1 text-xs min-w-0">
+              {/* Opciones rápidas de monto */}
+              <div>
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1.5">
+                  Monto a pagar *
+                </label>
+                <div className="grid grid-cols-2 gap-2 mb-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoOpcionPago('MENSUALIDAD');
+                      const comprasT = comprasMSI.filter(c => c.tarjetaId === tarjetaAPagar.id && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0);
+                      const sum = comprasT.filter(c => comprasSeleccionadasPago[c.id]).reduce((s, c) => s + (c.montoMensual || 0), 0);
+                      setMontoPago(sum > 0 ? sum.toFixed(2) : (tarjetaAPagar.totalMesMSI || 0).toFixed(2));
+                    }}
+                    className={`py-2 px-3 rounded-xl border text-center transition-all cursor-pointer ${
+                      tipoOpcionPago === 'MENSUALIDAD'
+                        ? 'border-[#173865] bg-blue-50/70 text-[#173865] font-black'
+                        : 'border-gray-200 bg-white dark:bg-gray-800 text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Mensualidad del mes</span>
+                    <span className="text-sm font-black block">{formatMoney(tarjetaAPagar.totalMesMSI || 0)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoOpcionPago('TOTAL');
+                      setMontoPago((tarjetaAPagar.deudaRestante || 0).toFixed(2));
+                    }}
+                    className={`py-2 px-3 rounded-xl border text-center transition-all cursor-pointer ${
+                      tipoOpcionPago === 'TOTAL'
+                        ? 'border-[#173865] bg-blue-50/70 text-[#173865] font-black'
+                        : 'border-gray-200 bg-white dark:bg-gray-800 text-gray-600 hover:bg-gray-50'
+                    }`}
+                  >
+                    <span className="text-[10px] uppercase font-bold text-gray-400 block">Deuda total</span>
+                    <span className="text-sm font-black block text-red-600">{formatMoney(tarjetaAPagar.deudaRestante || 0)}</span>
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <span className="absolute left-3.5 top-2.5 text-gray-400 font-bold">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={montoPago}
+                    onChange={(e) => {
+                      setMontoPago(e.target.value);
+                      setTipoOpcionPago('OTRO');
+                    }}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-sm font-black text-gray-800 dark:text-gray-100 pl-8 pr-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                  />
+                </div>
+              </div>
+
+              {/* Desglose de compras a meses incluidas */}
+              {comprasMSI.filter(c => c.tarjetaId === tarjetaAPagar.id && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0).length > 0 && (
+                <div className="space-y-1.5 p-3 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-100 dark:border-gray-800">
+                  <span className="text-[10px] uppercase font-bold text-gray-400 block mb-1">
+                    Desglose de compras a abonar este mes
+                  </span>
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                    {comprasMSI
+                      .filter(c => c.tarjetaId === tarjetaAPagar.id && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0)
+                      .map((c) => {
+                        const isChecked = Boolean(comprasSeleccionadasPago[c.id]);
+                        return (
+                          <div 
+                            key={c.id} 
+                            onClick={() => toggleCompraSeleccionada(c.id)}
+                            className={`p-2 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                              isChecked 
+                                ? 'bg-white dark:bg-gray-900 border-blue-200 shadow-2xs' 
+                                : 'bg-gray-50/50 dark:bg-gray-800/30 border-transparent opacity-60'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <input 
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {}}
+                                className="w-4 h-4 rounded text-[#173865] focus:ring-0 cursor-pointer pointer-events-none"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-bold text-gray-800 dark:text-gray-200 block truncate">{c.concepto}</span>
+                                <span className="text-[10px] text-gray-400 block">{c.mesesPagados} de {c.plazoMeses} meses ({c.mesesRestantes} restantes)</span>
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="font-black text-[#173865] dark:text-blue-300 block">{formatMoney(c.montoMensual)}</span>
+                              <span className="text-[10px] text-gray-400 block">Resta {formatMoney(c.saldoRestante)}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Selector de Cuenta Origen de Pago */}
+              <div>
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  ¿Con qué cuenta se paga? *
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {['NU MINA', 'NU EMI', 'MERCADO PAGO', 'EFECTIVO'].map((cta) => {
+                    const s = saldosCuentas[cta] || 0;
+                    const isSelected = cuentaPago === cta;
+                    return (
+                      <button
+                        key={cta}
+                        type="button"
+                        onClick={() => setCuentaPago(cta)}
+                        className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-[#173865] bg-blue-50/70 text-[#173865] font-black shadow-xs'
+                            : 'border-gray-200 bg-white dark:bg-gray-800 text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className="text-xs block font-bold truncate">{cta}</span>
+                        <span className="text-[10px] text-gray-400 block font-semibold">{formatMoney(s)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Previsualización del Saldo Restante */}
+                {(() => {
+                  const saldoActual = saldosCuentas[cuentaPago] || 0;
+                  const montoNum = parseFloat(montoPago) || 0;
+                  const saldoFinal = saldoActual - montoNum;
+                  const suficiente = saldoFinal >= 0;
+
+                  return (
+                    <div className="mt-2 p-2.5 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 flex items-center justify-between text-xs">
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-bold">Saldo en {cuentaPago}:</span>
+                        <span className="font-bold text-gray-700 dark:text-gray-300">{formatMoney(saldoActual)}</span>
+                      </div>
+                      <div className="text-center font-bold text-gray-400">
+                        <span>- {formatMoney(montoNum)}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-gray-400 block font-bold">Saldo tras pago:</span>
+                        <span className={`font-black ${suficiente ? 'text-green-600' : 'text-red-600'}`}>
+                          {formatMoney(saldoFinal)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Fecha de pago y notas */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="min-w-0 w-full">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    Fecha de pago
+                  </label>
+                  <PillDatePicker
+                    value={fechaPago}
+                    onChange={setFechaPago}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
+                  />
+                </div>
+
+                <div className="min-w-0 w-full">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    Nota o referencia (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={notasPago}
+                    onChange={(e) => setNotasPago(e.target.value)}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                  />
+                </div>
+              </div>
+
+              {/* Botones de acción */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowModalPagar(false)}
+                  className="px-5 py-2.5 rounded-full text-xs font-bold text-gray-500 hover:bg-gray-100 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPago || !(parseFloat(montoPago) > 0)}
+                  className="px-6 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md transition-all active:scale-95 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                >
+                  {savingPago ? (
+                    <span>Registrando pago...</span>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Confirmar pago ({formatMoney(parseFloat(montoPago) || 0)})</span>
+                    </>
+                  )}
                 </button>
               </div>
             </form>

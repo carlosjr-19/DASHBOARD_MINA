@@ -594,6 +594,7 @@ export default function App() {
             onDeleteMovimiento={handleDeleteMovimiento}
             onCancelMovimiento={handleCancelMovimiento}
             onDeleteRecoleccion={handleDeleteRecoleccion}
+            onRefreshData={fetchData}
           />
         )}
 

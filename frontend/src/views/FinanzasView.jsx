@@ -52,7 +52,8 @@ export default function FinanzasView({
   onOpenEgreso, 
   onOpenRecoleccion,
   onCancelMovimiento,
-  onDeleteRecoleccion
+  onDeleteRecoleccion,
+  onRefreshData
 }) {
   const [selectedCuenta, setSelectedCuenta] = useState('TODAS');
   const [selectedCategoria, setSelectedCategoria] = useState('TODAS');
@@ -1177,7 +1178,11 @@ export default function FinanzasView({
 
       {/* TAB: TARJETAS Y MESES SIN INTERESES (MSI) */}
       {activeTab === 'tarjetas' && (
-        <TarjetasCreditoView onOpenEgreso={onOpenEgreso} />
+        <TarjetasCreditoView 
+          onOpenEgreso={onOpenEgreso} 
+          onRefreshGlobal={onRefreshData}
+          saldos={saldos}
+        />
       )}
 
       {/* TAB 3: DECLARACION Y RESICO SAT */}
