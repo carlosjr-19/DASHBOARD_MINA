@@ -933,34 +933,57 @@ export default function PendientesView({
                   return (
                     <div 
                       key={c.id || idx} 
-                      className={`flex items-start gap-2.5 sm:gap-3 px-3.5 py-2.5 rounded-2xl text-xs transition-all ${
+                      className={`flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs transition-all ${
                         isCancelado 
                           ? 'bg-gray-100/70 dark:bg-gray-800/40 border border-dashed border-gray-300 dark:border-gray-700 opacity-75' 
                           : 'bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700/60 hover:border-blue-200'
                       }`}
                     >
-                      {/* Columna 1: Autor - Ancho fijo w-14 idéntico para Nathy o Emi */}
-                      <div className="w-14 flex-shrink-0 flex items-center justify-center pt-0.5">
-                        <span className={`w-full py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border text-center ${
-                          isCancelado
-                            ? 'bg-gray-200 text-gray-500 border-gray-300 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
-                            : isNathy 
-                              ? 'bg-rose-100 text-rose-700 border-rose-200' 
-                              : 'bg-blue-100 text-[#173865] border-blue-200'
-                        }`}>
-                          {c.autor || 'Nathy'}
-                        </span>
+                      {/* Cabecera de Autor y Fecha (en móvil arriba con botón acción a la derecha; en iPad/web primera columna) */}
+                      <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto flex-shrink-0">
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {/* Columna 1: Autor - Ancho fijo w-14 idéntico para Nathy o Emi */}
+                          <div className="w-14 flex-shrink-0 flex items-center justify-center">
+                            <span className={`w-full py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border text-center ${
+                              isCancelado
+                                ? 'bg-gray-200 text-gray-500 border-gray-300 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
+                                : isNathy 
+                                  ? 'bg-rose-100 text-rose-700 border-rose-200' 
+                                  : 'bg-blue-100 text-[#173865] border-blue-200'
+                            }`}>
+                              {c.autor || 'Nathy'}
+                            </span>
+                          </div>
+
+                          {/* Columna 2: Fecha - Ancho fijo w-28 en tablets/desktop */}
+                          <div className="w-auto sm:w-28 flex-shrink-0 text-[11px] font-mono text-gray-400">
+                            {c.fecha || ''}
+                          </div>
+                        </div>
+
+                        {/* Botón Acción en móvil (arriba a la derecha) */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCancelComment(c.id, idx)}
+                          className={`sm:hidden w-7 h-7 rounded-full flex items-center justify-center transition-all flex-shrink-0 ml-auto ${
+                            isCancelado
+                              ? 'text-blue-600 hover:bg-blue-100/80 bg-blue-50 border border-blue-200 shadow-xs'
+                              : 'text-red-500 hover:text-red-700 hover:bg-red-50'
+                          }`}
+                          title={isCancelado ? "Revertir cancelación" : "Cancelar comentario"}
+                        >
+                          {isCancelado ? (
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          ) : (
+                            <X className="w-3.5 h-3.5" />
+                          )}
+                        </button>
                       </div>
 
-                      {/* Columna 2: Fecha - Ancho fijo w-28 idéntico para todos */}
-                      <div className="w-28 flex-shrink-0 text-[11px] font-mono text-gray-400 pt-0.5">
-                        {c.fecha || ''}
-                      </div>
+                      <span className="hidden sm:inline text-gray-300 font-bold flex-shrink-0 pt-0.5">:</span>
 
-                      <span className="text-gray-300 font-bold flex-shrink-0 pt-0.5">:</span>
-
-                      {/* Columna 3: Comentario - Alineado a la izquierda */}
-                      <div className={`flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 ${
+                      {/* Columna 3: Comentario (abajo en móvil para máximo ancho, alineado a la izquierda en iPad/compu) */}
+                      <div className={`w-full sm:flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 sm:pt-0.5 ${
                         isCancelado
                           ? 'line-through text-gray-400 italic'
                           : 'text-gray-800 dark:text-gray-200'
@@ -968,11 +991,11 @@ export default function PendientesView({
                         {c.texto}
                       </div>
 
-                      {/* Columna 4: Botón Acción - Solo icono (tache en rojo si activo, revertir en azul si cancelado) */}
+                      {/* Botón Acción en iPad/Escritorio (a la derecha de la fila) */}
                       <button
                         type="button"
                         onClick={() => handleToggleCancelComment(c.id, idx)}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all flex-shrink-0 ${
+                        className={`hidden sm:flex w-7 h-7 rounded-full items-center justify-center transition-all flex-shrink-0 ${
                           isCancelado
                             ? 'text-blue-600 hover:bg-blue-100/80 bg-blue-50 border border-blue-200 shadow-xs'
                             : 'text-red-500 hover:text-red-700 hover:bg-red-50'
