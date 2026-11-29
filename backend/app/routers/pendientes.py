@@ -94,7 +94,7 @@ def guardar_pendiente(data: schemas.PendienteCreateSchema, db: Session = Depends
         p.fecha_solicitud = data.fecha_solicitud or p.fecha_solicitud or today_iso
         p.fecha_entrega = data.fecha_entrega or ""
         p.estatus = data.estatus or p.estatus or "Pendiente"
-        if data.comentarios is not None and len(data.comentarios) > 0:
+        if data.comentarios is not None:
             p.comentarios_json = comentarios_serialized
         p.updated_at = now_iso
     else:
@@ -145,7 +145,8 @@ def agregar_comentario(pendiente_id: int, payload: schemas.NuevoComentarioSchema
         "id": f"com-{int(datetime.datetime.now().timestamp()*1000)}",
         "fecha": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "autor": payload.autor or "Nathy",
-        "texto": payload.texto.strip()
+        "texto": payload.texto.strip(),
+        "cancelado": False
     }
     coms.append(nuevo)
     p.comentarios_json = json.dumps(coms)
@@ -154,6 +155,39 @@ def agregar_comentario(pendiente_id: int, payload: schemas.NuevoComentarioSchema
     p.updated_at = datetime.datetime.now().isoformat()
     db.commit()
     db.refresh(p)
+    return format_pendiente_dict(p)
+
+@router.put("/{pendiente_id}/comentarios/{comentario_id}/toggle-cancelar")
+def toggle_cancelar_comentario(pendiente_id: int, comentario_id: str, db: Session = Depends(get_db)):
+    p = db.query(models.Pendiente).filter(models.Pendiente.id == pendiente_id).first()
+    if not p:
+        raise HTTPException(status_code=404, detail="Pendiente no encontrado")
+    try:
+        coms = json.loads(p.comentarios_json or "[]")
+    except Exception:
+        coms = []
+    
+    found = False
+    for c in coms:
+        if isinstance(c, dict) and str(c.get("id")) == str(comentario_id):
+            c["cancelado"] = not bool(c.get("cancelado", False))
+            found = True
+            break
+            
+    if not found:
+        try:
+            idx = int(comentario_id)
+            if 0 <= idx < len(coms) and isinstance(coms[idx], dict):
+                coms[idx]["cancelado"] = not bool(coms[idx].get("cancelado", False))
+                found = True
+        except ValueError:
+            pass
+
+    if found:
+        p.comentarios_json = json.dumps(coms)
+        p.updated_at = datetime.datetime.now().isoformat()
+        db.commit()
+        db.refresh(p)
     return format_pendiente_dict(p)
 
 @router.delete("/{pendiente_id}")

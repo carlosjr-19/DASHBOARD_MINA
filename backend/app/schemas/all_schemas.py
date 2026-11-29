@@ -425,6 +425,8 @@ class ComentarioPendienteSchema(BaseModel):
 
     texto: str
 
+    cancelado: Optional[bool] = False
+
 class PendienteCreateSchema(BaseModel):
 
     id: Optional[int] = None

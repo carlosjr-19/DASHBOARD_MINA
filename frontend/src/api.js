@@ -305,6 +305,14 @@ export const api = {
     return res.json();
   },
 
+  async toggleCancelarComentario(id, comentarioId) {
+    const res = await fetch(`${BASE_URL}/pendientes/${id}/comentarios/${comentarioId}/toggle-cancelar`, {
+      method: 'PUT'
+    });
+    if (!res.ok) throw new Error('Error al cambiar estado de cancelación del comentario');
+    return res.json();
+  },
+
   async deletePendiente(id) {
     const res = await fetch(`${BASE_URL}/pendientes/${id}`, {
       method: 'DELETE'

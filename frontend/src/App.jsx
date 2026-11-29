@@ -326,6 +326,11 @@ export default function App() {
     await fetchData();
   };
 
+  const handleToggleCancelarComentario = async (id, comentarioId) => {
+    await api.toggleCancelarComentario(id, comentarioId);
+    await fetchData();
+  };
+
   const handleExportarCalculadoraAPedido = (calculatedProd) => {
     let baseData = null;
     try {
@@ -509,6 +514,7 @@ export default function App() {
             onDeletePendiente={handleDeletePendiente}
             onUpdateEstatus={handleUpdateEstatusPendiente}
             onAddComentario={handleAddComentarioPendiente}
+            onToggleCancelarComentario={handleToggleCancelarComentario}
             user={user}
           />
         )}

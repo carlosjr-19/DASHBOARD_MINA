@@ -14,7 +14,9 @@ import {
   Check,
   Tag as TagIcon,
   History,
-  Hourglass
+  Hourglass,
+  Ban,
+  RotateCcw
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
 import PillDatePicker from '../components/PillDatePicker';
@@ -60,6 +62,7 @@ export default function PendientesView({
   onDeletePendiente,
   onUpdateEstatus,
   onAddComentario,
+  onToggleCancelarComentario,
   user
 }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -285,6 +288,46 @@ export default function PendientesView({
     }
   };
 
+  const handleToggleCancelComment = async (commentId, idx) => {
+    if (!bitacoraItem) return;
+    const targetKey = commentId !== undefined && commentId !== null ? commentId : idx;
+    
+    const updatedComentarios = (bitacoraItem.comentarios || []).map((c, i) => {
+      const match = (commentId && c.id === commentId) || i === idx || (c.id === targetKey);
+      if (match) {
+        return {
+          ...c,
+          cancelado: !c.cancelado
+        };
+      }
+      return c;
+    });
+
+    const updatedItem = {
+      ...bitacoraItem,
+      comentarios: updatedComentarios
+    };
+
+    setBitacoraItem(updatedItem);
+
+    try {
+      if (onToggleCancelarComentario && (commentId || idx !== undefined)) {
+        await onToggleCancelarComentario(bitacoraItem.id, commentId || idx);
+      } else if (onSavePendiente) {
+        await onSavePendiente(updatedItem);
+      }
+    } catch (err) {
+      console.error('Error al cambiar cancelación de comentario:', err);
+      if (onSavePendiente) {
+        try {
+          await onSavePendiente(updatedItem);
+        } catch (e2) {
+          console.error('Fallback onSavePendiente también falló:', e2);
+        }
+      }
+    }
+  };
+
   return (
     <div className="w-full space-y-5">
       {/* Tarjetas de Resumen de Métricas (4 Estados Clave) */}
@@ -391,7 +434,7 @@ export default function PendientesView({
       <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
         {/* Cabecera de columnas para versión web / escritorio */}
         {filtered.length > 0 && (
-          <div className="hidden sm:grid grid-cols-[32px_1fr_120px_150px_130px_110px] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40">
+          <div className="hidden sm:grid grid-cols-[36px_minmax(220px,360px)_140px_1fr_130px_110px] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40">
             <div className="text-center"></div>
             <div>Título</div>
             <div className="text-center">Fecha máxima</div>
@@ -465,7 +508,7 @@ export default function PendientesView({
                   {/* ========================================================= */}
                   {/* VERSIÓN ESCRITORIO / WEB (hidden sm:grid): 6 COLUMNAS */}
                   {/* ========================================================= */}
-                  <div className="hidden sm:grid grid-cols-[32px_1fr_120px_150px_130px_110px] items-center gap-3 w-full">
+                  <div className="hidden sm:grid grid-cols-[36px_minmax(220px,360px)_140px_1fr_130px_110px] items-center gap-3 w-full">
                     {/* 1. Columna: Checklist */}
                     <div className="flex items-center justify-center">
                       <button
@@ -482,13 +525,13 @@ export default function PendientesView({
                       </button>
                     </div>
 
-                    {/* 2. Columna: Título (con descripción abajo) */}
+                    {/* 2. Columna: Título (con descripción abajo hasta en 2 líneas) */}
                     <div 
                       onClick={() => handleOpenBitacora(item)}
                       className="flex flex-col min-w-0 cursor-pointer group/title pr-2"
                       title="Clic para ver detalle y bitácora"
                     >
-                      <h4 className={`text-sm font-bold tracking-tight truncate transition-colors ${
+                      <h4 className={`text-sm font-bold tracking-tight line-clamp-2 leading-snug transition-colors ${
                         isCulminado 
                           ? 'line-through text-gray-400' 
                           : 'text-gray-900 dark:text-gray-100 group-hover/title:text-[#173865]'
@@ -496,7 +539,7 @@ export default function PendientesView({
                         {item.titulo || item.descripcion}
                       </h4>
                       {item.descripcion && item.descripcion !== item.titulo && (
-                        <p className={`text-xs font-normal truncate mt-0.5 ${
+                        <p className={`text-xs font-normal line-clamp-2 mt-0.5 leading-snug break-words ${
                           isCulminado ? 'line-through text-gray-400' : 'text-gray-500 dark:text-gray-400'
                         }`}>
                           {item.descripcion}
@@ -504,11 +547,11 @@ export default function PendientesView({
                       )}
                     </div>
 
-                    {/* 3. Columna: Fecha máxima */}
+                    {/* 3. Columna: Fecha máxima (centrada y cercana al título) */}
                     <div className="flex items-center justify-center text-center">
                       {item.fechaEntrega ? (
-                        <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                          isOverdue ? 'text-red-600 font-bold' : 'text-gray-600 dark:text-gray-300'
+                        <div className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/70 ${
+                          isOverdue ? 'text-red-600 font-bold bg-red-50 border-red-200' : 'text-gray-700 dark:text-gray-300'
                         }`}>
                           <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                           <span>{item.fechaEntrega}</span>
@@ -885,32 +928,93 @@ export default function PendientesView({
               ) : (
                 bitacoraItem.comentarios.map((c, idx) => {
                   const isNathy = (c.autor || '').toLowerCase().includes('nathy');
+                  const isCancelado = !!c.cancelado;
                   return (
                     <div 
                       key={c.id || idx} 
-                      className="flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 px-3.5 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs hover:border-blue-200 transition-colors"
+                      className={`flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs transition-all ${
+                        isCancelado 
+                          ? 'bg-gray-100/70 dark:bg-gray-800/40 border border-dashed border-gray-300 dark:border-gray-700 opacity-75' 
+                          : 'bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700/60 hover:border-blue-200'
+                      }`}
                     >
-                      {/* En móvil: autor y fecha arriba en una sola fila */}
-                      <div className="flex items-center gap-2 sm:contents">
-                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 ${
-                          isNathy 
-                            ? 'bg-rose-100 text-rose-700 border-rose-200' 
-                            : 'bg-blue-100 text-[#173865] border-blue-200'
-                        }`}>
-                          {c.autor || 'Nathy'}
-                        </span>
+                      {/* En móvil: autor y fecha arriba en una sola fila + botón cancelar a la derecha */}
+                      <div className="flex items-center justify-between sm:justify-start gap-2 sm:contents">
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 ${
+                            isCancelado
+                              ? 'bg-gray-200 text-gray-500 border-gray-300 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
+                              : isNathy 
+                                ? 'bg-rose-100 text-rose-700 border-rose-200' 
+                                : 'bg-blue-100 text-[#173865] border-blue-200'
+                          }`}>
+                            {c.autor || 'Nathy'}
+                          </span>
 
-                        <span className="text-[11px] font-mono text-gray-400 flex-shrink-0">
-                          {c.fecha || ''}
-                        </span>
+                          <span className="text-[11px] font-mono text-gray-400 flex-shrink-0">
+                            {c.fecha || ''}
+                          </span>
+                        </div>
 
                         <span className="hidden sm:inline text-gray-300 font-bold flex-shrink-0">:</span>
+
+                        {/* Botón cancelar visible en cabecera en móvil */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCancelComment(c.id, idx)}
+                          className={`sm:hidden p-1 px-2 rounded-lg transition-colors ml-auto flex items-center gap-1 text-[11px] font-bold ${
+                            isCancelado
+                              ? 'text-blue-600 hover:bg-blue-50 bg-white border border-blue-200'
+                              : 'text-gray-400 hover:text-red-500 hover:bg-red-50'
+                          }`}
+                          title={isCancelado ? "Reactivar comentario" : "Cancelar comentario"}
+                        >
+                          {isCancelado ? (
+                            <>
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span className="text-[10px]">Reactivar</span>
+                            </>
+                          ) : (
+                            <>
+                              <Ban className="w-3.5 h-3.5" />
+                              <span className="text-[10px]">Cancelar</span>
+                            </>
+                          )}
+                        </button>
                       </div>
 
-                      {/* En móvil: texto abajo abarcando todo el ancho del recuadro */}
-                      <div className="text-gray-800 w-full sm:flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 sm:pt-0">
+                      {/* Texto del comentario: si está cancelado, tachado en gris */}
+                      <div className={`w-full sm:flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 sm:pt-0 ${
+                        isCancelado
+                          ? 'line-through text-gray-400 italic'
+                          : 'text-gray-800 dark:text-gray-200'
+                      }`}>
                         {c.texto}
                       </div>
+
+                      {/* Botón cancelar a la derecha en escritorio */}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCancelComment(c.id, idx)}
+                        className={`hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-all flex-shrink-0 ${
+                          isCancelado
+                            ? 'text-blue-600 hover:bg-blue-50 bg-white dark:bg-gray-900 border border-blue-200'
+                            : 'text-gray-400 hover:text-red-500 hover:bg-red-50'
+                        }`}
+                        title={isCancelado ? "Reactivar comentario" : "Cancelar comentario"}
+                      >
+                        {isCancelado ? (
+                          <>
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span className="text-[10px]">Reactivar</span>
+                          </>
+                        ) : (
+                          <>
+                            <Ban className="w-3.5 h-3.5" />
+                            <span className="text-[10px]">Cancelar</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   );
                 })
