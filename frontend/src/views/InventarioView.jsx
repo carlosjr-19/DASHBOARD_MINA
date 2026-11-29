@@ -291,10 +291,10 @@ export default function InventarioView({
         id: editingItem ? editingItem.id : null,
         nombre: nombre.trim(),
         tipo: formTipo,
-        categoria: categoria.trim(),
+        categoria: formTipo === 'INSUMO' ? 'Insumos' : formTipo === 'COMPRA' ? 'Compras generales' : (categoria.trim() || 'Herramienta'),
         proveedor: proveedor.trim() || 'Propio',
         precio: getCleanPrecioNum(),
-        stock: parseFloat(stock) || 0,
+        stock: parseFloat(stock) || (formTipo === 'COMPRA' ? 1 : 0),
         alerta: formTipo === 'INSUMO' ? (parseFloat(alerta) || 5) : 0,
         estado: estado || 'Operativo',
         fechaAdquisicion: fechaAdquisicion || new Date().toISOString().split('T')[0],
@@ -984,7 +984,7 @@ export default function InventarioView({
                     type="button"
                     onClick={() => {
                       setFormTipo('MAQUINARIA');
-                      setCategoria('Maquinaria y equipo');
+                      setCategoria('Herramienta');
                     }}
                     className={`py-2 px-3 rounded-full transition-all text-center ${
                       formTipo === 'MAQUINARIA'
@@ -997,112 +997,210 @@ export default function InventarioView({
                 </div>
               </div>
 
-              {/* Nombre y Fecha de compra en dos columnas */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Nombre y Fecha de compra en dos columnas tanto en móvil como en escritorio */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                     {formTipo === 'INSUMO' && 'Nombre del insumo'}
-                    {formTipo === 'COMPRA' && 'Nombre del artículo o producto'}
-                    {formTipo === 'MAQUINARIA' && 'Nombre de la herramienta o equipo'}
+                    {formTipo === 'COMPRA' && 'Artículo / producto'}
+                    {formTipo === 'MAQUINARIA' && 'Nombre herramienta'}
                   </label>
                   <input
                     type="text"
                     required
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
                   />
                 </div>
 
                 <div className="min-w-0 w-full">
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                     Fecha de compra
                   </label>
                   <PillDatePicker
                     value={fechaAdquisicion}
                     onChange={setFechaAdquisicion}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
                   />
                 </div>
               </div>
 
-              {/* Categoría y Proveedor */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Categoría
-                  </label>
-                  <PillSelect
-                    value={categoria}
-                    onChange={(val) => setCategoria(val)}
-                    options={
-                      formTipo === 'MAQUINARIA'
-                        ? [
-                            { value: 'Herramienta', label: 'Herramienta' },
-                            { value: 'Equipo', label: 'Equipo' }
-                          ]
-                        : formTipo === 'COMPRA'
-                          ? [
-                              { value: 'Compras generales', label: 'Compras generales' },
-                              { value: 'Muestras', label: 'Muestras' },
-                              { value: 'Sudaderas', label: 'Sudaderas' },
-                              { value: 'Vasos', label: 'Vasos' },
-                              { value: 'Otros', label: 'Otros' }
-                            ]
-                          : [
-                              { value: 'Insumos', label: 'Insumos' },
-                              { value: 'Papelería', label: 'Papelería' },
-                              { value: 'Textil', label: 'Textil' },
-                              { value: 'Otros', label: 'Otros' }
-                            ]
-                    }
-                  />
-                </div>
+              {/* CAMPOS ESPECÍFICOS SEGÚN EL TIPO DE INVENTARIO */}
+              {formTipo === 'INSUMO' && (
+                <>
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                      Proveedor o tienda
+                    </label>
+                    <input
+                      type="text"
+                      value={proveedor}
+                      onChange={(e) => setProveedor(e.target.value)}
+                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    />
+                  </div>
 
-                <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Proveedor o tienda
-                  </label>
-                  <input
-                    type="text"
-                    value={proveedor}
-                    onChange={(e) => setProveedor(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                  />
-                </div>
-              </div>
+                  {/* Costo, cantidad y stock mínimo en una misma fila de tres columnas */}
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Costo unit. ($)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={precio}
+                        onChange={handlePrecioChange}
+                        onBlur={handlePrecioBlur}
+                        onFocus={handlePrecioFocus}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
 
-              {/* Costo y Stock */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    {formTipo === 'MAQUINARIA' ? 'Costo de adquisición ($)' : 'Costo unitario ($)'}
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    value={precio}
-                    onChange={handlePrecioChange}
-                    onBlur={handlePrecioBlur}
-                    onFocus={handlePrecioFocus}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                  />
-                </div>
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Cantidad
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={stock}
+                        onChange={(e) => setStock(e.target.value)}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
 
-                <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    {formTipo === 'MAQUINARIA' ? 'Cantidad de herramientas' : 'Cantidad o stock disponible'}
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                  />
-                </div>
-              </div>
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Alerta mín.
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={alerta}
+                        onChange={(e) => setAlerta(e.target.value)}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {formTipo === 'COMPRA' && (
+                <>
+                  <div>
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                      Proveedor o tienda
+                    </label>
+                    <input
+                      type="text"
+                      value={proveedor}
+                      onChange={(e) => setProveedor(e.target.value)}
+                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    />
+                  </div>
+
+                  {/* Costo y cantidad en una misma fila de dos columnas */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Costo unitario ($)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={precio}
+                        onChange={handlePrecioChange}
+                        onBlur={handlePrecioBlur}
+                        onFocus={handlePrecioFocus}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Cantidad
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={stock}
+                        onChange={(e) => setStock(e.target.value)}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {formTipo === 'MAQUINARIA' && (
+                <>
+                  {/* Categoría y Proveedor en dos columnas */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Categoría
+                      </label>
+                      <PillSelect
+                        value={categoria || 'Herramienta'}
+                        onChange={(val) => setCategoria(val)}
+                        options={[
+                          { value: 'Herramienta', label: 'Herramienta' },
+                          { value: 'Equipo', label: 'Equipo' }
+                        ]}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Proveedor o tienda
+                      </label>
+                      <input
+                        type="text"
+                        value={proveedor}
+                        onChange={(e) => setProveedor(e.target.value)}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Costo de adquisición y Cantidad en dos columnas */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Costo adquisición ($)
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={precio}
+                        onChange={handlePrecioChange}
+                        onBlur={handlePrecioBlur}
+                        onFocus={handlePrecioFocus}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Cantidad
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={stock}
+                        onChange={(e) => setStock(e.target.value)}
+                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* SECCIÓN DE MÉTODO DE PAGO Y VINCULACIÓN CON TDC / MESES */}
               <div className="p-3.5 bg-blue-50/50 dark:bg-gray-800/60 border border-blue-100 dark:border-gray-700 rounded-2xl space-y-3">
@@ -1265,33 +1363,16 @@ export default function InventarioView({
                 )}
               </div>
 
-              {/* Alerta de Stock solo para Insumos */}
-              {formTipo === 'INSUMO' && (
-                <div className="w-full sm:w-1/2">
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Alerta de stock mínimo
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={alerta}
-                    onChange={(e) => setAlerta(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                  />
-                </div>
-              )}
-
               {/* Notas */}
               <div>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                  Notas u observaciones
+                  {formTipo === 'COMPRA' ? 'Notas o motivo de la compra' : 'Notas u observaciones'}
                 </label>
                 <textarea
                   rows="2"
                   value={notas}
                   onChange={(e) => setNotas(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-2xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white resize-none"
+                  className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:py-2.5 rounded-2xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white resize-none"
                 />
               </div>
 
