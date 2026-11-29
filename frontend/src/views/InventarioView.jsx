@@ -21,6 +21,7 @@ import {
   Check 
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
+import PillDatePicker from '../components/PillDatePicker';
 
 export default function InventarioView({ 
   inventario = [], 
@@ -879,7 +880,7 @@ export default function InventarioView({
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-5 space-y-3.5 overflow-y-auto flex-1 text-xs">
+            <form onSubmit={handleSave} className="p-5 space-y-3.5 overflow-y-auto overflow-x-hidden flex-1 text-xs min-w-0">
               {/* Selector de Tipo en Pastillas (Solo 3: Insumo | Compras | Herramientas) */}
               <div>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
@@ -1172,33 +1173,31 @@ export default function InventarioView({
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0 w-full">
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                       Fecha de compra
                     </label>
-                    <input
-                      type="date"
+                    <PillDatePicker
                       value={fechaAdquisicion}
-                      onChange={(e) => setFechaAdquisicion(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      onChange={setFechaAdquisicion}
+                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
                     />
                   </div>
                 </div>
               ) : formTipo === 'COMPRA' ? (
-                <div>
+                <div className="min-w-0 w-full">
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                     Fecha de compra
                   </label>
-                  <input
-                    type="date"
+                  <PillDatePicker
                     value={fechaAdquisicion}
-                    onChange={(e) => setFechaAdquisicion(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    onChange={setFechaAdquisicion}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
                   />
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
+                  <div className="min-w-0 w-full">
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                       Alerta de stock mínimo
                     </label>
@@ -1212,15 +1211,14 @@ export default function InventarioView({
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0 w-full">
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                       Fecha de compra
                     </label>
-                    <input
-                      type="date"
+                    <PillDatePicker
                       value={fechaAdquisicion}
-                      onChange={(e) => setFechaAdquisicion(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      onChange={setFechaAdquisicion}
+                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
                     />
                   </div>
                 </div>

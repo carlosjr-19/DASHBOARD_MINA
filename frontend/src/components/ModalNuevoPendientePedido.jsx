@@ -7,6 +7,7 @@ import {
   Calendar,
   Check
 } from 'lucide-react';
+import PillDatePicker from './PillDatePicker';
 
 export default function ModalNuevoPendientePedido({
   isOpen,
@@ -269,15 +270,14 @@ export default function ModalNuevoPendientePedido({
               </select>
             </div>
 
-            <div className="min-w-0">
+            <div className="min-w-0 w-full">
               <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1 pl-1">
                 Fecha de entrega (opcional)
               </label>
-              <input
-                type="date"
+              <PillDatePicker
                 value={formFechaEntrega}
-                onChange={(e) => setFormFechaEntrega(e.target.value)}
-                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:bg-white dark:focus:bg-gray-800 rounded-xl px-3 py-2 text-xs font-medium text-gray-800 dark:text-gray-200 focus:outline-none"
+                onChange={setFormFechaEntrega}
+                className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] rounded-xl px-3 py-2 text-xs font-medium text-gray-800 dark:text-gray-200"
               />
             </div>
           </div>

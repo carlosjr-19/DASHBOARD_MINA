@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api';
 import PillSelect from './PillSelect';
+import PillDatePicker from './PillDatePicker';
 
 const MESES_NOMBRES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -558,20 +559,20 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
         </div>
 
         {/* Tabla de Compras */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs min-w-[880px]">
+        <div className="overflow-x-auto w-full">
+          <table className="w-full text-left border-collapse text-xs min-w-[960px]">
             <thead>
               <tr className="text-gray-400 border-b border-gray-100 dark:border-gray-800 text-[10px] uppercase font-bold tracking-wider">
-                <th className="py-2.5 px-3">Descripción de la compra</th>
-                <th className="py-2.5 px-2 text-center">Tarjeta</th>
-                <th className="py-2.5 px-2 text-center">Categoría</th>
-                <th className="py-2.5 px-2 text-center">Monto original</th>
-                <th className="py-2.5 px-2 text-center">Intereses</th>
-                <th className="py-2.5 px-2 text-center">Mensualidad</th>
-                <th className="py-2.5 px-3 text-center min-w-[150px]">Progreso de pago</th>
-                <th className="py-2.5 px-2 text-right">Saldo restante</th>
-                <th className="py-2.5 px-2 text-center">Estado</th>
-                <th className="py-2.5 px-2 text-center">Acciones</th>
+                <th className="py-2.5 px-3 min-w-[200px]">Descripción de la compra</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Tarjeta</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[120px]">Categoría</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[110px]">Monto original</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Intereses</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Mensualidad</th>
+                <th className="py-2.5 px-3 text-center whitespace-nowrap min-w-[160px]">Progreso de pago</th>
+                <th className="py-2.5 px-2 text-right whitespace-nowrap min-w-[110px]">Saldo restante</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[100px]">Estado</th>
+                <th className="py-2.5 px-2 text-center whitespace-nowrap min-w-[110px]">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800/60">
@@ -583,7 +584,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
                   return (
                     <tr key={compra.id} className="hover:bg-gray-50/70 transition-colors">
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 min-w-[200px]">
                         <div className="font-bold text-gray-900 dark:text-gray-100 text-xs">
                           {compra.concepto}
                         </div>
@@ -595,49 +596,49 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                             ) : null;
                           })()
                         )}
-                        <span className="text-[10px] text-gray-400 block">
+                        <span className="text-[10px] text-gray-400 block whitespace-nowrap">
                           Fecha: {new Date(compra.fechaInicio).toLocaleDateString('es-MX')}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 text-center">
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
                         <span 
-                          className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold"
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap inline-block"
                           style={{ backgroundColor: `${compra.tarjetaColor}15`, color: compra.tarjetaColor }}
                         >
                           {nombreT}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 text-center">
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 whitespace-nowrap inline-block">
                           {compra.categoria || 'Maquinaria y equipo'}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2 text-center font-bold text-gray-800 dark:text-gray-200">
+                      <td className="py-3 px-2 text-center font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">
                         {formatMoney(compra.montoTotal)}
                       </td>
 
-                      <td className="py-3 px-2 text-center">
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
                         {compra.conIntereses ? (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap inline-block">
                             +{formatMoney(compra.montoIntereses)}
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-green-50 text-green-700">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-green-50 text-green-700 whitespace-nowrap inline-block">
                             Sin interés
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-2 text-center font-black text-[#173865] dark:text-blue-300">
+                      <td className="py-3 px-2 text-center font-black text-[#173865] dark:text-blue-300 whitespace-nowrap">
                         {formatMoney(compra.montoMensual)}
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-3 px-3 whitespace-nowrap min-w-[160px]">
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[10px] text-gray-500 font-semibold">
+                          <div className="flex items-center justify-between text-[10px] text-gray-500 font-semibold gap-2">
                             <span>{compra.mesesPagados} de {compra.plazoMeses} meses</span>
                             <span>{pct}%</span>
                           </div>
@@ -652,23 +653,23 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
                         </div>
                       </td>
 
-                      <td className="py-3 px-2 text-right font-black text-red-600">
+                      <td className="py-3 px-2 text-right font-black text-red-600 whitespace-nowrap">
                         {formatMoney(compra.saldoRestante)}
                       </td>
 
-                      <td className="py-3 px-2 text-center">
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
                         {isFinished ? (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-green-50 text-green-700 border border-green-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-green-50 text-green-700 border border-green-200 whitespace-nowrap inline-block">
                             Liquidada
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200">
+                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200 whitespace-nowrap inline-block">
                             Activa ({compra.mesesRestantes}m)
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-2 text-center">
+                      <td className="py-3 px-2 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1">
                           {!isFinished && (
                             <button
@@ -737,7 +738,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveMSI} className="p-5 space-y-3.5 overflow-y-auto flex-1 text-xs">
+            <form onSubmit={handleSaveMSI} className="p-5 space-y-3.5 overflow-y-auto overflow-x-hidden flex-1 text-xs min-w-0">
               {/* Tarjeta de crédito utilizada */}
               <div>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
@@ -919,19 +920,18 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
 
               {/* Fecha y notas */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0 w-full">
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                     Fecha de compra
                   </label>
-                  <input
-                    type="date"
+                  <PillDatePicker
                     value={msiFechaInicio}
-                    onChange={(e) => setMsiFechaInicio(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    onChange={setMsiFechaInicio}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0 w-full">
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                     Notas u observaciones
                   </label>

@@ -185,7 +185,7 @@ export default function PillDatePicker({
           e.stopPropagation();
           setOpen((prev) => !prev);
         }}
-        className={`w-full rounded-full px-4 py-2 font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
+        className={`w-full max-w-full box-border min-w-0 rounded-full px-4 py-2 font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
           open ? ringClass : ''
         } ${
           className ||
