@@ -195,8 +195,8 @@ export default function ModalNuevoProducto({
   const formatMoney = (val) => `$${(parseFloat(val) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); setActiveInvDropdown(null); }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-hidden animate-backdrop-in cursor-pointer" onClick={onClose}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-4xl max-h-[90dvh] sm:max-h-[92vh] flex flex-col min-h-0 shadow-2xl overflow-hidden animate-modal-in cursor-default my-auto" onClick={(e) => { e.stopPropagation(); setActiveInvDropdown(null); }}>
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
           <div className="flex items-center gap-3">
@@ -221,7 +221,7 @@ export default function ModalNuevoProducto({
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5">
           {/* Section 1: Basic Info */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
