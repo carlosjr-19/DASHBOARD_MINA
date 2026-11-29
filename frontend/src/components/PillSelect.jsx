@@ -105,7 +105,7 @@ export default function PillSelect({
           e.stopPropagation();
           if (!disabled) setOpen((prev) => !prev);
         }}
-        className={`rounded-xl font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
+        className={`${className && className.includes('rounded-') ? '' : 'rounded-xl'} font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
           open ? 'ring-2 ring-[#173865]/25 border-[#173865]' : ''
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${defaultAppearance} ${
           className || 'w-full px-4 py-2 text-xs'

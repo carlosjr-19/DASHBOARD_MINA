@@ -185,11 +185,11 @@ export default function PillDatePicker({
           e.stopPropagation();
           setOpen((prev) => !prev);
         }}
-        className={`w-full max-w-full box-border min-w-0 rounded-full px-4 py-2 font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
+        className={`w-full max-w-full box-border min-w-0 rounded-full font-bold flex items-center justify-between gap-2 transition-all cursor-pointer select-none focus:outline-none ${
           open ? ringClass : ''
         } ${
           className ||
-          'bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 hover:border-[#173865] shadow-sm text-xs'
+          'h-10 px-4 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700 hover:border-[#173865] shadow-sm text-xs'
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">

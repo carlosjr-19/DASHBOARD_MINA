@@ -1010,7 +1010,7 @@ export default function InventarioView({
                     required
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                   />
                 </div>
 
@@ -1021,7 +1021,7 @@ export default function InventarioView({
                   <PillDatePicker
                     value={fechaAdquisicion}
                     onChange={setFechaAdquisicion}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-between box-border"
                   />
                 </div>
               </div>
@@ -1030,14 +1030,14 @@ export default function InventarioView({
               {formTipo === 'INSUMO' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                       Proveedor o tienda
                     </label>
                     <input
                       type="text"
                       value={proveedor}
                       onChange={(e) => setProveedor(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                     />
                   </div>
 
@@ -1054,7 +1054,7 @@ export default function InventarioView({
                         onChange={handlePrecioChange}
                         onBlur={handlePrecioBlur}
                         onFocus={handlePrecioFocus}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
 
@@ -1068,7 +1068,7 @@ export default function InventarioView({
                         min="0"
                         value={stock}
                         onChange={(e) => setStock(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
 
@@ -1082,7 +1082,7 @@ export default function InventarioView({
                         min="0"
                         value={alerta}
                         onChange={(e) => setAlerta(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
                   </div>
@@ -1092,14 +1092,14 @@ export default function InventarioView({
               {formTipo === 'COMPRA' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                       Proveedor o tienda
                     </label>
                     <input
                       type="text"
                       value={proveedor}
                       onChange={(e) => setProveedor(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                      className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                     />
                   </div>
 
@@ -1116,7 +1116,7 @@ export default function InventarioView({
                         onChange={handlePrecioChange}
                         onBlur={handlePrecioBlur}
                         onFocus={handlePrecioFocus}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
 
@@ -1130,7 +1130,7 @@ export default function InventarioView({
                         min="0"
                         value={stock}
                         onChange={(e) => setStock(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
                   </div>
@@ -1152,6 +1152,7 @@ export default function InventarioView({
                           { value: 'Herramienta', label: 'Herramienta' },
                           { value: 'Equipo', label: 'Equipo' }
                         ]}
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-between box-border"
                       />
                     </div>
 
@@ -1163,7 +1164,7 @@ export default function InventarioView({
                         type="text"
                         value={proveedor}
                         onChange={(e) => setProveedor(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
                   </div>
@@ -1181,7 +1182,7 @@ export default function InventarioView({
                         onChange={handlePrecioChange}
                         onBlur={handlePrecioBlur}
                         onFocus={handlePrecioFocus}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
 
@@ -1195,7 +1196,7 @@ export default function InventarioView({
                         min="0"
                         value={stock}
                         onChange={(e) => setStock(e.target.value)}
-                        className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                       />
                     </div>
                   </div>
@@ -1205,13 +1206,14 @@ export default function InventarioView({
               {/* SECCIÓN DE MÉTODO DE PAGO Y VINCULACIÓN CON TDC / MESES */}
               <div className="p-3.5 bg-blue-50/50 dark:bg-gray-800/60 border border-blue-100 dark:border-gray-700 rounded-2xl space-y-3">
                 <div>
-                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                     ¿Con qué método se pagó?
                   </label>
                   <PillSelect
                     value={metodoPago}
                     onChange={(val) => setMetodoPago(val)}
                     options={METODOS_PAGO_OPCIONES}
+                    className="h-10 w-full bg-white dark:bg-gray-900 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-between box-border"
                   />
                 </div>
 
@@ -1219,7 +1221,7 @@ export default function InventarioView({
                 {isTDC && (
                   <div className="space-y-3 pt-1 border-t border-blue-100 dark:border-gray-700">
                     <div>
-                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                         Forma de pago con tarjeta
                       </label>
                       <div className="grid grid-cols-2 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
@@ -1252,7 +1254,7 @@ export default function InventarioView({
                       <div className="space-y-3 pt-2">
                         {/* Selector con o sin intereses */}
                         <div>
-                          <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                          <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                             Modalidad de intereses
                           </label>
                           <div className="grid grid-cols-2 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
@@ -1297,16 +1299,16 @@ export default function InventarioView({
                                   min="1"
                                   value={plazoMeses}
                                   onChange={(e) => setPlazoMeses(e.target.value)}
-                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-3 pr-8 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                  className="h-10 w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-3 pr-7 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] box-border"
                                 />
-                                <span className="absolute right-2 top-2 text-[11px] font-semibold text-gray-400">
+                                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-gray-400 pointer-events-none">
                                   m
                                 </span>
                               </div>
                             </div>
 
                             <div className="col-span-4 sm:col-span-4">
-                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap">
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap truncate">
                                 Tasa (%)
                               </label>
                               <div className="relative">
@@ -1316,16 +1318,16 @@ export default function InventarioView({
                                   min="0"
                                   value={tasaInteres}
                                   onChange={(e) => handleTasaInteresChange(e.target.value)}
-                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-3 pr-6 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                  className="h-10 w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-3 pr-7 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] box-border"
                                 />
-                                <span className="absolute right-2.5 top-2 text-xs font-semibold text-gray-400">
+                                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 pointer-events-none">
                                   %
                                 </span>
                               </div>
                             </div>
 
                             <div className="col-span-4 sm:col-span-5">
-                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap">
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap truncate">
                                 Interés ($)
                               </label>
                               <input
@@ -1334,13 +1336,13 @@ export default function InventarioView({
                                 min="0"
                                 value={montoIntereses}
                                 onChange={(e) => handleMontoInteresesChange(e.target.value)}
-                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-3 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                className="h-10 w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] box-border"
                               />
                             </div>
                           </div>
                         ) : (
                           <div className="max-w-xs">
-                            <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                            <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                               Plazo a meses
                             </label>
                             <div className="relative w-36">
@@ -1349,9 +1351,9 @@ export default function InventarioView({
                                 min="1"
                                 value={plazoMeses}
                                 onChange={(e) => setPlazoMeses(e.target.value)}
-                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-4 pr-16 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                className="h-10 w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-4 pr-16 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] box-border"
                               />
-                              <span className="absolute right-3.5 top-2 text-xs font-semibold text-gray-400">
+                              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 pointer-events-none">
                                 meses
                               </span>
                             </div>
