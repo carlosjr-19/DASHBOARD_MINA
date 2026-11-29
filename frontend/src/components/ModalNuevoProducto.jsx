@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Plus, 
@@ -196,7 +196,7 @@ export default function ModalNuevoProducto({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); setActiveInvDropdown(null); }}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); setActiveInvDropdown(null); }}>
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
           <div className="flex items-center gap-3">
@@ -251,7 +251,7 @@ export default function ModalNuevoProducto({
           </div>
 
           {/* Section 2: Insumos */}
-          <div className="bg-blue-50/50 rounded-3xl p-5 border border-blue-100 space-y-3">
+          <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-sm font-bold text-[#173865] block">
@@ -389,7 +389,7 @@ export default function ModalNuevoProducto({
           </div>
 
           {/* Section 3: Costo Real, Ganancia y Precio Final */}
-          <div className="bg-gray-50 p-5 rounded-3xl border border-gray-100 space-y-4">
+          <div className="bg-gray-50 p-5 rounded-2xl border border-gray-100 space-y-4">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
               Cálculo de Costo Real, Precio y Margen de Ganancia
             </span>

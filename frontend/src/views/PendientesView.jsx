@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   ListTodo, 
   Plus, 
@@ -83,6 +83,7 @@ export default function PendientesView({
 
   // Modal Bitácora / Seguimiento
   const [bitacoraItem, setBitacoraItem] = useState(null);
+  const [expandedBitacoraTags, setExpandedBitacoraTags] = useState(false);
   const [nuevoComentarioTexto, setNuevoComentarioTexto] = useState('');
   const [comentarioNuevoEstatus, setComentarioNuevoEstatus] = useState('');
   const [comentarioAutor, setComentarioAutor] = useState('Nathy');
@@ -245,6 +246,7 @@ export default function PendientesView({
   // Bitácora Handlers
   const handleOpenBitacora = (item) => {
     setBitacoraItem(item);
+    setExpandedBitacoraTags(false);
     setNuevoComentarioTexto('');
     setComentarioNuevoEstatus(normalizeStatus(item.estatus));
     setComentarioAutor('Nathy');
@@ -289,7 +291,7 @@ export default function PendientesView({
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Pendiente' ? 'Todos' : 'Pendiente')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Pendiente' ? 'border-amber-400 ring-2 ring-amber-400/25 scale-[1.02]' : 'border-gray-100 hover:border-amber-200'
           }`}
         >
@@ -306,7 +308,7 @@ export default function PendientesView({
 
         <div 
           onClick={() => setStatusFilter(statusFilter === 'En espera' ? 'Todos' : 'En espera')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'En espera' ? 'border-blue-500 ring-2 ring-blue-500/20 scale-[1.02]' : 'border-gray-100 hover:border-blue-200'
           }`}
         >
@@ -323,7 +325,7 @@ export default function PendientesView({
 
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Atendido' ? 'Todos' : 'Atendido')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Atendido' ? 'border-cyan-500 ring-2 ring-cyan-500/20 scale-[1.02]' : 'border-gray-100 hover:border-cyan-200'
           }`}
         >
@@ -340,7 +342,7 @@ export default function PendientesView({
 
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Culminado' ? 'Todos' : 'Culminado')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Culminado' ? 'border-green-500 ring-2 ring-green-500/20 scale-[1.02]' : 'border-gray-100 hover:border-green-200'
           }`}
         >
@@ -357,7 +359,7 @@ export default function PendientesView({
       </div>
 
       {/* Barra de Búsqueda Compacta y Botón Nuevo Pendiente */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm text-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm text-xs">
         <div className="relative flex items-center w-full sm:w-80">
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 pointer-events-none" />
           <input
@@ -386,7 +388,7 @@ export default function PendientesView({
       </div>
 
       {/* Lista de Cuadros de Pendientes */}
-      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl overflow-hidden shadow-sm">
+      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
         {/* Contenido de filas */}
         {filtered.length === 0 ? (
           <div className="p-12 text-center text-gray-400">
@@ -763,7 +765,7 @@ export default function PendientesView({
       {/* MODAL: BITÁCORA Y SEGUIMIENTO */}
       {bitacoraItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setBitacoraItem(null)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -787,21 +789,54 @@ export default function PendientesView({
               </button>
             </div>
 
-            {/* Tags e Info Actual */}
-            <div className="px-6 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5 truncate max-w-md">
-                <span className="text-gray-400 font-bold uppercase">Tags:</span>
+            {/* Tags e Info Actual - siempre en una sola línea protegida */}
+            <div className="px-4 sm:px-6 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between text-xs gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                <span className="text-gray-400 font-bold uppercase text-[10px] shrink-0">Tags:</span>
                 {(bitacoraItem.tags || []).length > 0 ? (
-                  bitacoraItem.tags.map((t, idx) => (
-                    <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200">
-                      {t}
-                    </span>
-                  ))
+                  expandedBitacoraTags ? (
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0 py-0.5">
+                      {bitacoraItem.tags.map((t, idx) => (
+                        <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200 shrink-0">
+                          {t}
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedBitacoraTags(false)}
+                        className="px-1.5 py-0.5 text-[10px] font-bold text-gray-400 hover:text-gray-600 underline shrink-0 cursor-pointer"
+                        title="Contraer tags"
+                      >
+                        Menos
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                      {/* Mostrar solo el primer tag */}
+                      <span className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200 shrink-0 truncate max-w-[130px]">
+                        {bitacoraItem.tags[0]}
+                      </span>
+
+                      {/* Contador de tags restantes (+N) */}
+                      {bitacoraItem.tags.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedBitacoraTags(true)}
+                          className="px-2 py-0.5 bg-blue-50 text-[#173865] hover:bg-blue-100 rounded-lg text-[10px] font-black border border-blue-200 shrink-0 cursor-pointer transition active:scale-95 shadow-2xs"
+                          title="Tocar para ver todos los tags"
+                        >
+                          +{bitacoraItem.tags.length - 1}
+                        </button>
+                      )}
+                    </div>
+                  )
                 ) : (
-                  <span className="text-gray-400 italic">Sin tags</span>
+                  <span className="text-gray-400 italic text-[11px]">Sin tags</span>
                 )}
               </div>
-              <span className={`px-3 py-0.5 rounded-lg border text-[11px] font-bold ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
+
+              {/* Botón de estatus protegido para que NUNCA se deforme ni haga salto de línea */}
+              <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
                 ● {normalizeStatus(bitacoraItem.estatus)}
               </span>
             </div>
@@ -859,7 +894,7 @@ export default function PendientesView({
                   required
                   value={nuevoComentarioTexto}
                   onChange={(e) => setNuevoComentarioTexto(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-full px-4 py-2 text-xs font-medium text-gray-800 focus:outline-none shadow-sm"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl px-4 py-2 text-xs font-medium text-gray-800 focus:outline-none shadow-sm"
                 />
               </div>
 
@@ -872,7 +907,7 @@ export default function PendientesView({
                     <button
                       type="button"
                       onClick={() => setComentarioAutor('Nathy')}
-                      className={`h-[38px] px-3 rounded-full text-xs font-bold border transition-all flex items-center justify-center ${
+                      className={`h-[38px] px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                         comentarioAutor === 'Nathy'
                           ? 'bg-rose-600 text-white border-rose-600 shadow-md'
                           : 'bg-white text-rose-600 border-gray-200 hover:border-rose-300'
@@ -883,7 +918,7 @@ export default function PendientesView({
                     <button
                       type="button"
                       onClick={() => setComentarioAutor('Emi')}
-                      className={`h-[38px] px-3 rounded-full text-xs font-bold border transition-all flex items-center justify-center ${
+                      className={`h-[38px] px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                         comentarioAutor === 'Emi'
                           ? 'bg-[#173865] text-white border-[#173865] shadow-md'
                           : 'bg-white text-[#173865] border-gray-200 hover:border-blue-300'
@@ -911,14 +946,14 @@ export default function PendientesView({
                 <button
                   type="button"
                   onClick={() => setBitacoraItem(null)}
-                  className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-full text-xs font-bold transition-colors"
+                  className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl text-xs font-bold transition-colors"
                 >
                   Cerrar
                 </button>
                 <button
                   type="submit"
                   disabled={savingComentario || !nuevoComentarioTexto.trim()}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all"
+                  className="flex items-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition-all"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {savingComentario ? 'Guardando...' : 'Agregar a Bitácora'}
@@ -932,7 +967,7 @@ export default function PendientesView({
       {/* MODAL: CREAR / EDITAR PENDIENTE */}
       {isFormModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setIsFormModalOpen(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -967,7 +1002,7 @@ export default function PendientesView({
                   required
                   value={formTitulo}
                   onChange={(e) => setFormTitulo(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-full px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm focus:outline-none"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm focus:outline-none"
                 />
               </div>
 
@@ -979,7 +1014,7 @@ export default function PendientesView({
                   rows={2}
                   value={formDescripcion}
                   onChange={(e) => setFormDescripcion(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-2xl p-3 text-xs font-medium text-gray-800 shadow-sm focus:outline-none"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl p-3 text-xs font-medium text-gray-800 shadow-sm focus:outline-none"
                 />
               </div>
 
@@ -990,7 +1025,7 @@ export default function PendientesView({
                   TAGS:
                 </label>
 
-                <div className="w-full bg-white border border-gray-200 focus-within:ring-2 focus-within:ring-[#173865] rounded-2xl p-2 flex flex-wrap items-center gap-1.5 min-h-[44px] shadow-sm transition">
+                <div className="w-full bg-white border border-gray-200 focus-within:ring-2 focus-within:ring-[#173865] rounded-xl p-2 flex flex-wrap items-center gap-1.5 min-h-[44px] shadow-sm transition">
                   {formTags.map((tag, idx) => (
                     <span 
                       key={idx}
@@ -1026,7 +1061,7 @@ export default function PendientesView({
                   <PillDatePicker
                     value={formFechaEntrega}
                     onChange={setFormFechaEntrega}
-                    className="bg-white border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-800 shadow-sm"
+                    className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold text-gray-800 shadow-sm"
                   />
                 </div>
 
@@ -1047,14 +1082,14 @@ export default function PendientesView({
                 <button
                   type="button"
                   onClick={() => setIsFormModalOpen(false)}
-                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition-colors"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all"
+                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition-all"
                 >
                   {saving ? 'Guardando...' : (editingItem ? 'Guardar Cambios' : 'Crear Pendiente')}
                 </button>

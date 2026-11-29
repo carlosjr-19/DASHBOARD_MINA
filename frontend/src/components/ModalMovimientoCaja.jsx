@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, ArrowDown, ArrowUpRight, ChevronDown, Check } from 'lucide-react';
 import PillSelect from './PillSelect';
 
@@ -114,7 +114,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={onClose}>
       <div 
-        className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-3xl shadow-2xl overflow-visible animate-modal-in cursor-default p-6 sm:p-8"
+        className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-2xl shadow-2xl overflow-visible animate-modal-in cursor-default p-6 sm:p-8"
         onClick={(e) => { e.stopPropagation(); if (dropdownOpen) setDropdownOpen(false); }}
       >
         {/* Header con icono circular */}

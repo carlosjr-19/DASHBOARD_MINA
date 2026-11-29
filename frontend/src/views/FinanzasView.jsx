@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   ArrowDownLeft, 
   ArrowUpRight, 
@@ -256,7 +256,7 @@ export default function FinanzasView({
     <div className="space-y-4 sm:space-y-5">
       {/* Top Highlights: Ingresos, Egresos, Flujo Neto, Cancelados */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               Total Ingresos {isFilteredCuenta && <strong className="text-[#173865] font-black ml-1">({selectedCuenta})</strong>}
@@ -270,7 +270,7 @@ export default function FinanzasView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-2xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               Total Egresos {isFilteredCuenta && <strong className="text-[#173865] font-black ml-1">({selectedCuenta})</strong>}
@@ -284,7 +284,7 @@ export default function FinanzasView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl sm:rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block truncate">
               {isFilteredCuenta ? <span>Ganancia neta <strong className="text-[#173865] font-black">({selectedCuenta})</strong></span> : 'Ganancia neta'}
@@ -309,7 +309,7 @@ export default function FinanzasView({
             setActiveTab('movimientos');
           }}
           title="Clic para filtrar movimientos cancelados"
-          className={`cursor-pointer bg-white dark:bg-gray-900 border p-4 rounded-2xl sm:rounded-3xl shadow-sm hover:shadow-md transition-all ${
+          className={`cursor-pointer bg-white dark:bg-gray-900 border p-4 rounded-2xl sm:rounded-2xl shadow-sm hover:shadow-md transition-all ${
             soloCancelados
               ? 'border-gray-500 ring-2 ring-gray-400/30'
               : 'border-gray-100 dark:border-gray-800 hover:border-gray-300'
@@ -399,7 +399,7 @@ export default function FinanzasView({
               <div
                 key={c}
                 onClick={() => setSelectedCuenta(isSelected ? 'TODAS' : c)}
-                className={`bg-white dark:bg-gray-900 p-3.5 md:p-4 rounded-2xl sm:rounded-3xl shadow-sm border transition-all cursor-pointer ${
+                className={`bg-white dark:bg-gray-900 p-3.5 md:p-4 rounded-2xl sm:rounded-2xl shadow-sm border transition-all cursor-pointer ${
                   isSelected
                     ? 'border-[#173865] ring-2 ring-[#173865]/20 scale-105'
                     : 'border-gray-100 dark:border-gray-800 hover:border-blue-200 hover:shadow-md'
@@ -425,7 +425,7 @@ export default function FinanzasView({
 
       {/* Alerta Global de Tarjetas si hay pagos cercanos y no se está en la pestaña de tarjetas */}
       {tarjetasAlertas.length > 0 && activeTab !== 'tarjetas' && (
-        <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl sm:rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl sm:rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
             <p className="text-xs font-bold text-amber-900">
@@ -556,7 +556,7 @@ export default function FinanzasView({
 
       {/* Category Expenses Breakdown & Filters */}
       {activeTab === 'movimientos' && (
-        <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
+        <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5 text-[#173865]" />
@@ -725,7 +725,7 @@ export default function FinanzasView({
 
       {/* TAB 1: MOVIMIENTOS DE CAJA (Ancho amplio con scroll horizontal limpio) */}
       {activeTab === 'movimientos' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
           <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-800 dark:text-gray-100">
               Movimientos de Caja {selectedCuenta !== 'TODAS' ? `(${selectedCuenta})` : ''} {selectedCategoria !== 'TODAS' ? `• [${selectedCategoria}]` : ''}
@@ -946,7 +946,7 @@ export default function FinanzasView({
 
       {/* TAB 2: GASTOS OPERATIVOS */}
       {activeTab === 'recolecciones' && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm space-y-0">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl sm:rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm space-y-0">
           <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/60 via-cyan-50/40 to-purple-50/30 border-b border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
@@ -1188,7 +1188,7 @@ export default function FinanzasView({
       {/* MODAL: CANCELAR MOVIMIENTO DE CAJA */}
       {cancelModalMov && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setCancelModalMov(null)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-red-50 text-red-600 rounded-full flex items-center justify-center">

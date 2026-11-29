@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { 
   TrendingUp, 
   BarChart3, 
@@ -118,7 +118,7 @@ export default function FinanzasAnalisisView({
     <div className="space-y-4 sm:space-y-5 w-full">
       {/* 4 Tarjetas Métricas Superiores */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-2xl shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Total ingresos</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -133,7 +133,7 @@ export default function FinanzasAnalisisView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-2xl shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Total egresos</span>
             <span className="w-2 h-2 rounded-full bg-rose-500"></span>
@@ -148,7 +148,7 @@ export default function FinanzasAnalisisView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-2xl shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Ganancia neta</span>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-blue-50 text-[#173865] border border-blue-100">
@@ -165,7 +165,7 @@ export default function FinanzasAnalisisView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-3xl shadow-2xs">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl sm:rounded-2xl shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">Saldo en cuentas</span>
             <Wallet className="w-4 h-4 text-[#173865]" />
@@ -182,7 +182,7 @@ export default function FinanzasAnalisisView({
       </div>
 
       {/* Recuadro de Gráficas Comparativas con Meses Anteriores */}
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-2xl shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
@@ -328,7 +328,7 @@ export default function FinanzasAnalisisView({
       </div>
 
       {/* Recuadro Informativo Rápido: Retroalimentación y Palancas de Ingresos */}
-      <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/20 dark:from-gray-900 dark:to-gray-800 border border-blue-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm space-y-3">
+      <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/20 dark:from-gray-900 dark:to-gray-800 border border-blue-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl shadow-sm space-y-3">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   X, 
   Truck, 
@@ -238,7 +238,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden my-auto animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden my-auto animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -269,7 +269,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
           </div>
 
           {/* Desglose de Gastos */}
-          <div className="bg-gray-50 p-4 rounded-3xl border border-gray-100 space-y-3">
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-3">
             <span className="text-xs uppercase font-bold text-gray-600 block tracking-wider flex items-center gap-1.5 pl-1">
               <CreditCard className="w-4 h-4 text-[#173865]" />
               Gastos del Viaje y Métodos de Pago

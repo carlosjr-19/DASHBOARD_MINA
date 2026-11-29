@@ -121,14 +121,14 @@ export default function ModalCotizacionPdf({ order, onClose }) {
       `}</style>
 
       <div
-        className="print-modal-card bg-white text-gray-900 w-[96vw] max-w-[27.94cm] rounded-3xl shadow-2xl overflow-hidden my-auto border border-gray-100 animate-modal-in cursor-default"
+        className="print-modal-card bg-white text-gray-900 w-[96vw] max-w-[27.94cm] rounded-2xl shadow-2xl overflow-hidden my-auto border border-gray-100 animate-modal-in cursor-default"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Toolbar - Hidden during print */}
         <div className="no-print bg-white text-gray-800 px-5 py-3.5 flex items-center justify-between border-b border-gray-100">
           <div className="flex items-center gap-2">
             <span className="font-black text-sm text-gray-900">Vista Previa de Impresión</span>
-            <span className="text-xs text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-full font-mono font-bold">
+            <span className="text-xs text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-lg font-bold">
               ({order.id})
             </span>
           </div>
@@ -136,7 +136,7 @@ export default function ModalCotizacionPdf({ order, onClose }) {
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 shadow-md transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 shadow-md transition-all"
             >
               <Printer className="w-4 h-4" />
               <span>Imprimir / Guardar PDF</span>
@@ -144,7 +144,7 @@ export default function ModalCotizacionPdf({ order, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors"
+              className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -182,10 +182,10 @@ export default function ModalCotizacionPdf({ order, onClose }) {
               </div>
 
               <div className="text-right space-y-1 shrink-0">
-                <span className="inline-block px-3 py-1 bg-blue-50 text-[#173865] font-bold rounded-full text-xs uppercase tracking-wider border border-blue-100">
+                <span className="inline-block px-3 py-1 bg-blue-50 text-[#173865] font-bold rounded-lg text-xs uppercase tracking-wider border border-blue-100">
                   {order.tipo === 'COTIZACION' ? 'COTIZACIÓN' : 'PEDIDO'}
                 </span>
-                <p className="font-mono text-base font-bold text-gray-900 whitespace-nowrap">{order.id}</p>
+                <p className="text-base font-bold text-gray-900 whitespace-nowrap">{order.id}</p>
                 <p className="text-xs text-gray-600 whitespace-nowrap">
                   <strong>Fecha:</strong> {formatFechaDDMMYYYY(order.fecha)}
                 </p>
@@ -237,8 +237,8 @@ export default function ModalCotizacionPdf({ order, onClose }) {
                       <th className="py-2.5 px-3 min-w-[180px] whitespace-nowrap">Producto</th>
                       <th className="py-2.5 px-3 min-w-[120px] text-center whitespace-nowrap">Detalle</th>
                       <th className="py-2.5 px-2 w-20 text-center whitespace-nowrap">Cantidad</th>
-                      <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">P. Unitario</th>
-                      <th className="py-2.5 px-3 w-28 text-right whitespace-nowrap">Total</th>
+                      <th className="py-2.5 px-3 w-28 text-center whitespace-nowrap">P. Unitario</th>
+                      <th className="py-2.5 px-3 w-28 text-center whitespace-nowrap">Total</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200 text-xs">
@@ -258,7 +258,7 @@ export default function ModalCotizacionPdf({ order, onClose }) {
 
                         return (
                           <tr key={idx}>
-                            <td className="py-3 px-2 text-center font-mono font-bold text-gray-500 align-top whitespace-nowrap">
+                            <td className="py-3 px-2 text-center font-bold text-gray-500 align-top whitespace-nowrap">
                               {idx + 1}
                             </td>
                             <td className="py-3 px-3 align-top min-w-[180px]">
@@ -277,10 +277,10 @@ export default function ModalCotizacionPdf({ order, onClose }) {
                             <td className="py-3 px-2 text-center font-bold text-gray-700 align-top whitespace-nowrap">
                               {prod.cant}
                             </td>
-                            <td className="py-3 px-3 text-right font-mono text-gray-700 align-top whitespace-nowrap">
+                            <td className="py-3 px-3 text-center font-bold text-gray-700 align-top whitespace-nowrap">
                               {formatMoney(puNum)}
                             </td>
-                            <td className="py-3 px-3 text-right font-mono font-bold text-gray-900 align-top whitespace-nowrap">
+                            <td className="py-3 px-3 text-center font-black text-gray-900 align-top whitespace-nowrap">
                               {formatMoney(cantNum * puNum)}
                             </td>
                           </tr>
@@ -304,7 +304,7 @@ export default function ModalCotizacionPdf({ order, onClose }) {
               <div className="w-80 space-y-2 text-xs">
                 <div className="flex justify-between text-gray-600">
                   <span>Subtotal:</span>
-                  <span className="font-mono">
+                  <span className="font-semibold text-gray-800">
                     {formatMoney(order.subtotal || order.total)}
                   </span>
                 </div>
@@ -312,12 +312,12 @@ export default function ModalCotizacionPdf({ order, onClose }) {
                   <>
                     <div className="flex justify-between text-gray-600">
                       <span>IVA (16%):</span>
-                      <span className="font-mono">{formatMoney(order.iva)}</span>
+                      <span className="font-semibold text-gray-800">{formatMoney(order.iva)}</span>
                     </div>
                     {order.retencionIsr > 0 && (
                       <div className="flex justify-between text-gray-600">
                         <span>Retención ISR:</span>
-                        <span className="font-mono">
+                        <span className="font-semibold text-gray-800">
                           -{formatMoney(order.retencionIsr)}
                         </span>
                       </div>
@@ -326,19 +326,19 @@ export default function ModalCotizacionPdf({ order, onClose }) {
                 )}
                 <div className="flex justify-between items-baseline font-bold text-base text-gray-900 pt-2 border-t border-gray-200">
                   <span>Total:</span>
-                  <span className="font-mono font-bold text-base text-[#173865]">
+                  <span className="font-bold text-base text-[#173865]">
                     {formatMoney(order.total)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline text-sm font-semibold text-gray-600 pt-1">
                   <span>Anticipo / Pagado:</span>
-                  <span className="font-mono font-bold text-base text-green-600">
+                  <span className="font-bold text-base text-green-600">
                     {formatMoney(order.pagado)}
                   </span>
                 </div>
                 <div className="flex justify-between items-baseline text-sm font-semibold text-gray-700">
                   <span>Saldo Pendiente:</span>
-                  <span className="font-mono font-bold text-base text-red-600">
+                  <span className="font-bold text-base text-red-600">
                     {formatMoney(saldoPendiente)}
                   </span>
                 </div>

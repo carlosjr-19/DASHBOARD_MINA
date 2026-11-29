@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   Package, 
   Clock, 
@@ -222,7 +222,7 @@ export default function GeneralView({
         {/* Cuadro 1: Pendiente por Cobrar */}
         <div 
           onClick={() => setShowCobranzaModal(true)}
-          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all group"
+          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
@@ -252,7 +252,7 @@ export default function GeneralView({
         {/* Cuadro 2: Deuda en Tarjetas de Crédito */}
         <div 
           onClick={() => onNavigate('cuentas')}
-          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm hover:shadow-md hover:border-amber-200 transition-all group"
+          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-md hover:border-amber-200 transition-all group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
@@ -278,7 +278,7 @@ export default function GeneralView({
         {/* Cuadro 3: Pendientes */}
         <div 
           onClick={() => onNavigate('pendientes')}
-          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm hover:shadow-md hover:border-rose-200 transition-all group"
+          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-md hover:border-rose-200 transition-all group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
@@ -307,7 +307,7 @@ export default function GeneralView({
         {/* Cuadro 4: Pedidos Activos */}
         <div 
           onClick={() => onNavigate('pedidos')}
-          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-3xl shadow-sm hover:shadow-md hover:border-emerald-200 transition-all group"
+          className="cursor-pointer bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 sm:p-5 rounded-2xl shadow-sm hover:shadow-md hover:border-emerald-200 transition-all group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block">
@@ -339,7 +339,7 @@ export default function GeneralView({
         {/* Columna Izquierda: Pedidos Activos en Taller & Cotizaciones */}
         <div className="space-y-5">
           {/* Bloque: Pedidos Activos en Taller */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-2xl shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Package className="w-4 h-4 text-gray-500 shrink-0" />
@@ -400,7 +400,7 @@ export default function GeneralView({
           </div>
 
           {/* Bloque: Cotizaciones en Seguimiento */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-2xl shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <FileText className="w-4 h-4 text-gray-500 shrink-0" />
@@ -464,7 +464,7 @@ export default function GeneralView({
         {/* Columna Derecha: Radar de Pendientes Críticos & Finanzas */}
         <div className="space-y-5">
           {/* Radar de Pendientes Críticos */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-2xl shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
               <div className="flex items-center gap-2.5">
                 <Bell className="w-4 h-4 text-amber-600" />
@@ -556,7 +556,7 @@ export default function GeneralView({
           </div>
 
           {/* Bloque: Finanzas & Flujo de Caja */}
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-3xl shadow-sm space-y-4">
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-5 rounded-2xl shadow-sm space-y-4">
             <div 
               onClick={() => onNavigate('finanzas')}
               className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800 cursor-pointer group"
@@ -609,7 +609,7 @@ export default function GeneralView({
       {/* Modal de Detalle de Cobranza (Acceso centralizado desde General) */}
       {showCobranzaModal && (
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-gray-100 dark:border-gray-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">

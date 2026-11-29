@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -245,7 +245,7 @@ export default function PanoramaFinancieroView({
   return (
     <div className="space-y-6 animate-modal-in">
       {/* HEADER DE SALUD FINANCIERA & SCORECARD */}
-      <div className="bg-gradient-to-br from-white to-blue-50/40 dark:from-gray-900 dark:to-gray-800/40 border border-blue-100 dark:border-gray-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+      <div className="bg-gradient-to-br from-white to-blue-50/40 dark:from-gray-900 dark:to-gray-800/40 border border-blue-100 dark:border-gray-800 rounded-2xl p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2.5">
@@ -385,7 +385,7 @@ export default function PanoramaFinancieroView({
 
       {/* SECCIÓN 1: AUDITORÍA & CONCILIACIÓN AUTOMÁTICA */}
       {expandedSection === 'conciliacion' && (
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 dark:border-gray-800 pb-3">
             <div>
               <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
@@ -472,7 +472,7 @@ export default function PanoramaFinancieroView({
 
       {/* SECCIÓN 2: CONTROL DE FUGAS & GASTOS OPERATIVOS */}
       {expandedSection === 'gastos_fugas' && (
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm">
           <div className="border-b border-gray-100 dark:border-gray-800 pb-3">
             <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-500" />
@@ -546,7 +546,7 @@ export default function PanoramaFinancieroView({
 
       {/* SECCIÓN 3: ESTRATEGIA DE ADQUISICIÓN DE MAQUINARIA & ROI */}
       {expandedSection === 'maquinaria' && (
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm">
           <div className="border-b border-gray-100 dark:border-gray-800 pb-3">
             <h3 className="font-bold text-sm text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <Wrench className="w-4 h-4 text-[#173865]" />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   CreditCard, 
   Plus, 
@@ -282,7 +282,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
     <div className="space-y-6">
       {/* Alerta destacada de pagos próximos */}
       {tarjetasData.resumenGlobal?.alertas?.length > 0 && (
-        <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-3xl shadow-sm space-y-3">
+        <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl shadow-sm space-y-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
               <AlertTriangle className="w-4 h-4" />
@@ -330,7 +330,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       {/* Métricas Globales */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {/* Deuda restante */}
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
             {filterMes !== 'TODOS' ? `Deuda en ${MESES_NOMBRES[parseInt(filterMes)]}` : 'Deuda restante en compras'}
           </span>
@@ -348,7 +348,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
         </div>
 
         {/* Compromiso a pagar este mes */}
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
             {filterMes !== 'TODOS' ? `Compromiso en ${MESES_NOMBRES[parseInt(filterMes)]}` : 'Compromiso a pagar este mes'}
           </span>
@@ -366,7 +366,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
         </div>
 
         {/* Total pagado por intereses */}
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-amber-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-amber-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
             Total en intereses
           </span>
@@ -407,7 +407,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
             return (
               <div 
                 key={tarjeta.id}
-                className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-3"
+                className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-3"
               >
                 <div>
                   <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-800">
@@ -493,7 +493,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       </div>
 
       {/* SECCIÓN 2: COMPRAS A MESES (CON FILTRO MENSUAL) */}
-      <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm space-y-4 p-4 sm:p-5">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm space-y-4 p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
           <div>
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-2">
@@ -719,7 +719,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       {/* MODAL: REGISTRAR O EDITAR COMPRA A MESES */}
       {showModalMSI && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowModalMSI(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -969,7 +969,7 @@ export default function TarjetasCreditoView({ onOpenEgreso }) {
       {/* MODAL: CONFIGURAR FECHAS DE CORTE Y PAGO */}
       {showModalTarjeta && editingTarjeta && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowModalTarjeta(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 pb-3 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div 

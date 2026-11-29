@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   Layers, 
   Search, 
@@ -45,7 +45,7 @@ export default function ProductosView({
     <div className="space-y-5">
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Catálogo Activo</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{totalItems}</span>
@@ -55,7 +55,7 @@ export default function ProductosView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Costo Promedio</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-base sm:text-xl font-black text-gray-800 dark:text-gray-200">{formatMoney(costoPromedio)}</span>
@@ -65,7 +65,7 @@ export default function ProductosView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Precio Venta Promedio</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-base sm:text-xl font-black text-[#173865] dark:text-blue-400">{formatMoney(precioPromedio)}</span>
@@ -75,7 +75,7 @@ export default function ProductosView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Ganancia Promedio</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-base sm:text-xl font-black text-green-700 dark:text-green-400">{formatMoney(gananciaPromedio)}</span>
@@ -87,20 +87,20 @@ export default function ProductosView({
       </div>
 
       {/* Toolbar: Search + Add Product */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+            className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
           />
         </div>
 
         <button
           onClick={onOpenNuevoProducto}
-          className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg active:scale-95 transition-all"
+          className="flex items-center justify-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg active:scale-95 transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>Nuevo Producto / Servicio</span>
@@ -108,7 +108,7 @@ export default function ProductosView({
       </div>
 
       {/* Product List Table */}
-      <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm p-3 sm:p-5 overflow-hidden">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm p-3 sm:p-5 overflow-hidden">
         <div className="overflow-x-auto lg:overflow-x-visible">
           <table className="w-full text-left border-collapse text-sm">
             <thead>

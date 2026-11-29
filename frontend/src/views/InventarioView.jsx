@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   Boxes, 
   Search, 
@@ -251,18 +251,20 @@ export default function InventarioView({
     <div className="space-y-5">
       {/* Selector de pestañas en pastillas: Insumo | Compras | Herramientas */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-1.5 rounded-2xl shadow-sm inline-flex flex-wrap gap-1.5 w-full sm:w-max">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-1.5 rounded-2xl shadow-sm flex flex-col sm:flex-row gap-1.5 w-full sm:w-max">
           <button
             type="button"
             onClick={() => setActiveTab('insumos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold transition-all w-full sm:w-auto ${
               activeTab === 'insumos'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
             }`}
           >
-            <Boxes className="w-3.5 h-3.5" />
-            <span>Insumo</span>
+            <div className="flex items-center gap-2">
+              <Boxes className="w-3.5 h-3.5" />
+              <span>Insumo</span>
+            </div>
             <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'insumos' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
@@ -273,14 +275,16 @@ export default function InventarioView({
           <button
             type="button"
             onClick={() => setActiveTab('compras')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold transition-all w-full sm:w-auto ${
               activeTab === 'compras'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
             }`}
           >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>Compras</span>
+            <div className="flex items-center gap-2">
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Compras</span>
+            </div>
             <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'compras' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
@@ -291,14 +295,16 @@ export default function InventarioView({
           <button
             type="button"
             onClick={() => setActiveTab('maquinaria')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center justify-between sm:justify-start gap-2 px-4 py-2.5 sm:py-2 rounded-xl text-xs font-bold transition-all w-full sm:w-auto ${
               activeTab === 'maquinaria'
                 ? 'bg-[#173865] text-white shadow-md'
                 : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
             }`}
           >
-            <Wrench className="w-3.5 h-3.5" />
-            <span>Herramientas</span>
+            <div className="flex items-center gap-2">
+              <Wrench className="w-3.5 h-3.5" />
+              <span>Herramientas</span>
+            </div>
             <span className={`px-2 py-0.5 rounded-md text-[10px] ${
               activeTab === 'maquinaria' ? 'bg-white/20 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
             }`}>
@@ -320,7 +326,7 @@ export default function InventarioView({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         {activeTab === 'insumos' && (
           <>
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Insumos (${nombreMesSeleccionado})` : 'Insumos registrados'}
               </span>
@@ -332,7 +338,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-red-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Stock registrado (${nombreMesSeleccionado})` : 'Stock bajo / alertas'}
               </span>
@@ -346,7 +352,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Valoración insumos (${nombreMesSeleccionado})` : 'Valoración insumos'}
               </span>
@@ -362,7 +368,7 @@ export default function InventarioView({
 
         {activeTab === 'compras' && (
           <>
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Compras de ${nombreMesSeleccionado}` : 'Artículos de compra'}
               </span>
@@ -374,7 +380,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Piezas compradas (${nombreMesSeleccionado})` : 'Piezas en stock'}
               </span>
@@ -386,7 +392,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Gasto en compras (${nombreMesSeleccionado})` : 'Inversión en almacén'}
               </span>
@@ -402,7 +408,7 @@ export default function InventarioView({
 
         {activeTab === 'maquinaria' && (
           <>
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Herramientas de ${nombreMesSeleccionado}` : 'Total herramientas'}
               </span>
@@ -414,7 +420,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Equipos registrados (${nombreMesSeleccionado})` : 'Equipos operativos'}
               </span>
@@ -428,7 +434,7 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all col-span-2 sm:col-span-1">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all col-span-2 sm:col-span-1">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
                 {isMesSelected ? `Gasto en herramientas (${nombreMesSeleccionado})` : 'Valor de herramientas'}
               </span>
@@ -444,7 +450,7 @@ export default function InventarioView({
       </div>
 
       {/* Search & Month Filter & Add Action */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm">
         <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400" />
@@ -480,7 +486,7 @@ export default function InventarioView({
       </div>
 
       {/* Items List Table */}
-      <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
           <span className="text-sm font-bold text-gray-800 dark:text-gray-100">
             {activeTab === 'insumos' && (isMesSelected ? `Insumos registrados en ${nombreMesSeleccionado}` : 'Catálogo de insumos y materiales')}
@@ -849,7 +855,7 @@ export default function InventarioView({
       {/* MODAL: AGREGAR O EDITAR (CON VINCULACIÓN A TDC Y MSI) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddModal(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 pb-3 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">

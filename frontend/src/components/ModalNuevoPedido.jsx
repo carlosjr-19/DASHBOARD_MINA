@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Plus, 
@@ -615,7 +615,7 @@ export default function ModalNuevoPedido({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-7xl w-[96vw] rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); closeAllDrops(); }}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-7xl w-[96vw] rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); closeAllDrops(); }}>
         
         {/* Header Superior Fijo */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
@@ -685,7 +685,7 @@ export default function ModalNuevoPedido({
         <form onSubmit={handleSubmit} className="overflow-y-auto p-5 sm:p-6 space-y-5 text-xs flex-1 bg-[#f4f7fc]/50">
           
           {/* 1. Datos del Cliente */}
-          <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-4">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
               1. Datos del Cliente
             </span>
@@ -849,7 +849,7 @@ export default function ModalNuevoPedido({
               );
 
               return (
-                <div key={pIdx} className="bg-white p-5 rounded-3xl border border-gray-100 space-y-4 shadow-sm">
+                <div key={pIdx} className="bg-white p-5 rounded-2xl border border-gray-100 space-y-4 shadow-sm">
                   
                   {/* Cabecera del Producto */}
                   <div className="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -897,7 +897,7 @@ export default function ModalNuevoPedido({
                       {openCatalogoDrop === pIdx && (filteredCat.length > 0 || clienteProductosRecurrentes.length > 0) && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-3xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-2 z-50 max-h-64 overflow-y-auto animate-modal-in divide-y divide-gray-100"
+                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-2 z-50 max-h-64 overflow-y-auto animate-modal-in divide-y divide-gray-100"
                         >
                           {/* Sección Desplegable de Pedidos Recurrentes del Cliente */}
                           {clienteProductosRecurrentes.length > 0 && (
@@ -1431,7 +1431,7 @@ export default function ModalNuevoPedido({
           </div>
 
           {/* Términos y Condiciones (Opcional) */}
-          <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-3">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">

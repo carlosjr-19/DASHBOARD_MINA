@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   FileSpreadsheet, 
   Upload, 
@@ -237,7 +237,7 @@ export default function ResicoDeclaracionView() {
   return (
     <div className="space-y-5">
       {/* Banner Informativo: Contabilidad Fiscal Estricta (Solo Facturas CFDI) */}
-      <div className="bg-blue-50/70 border border-blue-200 rounded-3xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+      <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-2xl bg-[#173865] flex items-center justify-center text-white shrink-0 font-black text-sm shadow-sm">
             SAT
@@ -257,7 +257,7 @@ export default function ResicoDeclaracionView() {
       </div>
 
       {/* Barra superior de control y acciones */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold uppercase text-gray-500">Año:</span>
@@ -317,7 +317,7 @@ export default function ResicoDeclaracionView() {
       </div>
 
       {/* GRÁFICA COMPARATIVA MENSUAL */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+      <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3">
           <div>
             <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
@@ -391,7 +391,7 @@ export default function ResicoDeclaracionView() {
 
       {/* KPIS DEL MES SELECCIONADO */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all">
+        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase tracking-wider">
             <span>Ventas del Mes</span>
             <ArrowDownLeft className="w-4 h-4 text-green-600" />
@@ -404,7 +404,7 @@ export default function ResicoDeclaracionView() {
           </span>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all">
+        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase tracking-wider">
             <span>Gastos del Mes</span>
             <ArrowUpRight className="w-4 h-4 text-red-600" />
@@ -417,7 +417,7 @@ export default function ResicoDeclaracionView() {
           </span>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm hover:shadow-md transition-all">
+        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all">
           <div className="flex items-center justify-between text-gray-500 text-xs font-bold uppercase tracking-wider">
             <span>Ganancia Neta</span>
             <DollarSign className="w-4 h-4 text-[#173865]" />
@@ -432,7 +432,7 @@ export default function ResicoDeclaracionView() {
           </span>
         </div>
 
-        <div className="bg-[#173865] text-white rounded-3xl p-5 shadow-lg hover:shadow-xl transition-all">
+        <div className="bg-[#173865] text-white rounded-2xl p-5 shadow-lg hover:shadow-xl transition-all">
           <div className="flex items-center justify-between text-blue-200 text-xs font-bold uppercase tracking-wider">
             <span>Impuestos Estimados SAT</span>
             <ShieldCheck className="w-4 h-4 text-blue-200" />
@@ -448,7 +448,7 @@ export default function ResicoDeclaracionView() {
 
       {/* DESGLOSE FISCAL RESICO: ISR E IVA */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-gray-100 pb-3">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#173865] flex items-center justify-center font-black text-xs">
@@ -524,7 +524,7 @@ export default function ResicoDeclaracionView() {
           </div>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-gray-100 pb-3">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#173865] flex items-center justify-center font-black text-xs">
@@ -597,7 +597,7 @@ export default function ResicoDeclaracionView() {
       </div>
 
       {/* GUÍA DEL CONTADOR */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+      <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <h4 className="text-sm font-bold text-gray-900 flex items-center gap-2">
             <HelpCircle className="w-4 h-4 text-[#173865]" />
@@ -650,7 +650,7 @@ export default function ResicoDeclaracionView() {
       </div>
 
       {/* LISTADO DE FACTURAS */}
-      <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm space-y-4">
+      <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
           <div className="flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#173865]" />
@@ -778,7 +778,7 @@ export default function ResicoDeclaracionView() {
       {/* MODAL: SUBIR ARCHIVOS XML */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={() => { setShowUploadModal(false); setUploadStatus(null); }}>
-          <div className="bg-white border border-gray-100 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl relative my-6 animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white border border-gray-100 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl relative my-6 animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -842,7 +842,7 @@ export default function ResicoDeclaracionView() {
                 </div>
               </div>
 
-              <label className="border-2 border-dashed border-gray-200 hover:border-[#173865] rounded-3xl p-6 flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-blue-50/40 transition-all text-center">
+              <label className="border-2 border-dashed border-gray-200 hover:border-[#173865] rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer bg-gray-50 hover:bg-blue-50/40 transition-all text-center">
                 <Upload className="w-8 h-8 text-[#173865] mb-2" />
                 <span className="text-xs font-bold text-gray-800">
                   Seleccionar o arrastrar archivo XML
@@ -952,7 +952,7 @@ export default function ResicoDeclaracionView() {
       {/* MODAL: REGISTRO MANUAL DE FACTURA */}
       {showManualModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={() => setShowManualModal(false)}>
-          <div className="bg-white border border-gray-100 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl relative my-6 animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white border border-gray-100 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl relative my-6 animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">

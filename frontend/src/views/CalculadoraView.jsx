@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   Calculator, 
   Plus, 
@@ -141,7 +141,7 @@ export default function CalculadoraView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
         {/* Left Column: Base de Materiales */}
-        <div className="lg:col-span-7 bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
             <div>
               <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
@@ -258,7 +258,7 @@ export default function CalculadoraView({
         </div>
 
         {/* Right Column: Calculadora Rápida */}
-        <div className="lg:col-span-5 bg-gradient-to-b from-white to-blue-50/70 dark:from-gray-900 dark:to-gray-900 rounded-3xl shadow-sm border border-blue-100 dark:border-gray-800 p-6 space-y-4">
+        <div className="lg:col-span-5 bg-gradient-to-b from-white to-blue-50/70 dark:from-gray-900 dark:to-gray-900 rounded-2xl shadow-sm border border-blue-100 dark:border-gray-800 p-6 space-y-4">
           <div className="flex items-center gap-3 pb-2">
             <div className="w-9 h-9 bg-blue-100 text-[#173865] rounded-full flex items-center justify-center shadow-sm">
               <Calculator className="w-4 h-4" />
@@ -400,7 +400,7 @@ export default function CalculadoraView({
           </div>
 
           {/* Tarjeta de Resultados Compacta */}
-          <div className="rounded-3xl bg-[#173865] p-5 text-white shadow-lg space-y-3">
+          <div className="rounded-2xl bg-[#173865] p-5 text-white shadow-lg space-y-3">
             <div className="grid grid-cols-2 gap-3 text-center">
               <div className="bg-white/10 p-3 rounded-2xl border border-white/15">
                 <span className="text-[10px] uppercase font-bold text-blue-200 tracking-wider block mb-0.5">
@@ -456,7 +456,7 @@ export default function CalculadoraView({
       {/* Modal para Agregar Material */}
       {showAddMat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddMat(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h3 className="font-black text-gray-900 text-lg">Agregar Material Base</h3>
               <button

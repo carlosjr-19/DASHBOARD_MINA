@@ -361,65 +361,69 @@ export default function ProveedoresView({
 
   return (
     <div className="w-full space-y-4">
-      {/* Barra de Búsqueda, Filtros y Nuevo Proveedor en UNA SOLA LÍNEA */}
-      <div className="bg-white dark:bg-gray-900 p-2.5 sm:p-4 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {/* Barra de búsqueda */}
-          <div className="relative min-w-[140px] sm:min-w-[200px] flex-1 shrink-0">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:ring-2 focus:ring-[#173865]/20 focus:bg-white dark:focus:bg-gray-800 rounded-xl pl-9 pr-8 py-2 text-gray-800 dark:text-gray-100 focus:outline-none transition text-xs font-medium"
-            />
-            {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
-                title="Limpiar búsqueda"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
+      {/* Barra de Búsqueda completa arriba y Filtros con botón + abajo */}
+      <div className="bg-white dark:bg-gray-900 p-3 sm:p-4 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-2.5">
+        {/* Barra de búsqueda completa que abarca todo el ancho */}
+        <div className="relative w-full">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 focus:border-[#173865] focus:ring-2 focus:ring-[#173865]/20 focus:bg-white dark:focus:bg-gray-800 rounded-xl pl-9 pr-8 py-2 text-gray-800 dark:text-gray-100 focus:outline-none transition text-xs font-medium"
+          />
+          {searchTerm && (
+            <button 
+              onClick={() => setSearchTerm('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+              title="Limpiar búsqueda"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Fila inferior: Ubicación, Proveedor y a la derecha el botón + para no requerir scroll */}
+        <div className="flex items-center gap-2 justify-between w-full">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            {/* Pastilla directa de Ubicación */}
+            <div className="min-w-0 flex-1 sm:flex-initial">
+              <PillSelect
+                value={filtroUbicacion}
+                onChange={setFiltroUbicacion}
+                options={ubicacionesList}
+                menuMinWidth={180}
+                className="w-full sm:w-auto px-3 py-2 text-xs font-bold justify-between"
+              />
+            </div>
+
+            {/* Pastilla directa de Proveedor */}
+            <div className="min-w-0 flex-1 sm:flex-initial">
+              <PillSelect
+                value={filtroProveedor}
+                onChange={setFiltroProveedor}
+                options={proveedoresList}
+                menuMinWidth={180}
+                className="w-full sm:w-auto px-3 py-2 text-xs font-bold justify-between"
+              />
+            </div>
           </div>
 
-          {/* Pastilla directa de Ubicación */}
-          <div className="shrink-0">
-            <PillSelect
-              value={filtroUbicacion}
-              onChange={setFiltroUbicacion}
-              options={ubicacionesList}
-              menuMinWidth={190}
-              className="px-3.5 py-2 text-xs font-bold"
-            />
-          </div>
-
-          {/* Pastilla directa de Proveedor */}
-          <div className="shrink-0">
-            <PillSelect
-              value={filtroProveedor}
-              onChange={setFiltroProveedor}
-              options={proveedoresList}
-              menuMinWidth={190}
-              className="px-3.5 py-2 text-xs font-bold"
-            />
-          </div>
-
-          {/* Botón Nuevo proveedor al lado en la misma línea */}
+          {/* Botón con el símbolo de más a la derecha */}
           <button
             onClick={handleOpenNew}
-            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0 whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-3 py-2 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-sm hover:shadow transition-all active:scale-95 shrink-0"
+            title="Añadir nuevo proveedor"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Nuevo proveedor</span>
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Nuevo proveedor</span>
           </button>
         </div>
       </div>
 
       {/* Contenido: Si se busca por producto o texto, mostrar directamente la lista de productos encontrados */}
       {searchTerm.trim() ? (
-        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -541,7 +545,7 @@ export default function ProveedoresView({
         </div>
       ) : (
         /* Tabla agrupada por proveedor con acordeón para productos */
-        <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -759,7 +763,7 @@ export default function ProveedoresView({
       {/* MODAL 1: Registrar nuevo producto / proveedor (con autocompletado inteligente) */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[85vh] sm:max-h-[90vh] flex flex-col my-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[85vh] sm:max-h-[90vh] flex flex-col my-auto">
             <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
@@ -940,7 +944,7 @@ export default function ProveedoresView({
       {/* MODAL 2: Editar Proveedor desde Afuera (Actualiza datos de contacto y ubicación de todos sus productos) */}
       {isEditGroupModalOpen && editingGroup && (
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150 overflow-y-auto">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 flex flex-col my-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-[92vw] sm:w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 flex flex-col my-auto">
             <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
@@ -1025,7 +1029,7 @@ export default function ProveedoresView({
       {/* Modal para ver comentario completo */}
       {viewCommentItem && (
         <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 space-y-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-blue-50 text-[#173865] flex items-center justify-center">
