@@ -275,7 +275,7 @@ export default function ClientesView({
       </div>
 
       {/* Clients Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
         {filtered.length > 0 ? (
           filtered.map((cli, idx) => (
             <div 
@@ -329,20 +329,22 @@ export default function ClientesView({
               </div>
 
               {/* Metrics */}
-              <div className="grid grid-cols-3 gap-1 bg-gray-50 dark:bg-gray-800/60 p-2.5 rounded-2xl border border-gray-100 dark:border-gray-800 text-center text-xs mt-1">
-                <div>
-                  <span className="text-[9px] text-gray-500 font-bold block uppercase">Pedidos</span>
-                  <span className="font-bold text-gray-800 dark:text-gray-200 text-xs">{cli.pedidos || 0}</span>
+              <div className="grid grid-cols-3 gap-1 bg-gray-50 dark:bg-gray-800/60 p-2 sm:p-2.5 rounded-xl border border-gray-100 dark:border-gray-800 text-center text-xs mt-1">
+                <div className="min-w-0 px-0.5">
+                  <span className="text-[9px] text-gray-500 font-bold block uppercase truncate">Pedidos</span>
+                  <span className="font-bold text-gray-800 dark:text-gray-200 text-xs block truncate">{cli.pedidos || 0}</span>
                 </div>
-                <div className="border-x border-gray-200 dark:border-gray-700">
-                  <span className="text-[9px] text-gray-500 font-bold block uppercase">Deuda</span>
-                  <span className={`font-bold text-xs ${cli.deuda > 0 ? 'text-red-600' : 'text-gray-500'}`}>
+                <div className="min-w-0 px-0.5 border-x border-gray-200 dark:border-gray-700">
+                  <span className="text-[9px] text-gray-500 font-bold block uppercase truncate">Deuda</span>
+                  <span className={`font-bold text-[11px] sm:text-xs block truncate ${cli.deuda > 0 ? 'text-red-600' : 'text-gray-500'}`} title={formatMoney(cli.deuda)}>
                     {formatMoney(cli.deuda)}
                   </span>
                 </div>
-                <div>
-                  <span className="text-[9px] text-gray-500 font-bold block uppercase">Ganancia</span>
-                  <span className="font-black text-xs text-green-600">{formatMoney(cli.ganancia)}</span>
+                <div className="min-w-0 px-0.5">
+                  <span className="text-[9px] text-gray-500 font-bold block uppercase truncate">Ganancia</span>
+                  <span className="font-bold text-green-600 text-[11px] sm:text-xs block truncate" title={formatMoney(cli.ganancia)}>
+                    {formatMoney(cli.ganancia)}
+                  </span>
                 </div>
               </div>
             </div>

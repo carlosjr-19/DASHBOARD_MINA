@@ -218,7 +218,7 @@ export default function GeneralView({
   return (
     <div className="w-full space-y-5">
       {/* 4 Cuadros Superiores Clave (Resumen General) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {/* Cuadro 1: Pendiente por Cobrar */}
         <div 
           onClick={() => setShowCobranzaModal(true)}
@@ -233,7 +233,7 @@ export default function GeneralView({
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-gray-100 block">
+            <span className="text-xl sm:text-2xl xl:text-3xl font-black text-gray-900 dark:text-gray-100 block truncate" title={formatMoney(totalPorCobrar)}>
               {formatMoney(totalPorCobrar)}
             </span>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -263,10 +263,12 @@ export default function GeneralView({
             </div>
           </div>
           <div className="mt-2">
-            <span className="text-2xl sm:text-3xl font-black text-amber-800 dark:text-amber-400 block">
-              {formatMoney(mensualidadMSIEsteMes)}
-              <span className="text-xs font-bold text-gray-400 ml-1">/ mes</span>
-            </span>
+            <div className="flex items-baseline gap-1 truncate">
+              <span className="text-xl sm:text-2xl xl:text-3xl font-black text-amber-800 dark:text-amber-400">
+                {formatMoney(mensualidadMSIEsteMes)}
+              </span>
+              <span className="text-xs font-bold text-gray-400">/ mes</span>
+            </div>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
               <span className="text-xs font-semibold text-gray-500">
                 Deuda total diferida: <strong className="text-gray-800 dark:text-gray-200">{formatMoney(deudaTotalMSI)}</strong>

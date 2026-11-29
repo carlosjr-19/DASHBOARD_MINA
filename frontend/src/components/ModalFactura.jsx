@@ -40,7 +40,7 @@ export default function ModalFactura({ order, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md sm:max-w-lg max-h-[90dvh] rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100">
           <div>
             <h3 className="font-black text-gray-900 text-lg">

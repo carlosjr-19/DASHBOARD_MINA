@@ -431,10 +431,10 @@ export default function PendientesView({
       </div>
 
       {/* Lista de Cuadros de Pendientes */}
-      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
+      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-x-auto shadow-sm">
         {/* Cabecera de columnas para versión web / escritorio */}
         {filtered.length > 0 && (
-          <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(105px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40">
+          <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(100px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40 min-w-[650px] sm:min-w-0">
             <div className="text-center"></div>
             <div className="pl-1">Título</div>
             <div className="text-center">Fecha máxima</div>
@@ -508,7 +508,7 @@ export default function PendientesView({
                   {/* ========================================================= */}
                   {/* VERSIÓN ESCRITORIO / WEB (hidden sm:grid): 6 COLUMNAS */}
                   {/* ========================================================= */}
-                  <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(105px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 w-full">
+                  <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(100px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 w-full min-w-[650px] sm:min-w-0">
                     {/* 1. Columna: Checklist */}
                     <div className="flex items-center justify-center">
                       <button
@@ -547,15 +547,16 @@ export default function PendientesView({
                       )}
                     </div>
 
-                    {/* 3. Columna: Fecha máxima (centrada y cercana al título) */}
+                    {/* 3. Columna: Fecha máxima (sin icono para garantizar una sola línea) */}
                     <div className="flex items-center justify-center text-center">
                       {item.fechaEntrega ? (
-                        <div className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-lg bg-gray-50 dark:bg-gray-800 border border-gray-200/70 dark:border-gray-700/70 ${
-                          isOverdue ? 'text-red-600 font-bold bg-red-50 border-red-200' : 'text-gray-700 dark:text-gray-300'
+                        <span className={`inline-block whitespace-nowrap font-mono text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg border ${
+                          isOverdue 
+                            ? 'text-red-600 bg-red-50 border-red-200' 
+                            : 'text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border-gray-200/70 dark:border-gray-700/70'
                         }`}>
-                          <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
-                          <span>{item.fechaEntrega}</span>
-                        </div>
+                          {item.fechaEntrega}
+                        </span>
                       ) : (
                         <span className="text-gray-300 dark:text-gray-600 text-xs font-medium">-</span>
                       )}
@@ -842,7 +843,7 @@ export default function PendientesView({
       {/* MODAL: BITÁCORA Y SEGUIMIENTO */}
       {bitacoraItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setBitacoraItem(null)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-2xl sm:max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -919,7 +920,7 @@ export default function PendientesView({
             </div>
 
             {/* Historial de Comentarios */}
-            <div className="p-5 overflow-y-auto space-y-2 h-[195px] max-h-[195px]">
+            <div className="p-5 overflow-y-auto space-y-2 h-[220px] sm:h-[300px] max-h-[45vh]">
               {(!bitacoraItem.comentarios || bitacoraItem.comentarios.length === 0) ? (
                 <div className="text-center py-8 text-gray-400 text-xs">
                   <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-40" />

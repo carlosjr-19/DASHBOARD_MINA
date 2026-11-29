@@ -110,7 +110,7 @@ export default function ModalNuevoPendientePedido({
 
   return (
     <div className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-2.5 sm:p-4 animate-in fade-in duration-150 overflow-y-auto overflow-x-hidden">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-lg p-4 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col my-auto overflow-x-hidden min-w-0">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-lg sm:max-w-xl p-5 sm:p-7 shadow-2xl border border-gray-100 dark:border-gray-800 animate-in zoom-in-95 duration-150 max-h-[90dvh] flex flex-col my-auto overflow-x-hidden min-w-0">
         {/* Cabecera del Modal */}
         <div className="flex items-center justify-between pb-3.5 border-b border-gray-100 dark:border-gray-800 mb-4 shrink-0 min-w-0">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
