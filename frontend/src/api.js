@@ -133,6 +133,17 @@ export const api = {
     return res.json();
   },
 
+  async revertirMovimiento(id) {
+    const res = await fetch(`${BASE_URL}/finanzas/movimientos/${id}/revertir`, {
+      method: 'PUT'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Error al revertir movimiento');
+    }
+    return res.json();
+  },
+
   // Recolecciones
   async getRecolecciones() {
     const res = await fetch(`${BASE_URL}/finanzas/recolecciones`);

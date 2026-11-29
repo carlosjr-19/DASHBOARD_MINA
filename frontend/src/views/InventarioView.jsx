@@ -72,9 +72,36 @@ export default function InventarioView({
   const [stock, setStock] = useState('');
   const [alerta, setAlerta] = useState('5');
   const [estado, setEstado] = useState('Operativo');
-  const [fechaAdquisicion, setFechaAdquisicion] = useState('');
+  const [fechaAdquisicion, setFechaAdquisicion] = useState(() => new Date().toISOString().split('T')[0]);
   const [notas, setNotas] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const formatPrecioMX = (val) => {
+    if (val === '' || val === null || val === undefined) return '';
+    const num = parseFloat(String(val).replace(/,/g, ''));
+    if (isNaN(num)) return String(val);
+    return num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  const handlePrecioChange = (e) => {
+    const raw = e.target.value;
+    const clean = raw.replace(/[^0-9.]/g, '');
+    const parts = clean.split('.');
+    const sanitized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : clean;
+    setPrecio(sanitized);
+  };
+
+  const handlePrecioBlur = () => {
+    if (precio !== '') {
+      setPrecio(formatPrecioMX(precio));
+    }
+  };
+
+  const handlePrecioFocus = () => {
+    if (precio) {
+      setPrecio(String(precio).replace(/,/g, ''));
+    }
+  };
 
   // Campos de pago y vinculación con Tarjetas / MSI
   const METODOS_PAGO_OPCIONES = [
@@ -168,7 +195,7 @@ export default function InventarioView({
       setNombre(item.nombre || '');
       setCategoria(item.categoria || (t === 'MAQUINARIA' ? 'Maquinaria y equipo' : t === 'COMPRA' ? 'Compras generales' : 'Insumos'));
       setProveedor(item.proveedor || '');
-      setPrecio(item.precio !== undefined ? item.precio : '');
+      setPrecio(item.precio !== undefined ? formatPrecioMX(item.precio) : '');
       setStock(item.stock !== undefined ? item.stock : '');
       setAlerta(item.alerta !== undefined ? item.alerta : '5');
       setEstado(item.estado || 'Operativo');
@@ -181,7 +208,7 @@ export default function InventarioView({
       const mInteres = item.montoIntereses ? String(item.montoIntereses) : '';
       setMontoIntereses(mInteres);
       if (mInteres && item.precio) {
-        setTasaInteres(((parseFloat(mInteres) / parseFloat(item.precio)) * 100).toFixed(1));
+        setTasaInteres(((parseFloat(mInteres) / (parseFloat(String(item.precio).replace(/,/g, '')) || 1)) * 100).toFixed(1));
       } else {
         setTasaInteres('');
       }
@@ -216,9 +243,11 @@ export default function InventarioView({
 
   const isTDC = ['NU TDC', 'PLATA TDC', 'MERCADO PAGO'].includes(metodoPago);
 
+  const getCleanPrecioNum = () => parseFloat(String(precio).replace(/,/g, '')) || 0;
+
   const handleTasaInteresChange = (val) => {
     setTasaInteres(val);
-    const p = parseFloat(precio) || 0;
+    const p = getCleanPrecioNum();
     if (p > 0 && val !== '') {
       const t = parseFloat(val) || 0;
       setMontoIntereses(((p * t) / 100).toFixed(2));
@@ -229,7 +258,7 @@ export default function InventarioView({
 
   const handleMontoInteresesChange = (val) => {
     setMontoIntereses(val);
-    const p = parseFloat(precio) || 0;
+    const p = getCleanPrecioNum();
     if (p > 0 && val !== '') {
       const m = parseFloat(val) || 0;
       setTasaInteres(((m / p) * 100).toFixed(1));
@@ -239,7 +268,7 @@ export default function InventarioView({
   };
 
   // Cálculo de mensualidad estimada en tiempo real
-  const calcPrecioBase = parseFloat(precio) || 0;
+  const calcPrecioBase = getCleanPrecioNum();
   const calcInteres = conIntereses ? (parseFloat(montoIntereses) || 0) : 0;
   const calcTotalFinal = calcPrecioBase + calcInteres;
   const calcPlazoNum = Math.max(1, parseInt(plazoMeses) || 1);
@@ -257,7 +286,7 @@ export default function InventarioView({
         tipo: formTipo,
         categoria: categoria.trim(),
         proveedor: proveedor.trim() || 'Propio',
-        precio: parseFloat(precio) || 0,
+        precio: getCleanPrecioNum(),
         stock: parseFloat(stock) || 0,
         alerta: formTipo === 'INSUMO' ? (parseFloat(alerta) || 5) : 0,
         estado: estado || 'Operativo',
@@ -962,20 +991,33 @@ export default function InventarioView({
                 </div>
               </div>
 
-              {/* Nombre */}
-              <div>
-                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                  {formTipo === 'INSUMO' && 'Nombre del insumo'}
-                  {formTipo === 'COMPRA' && 'Nombre del artículo o producto'}
-                  {formTipo === 'MAQUINARIA' && 'Nombre de la herramienta o equipo'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                />
+              {/* Nombre y Fecha de compra en dos columnas */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    {formTipo === 'INSUMO' && 'Nombre del insumo'}
+                    {formTipo === 'COMPRA' && 'Nombre del artículo o producto'}
+                    {formTipo === 'MAQUINARIA' && 'Nombre de la herramienta o equipo'}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                  />
+                </div>
+
+                <div className="min-w-0 w-full">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    Fecha de compra
+                  </label>
+                  <PillDatePicker
+                    value={fechaAdquisicion}
+                    onChange={setFechaAdquisicion}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
+                  />
+                </div>
               </div>
 
               {/* Categoría y Proveedor */}
@@ -1016,12 +1058,13 @@ export default function InventarioView({
                     {formTipo === 'MAQUINARIA' ? 'Costo de adquisición ($)' : 'Costo unitario ($)'}
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={precio}
-                    onChange={(e) => setPrecio(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
+                    onChange={handlePrecioChange}
+                    onBlur={handlePrecioBlur}
+                    onFocus={handlePrecioFocus}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white font-mono"
                   />
                 </div>
 
@@ -1122,13 +1165,66 @@ export default function InventarioView({
                           </div>
                         </div>
 
-                        {/* Plazo en meses (input libre) */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
+                        {/* Plazo en meses, Tasa e Interés */}
+                        {conIntereses ? (
+                          <div className="grid grid-cols-12 gap-2.5 items-end">
+                            <div className="col-span-4 sm:col-span-3">
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap truncate">
+                                Plazo a meses
+                              </label>
+                              <div className="relative">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  value={plazoMeses}
+                                  onChange={(e) => setPlazoMeses(e.target.value)}
+                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-gray-800 dark:text-gray-100 pl-3 pr-8 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                />
+                                <span className="absolute right-2 top-2 text-[11px] font-semibold text-gray-400">
+                                  m
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="col-span-4 sm:col-span-4">
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap">
+                                Tasa (%)
+                              </label>
+                              <div className="relative">
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  value={tasaInteres}
+                                  onChange={(e) => handleTasaInteresChange(e.target.value)}
+                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-3 pr-6 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                                />
+                                <span className="absolute right-2.5 top-2 text-xs font-semibold text-gray-400">
+                                  %
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="col-span-4 sm:col-span-5">
+                              <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 whitespace-nowrap">
+                                Interés ($)
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                value={montoIntereses}
+                                onChange={(e) => handleMontoInteresesChange(e.target.value)}
+                                className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-3 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="max-w-xs">
                             <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                               Plazo a meses
                             </label>
-                            <div className="relative">
+                            <div className="relative w-36">
                               <input
                                 type="number"
                                 min="1"
@@ -1141,138 +1237,27 @@ export default function InventarioView({
                               </span>
                             </div>
                           </div>
-
-                          {conIntereses && (
-                            <div className="grid grid-cols-2 gap-2">
-                              <div>
-                                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                                  Tasa interés (%)
-                                </label>
-                                <div className="relative">
-                                  <input
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    value={tasaInteres}
-                                    onChange={(e) => handleTasaInteresChange(e.target.value)}
-                                    className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 pl-4 pr-7 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
-                                  />
-                                  <span className="absolute right-2.5 top-2 text-xs font-semibold text-gray-400">
-                                    %
-                                  </span>
-                                </div>
-                              </div>
-                              <div>
-                                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                                  Interés en pesos ($)
-                                </label>
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  value={montoIntereses}
-                                  onChange={(e) => handleMontoInteresesChange(e.target.value)}
-                                  className="w-full bg-white dark:bg-gray-900 text-xs font-bold text-red-600 px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865]"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Resumen de cálculo y aviso de vinculación */}
-                        <div className="p-2.5 bg-white dark:bg-gray-900 border border-blue-200 dark:border-gray-700 rounded-2xl flex items-center justify-between">
-                          <div>
-                            <span className="text-[10px] uppercase font-bold text-gray-400 block">Pago mensual</span>
-                            <span className="text-sm font-black text-[#173865] dark:text-blue-300">
-                              {formatMoney(parseFloat(calcPagoMensual))} / mes
-                            </span>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-[10px] uppercase font-bold text-gray-400 block">
-                              {conIntereses ? 'Total con intereses' : 'Total a pagar'}
-                            </span>
-                            <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                              {formatMoney(calcTotalFinal)}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-[11px] text-[#173865] dark:text-blue-300 font-semibold">
-                          <Check className="w-3.5 h-3.5 text-green-600 shrink-0" />
-                          <span>Se sincronizará automáticamente en Cuentas &gt; Tarjetas &amp; MSI.</span>
-                        </div>
+                        )}
                       </div>
                     )}
                   </div>
                 )}
               </div>
 
-              {/* Alerta de Stock o Condición */}
-              {formTipo === 'MAQUINARIA' ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Condición o estado operativo
-                    </label>
-                    <PillSelect
-                      value={estado}
-                      onChange={(val) => setEstado(val)}
-                      options={[
-                        { value: 'Excelente', label: 'Excelente' },
-                        { value: 'Operativo', label: 'Operativo' },
-                        { value: 'En Mantenimiento', label: 'En mantenimiento' }
-                      ]}
-                    />
-                  </div>
-
-                  <div className="min-w-0 w-full">
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Fecha de compra
-                    </label>
-                    <PillDatePicker
-                      value={fechaAdquisicion}
-                      onChange={setFechaAdquisicion}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
-                    />
-                  </div>
-                </div>
-              ) : formTipo === 'COMPRA' ? (
-                <div className="min-w-0 w-full">
+              {/* Alerta de Stock solo para Insumos */}
+              {formTipo === 'INSUMO' && (
+                <div className="w-full sm:w-1/2">
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                    Fecha de compra
+                    Alerta de stock mínimo
                   </label>
-                  <PillDatePicker
-                    value={fechaAdquisicion}
-                    onChange={setFechaAdquisicion}
-                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={alerta}
+                    onChange={(e) => setAlerta(e.target.value)}
+                    className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
                   />
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="min-w-0 w-full">
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Alerta de stock mínimo
-                    </label>
-                    <input
-                      type="number"
-                      step="any"
-                      min="0"
-                      value={alerta}
-                      onChange={(e) => setAlerta(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white"
-                    />
-                  </div>
-
-                  <div className="min-w-0 w-full">
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Fecha de compra
-                    </label>
-                    <PillDatePicker
-                      value={fechaAdquisicion}
-                      onChange={setFechaAdquisicion}
-                      className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-4 py-2.5 rounded-full border border-gray-200 dark:border-gray-700"
-                    />
-                  </div>
                 </div>
               )}
 

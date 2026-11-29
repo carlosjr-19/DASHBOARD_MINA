@@ -20,7 +20,8 @@ import {
   Target,
   Sparkles,
   AlertCircle,
-  ArrowUp
+  ArrowUp,
+  RotateCcw
 } from 'lucide-react';
 import ResicoDeclaracionView from '../components/ResicoDeclaracionView';
 import TarjetasCreditoView from '../components/TarjetasCreditoView';
@@ -51,7 +52,9 @@ export default function FinanzasView({
   onOpenIngreso, 
   onOpenEgreso, 
   onOpenRecoleccion,
+  onDeleteMovimiento,
   onCancelMovimiento,
+  onRevertirMovimiento,
   onDeleteRecoleccion,
   onRefreshData
 }) {
@@ -75,10 +78,26 @@ export default function FinanzasView({
       .catch(() => {});
   }, []);
 
+  const handleRevertir = async (mov) => {
+    if (window.confirm('¿Deseas revertir la cancelación y reactivar este movimiento de caja?')) {
+      try {
+        if (onRevertirMovimiento) {
+          await onRevertirMovimiento(mov.id);
+        } else {
+          await api.revertirMovimiento(mov.id);
+          if (onRefreshData) await onRefreshData();
+        }
+      } catch (err) {
+        alert('Error al reactivar movimiento: ' + (err.message || ''));
+      }
+    }
+  };
+
   const normalizeCategoria = (cat) => {
     if (!cat) return 'Otros';
     if (cat.startsWith('Alimentos')) return 'Alimentos';
     if (cat.startsWith('Otros')) return 'Otros';
+    if (cat.toLowerCase().includes('tarjeta') || cat.toLowerCase().includes('tdc')) return 'Pago de TDC';
     return cat;
   };
 
@@ -86,6 +105,14 @@ export default function FinanzasView({
     let text = mov.detalle || mov.motivo || '';
     text = text.replace(/\s*\(\d+\s*conceptos?\)/gi, '');
     
+    const catNorm = (mov.categoria || '').toLowerCase();
+    const textLower = text.toLowerCase();
+    if (catNorm.includes('tarjeta') || catNorm.includes('tdc') || textLower.startsWith('pago tarjeta')) {
+      let clean = text.split('|')[0].trim();
+      clean = clean.replace(/\s*\([^)]*\)/g, '').trim();
+      return clean.toUpperCase();
+    }
+
     const insMatch = text.match(/Insumos\s+(?:del\s+pedido\s+)?([A-Z0-9-]+)(?:\s*\(([^)]+)\))?/i);
     if (insMatch) {
       const ped = insMatch[1];
@@ -238,6 +265,8 @@ export default function FinanzasView({
         return 'bg-purple-50 text-purple-800 border-purple-200';
       case 'Recolección':
         return 'bg-yellow-50 text-yellow-800 border-yellow-200';
+      case 'Pago de TDC':
+        return 'bg-blue-50 text-blue-800 border-blue-200';
       case 'Otros':
       default:
         return 'bg-gray-100 text-gray-700 border-gray-200';
@@ -816,7 +845,7 @@ export default function FinanzasView({
                                 }`}>
                                   {formatDescripcion(mov)}
                                 </span>
-                                {mov.nota && (
+                                {mov.nota && !((mov.categoria || '').toLowerCase().includes('tdc') || (mov.categoria || '').toLowerCase().includes('tarjeta') || (mov.detalle || '').toLowerCase().startsWith('pago tarjeta')) && (
                                   <span className={`text-xs italic ${isCancelado ? 'line-through text-gray-400' : 'text-amber-700'}`}>
                                     ({mov.nota})
                                   </span>
@@ -869,9 +898,14 @@ export default function FinanzasView({
                                 <Ban className="w-3.5 h-3.5" />
                               </button>
                             ) : (
-                              <span className="text-[10px] font-bold uppercase text-gray-400 px-2 py-0.5 rounded-lg bg-gray-200/80">
-                                Anulado
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleRevertir(mov)}
+                                className="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-600 inline-flex items-center justify-center transition-colors shadow-xs"
+                                title="Revertir cancelación (reactivar movimiento)"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </button>
                             )}
                           </td>
                         </tr>

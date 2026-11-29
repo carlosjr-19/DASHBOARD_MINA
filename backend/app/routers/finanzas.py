@@ -295,6 +295,50 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
     db.commit()
     return {"status": "success", "id": mov_id}
 
+@router.put("/movimientos/{mov_id}/revertir")
+def revertir_movimiento(mov_id: str, db: Session = Depends(get_db)):
+    if mov_id.startswith("GRP-"):
+        parts = mov_id.split("-")
+        if len(parts) >= 3:
+            ped_id = parts[1]
+            cta = parts[2].replace("_", " ")
+            movs = db.query(models.MovimientoCaja).filter(
+                models.MovimientoCaja.pedido_id == ped_id,
+                models.MovimientoCaja.cuenta == cta,
+                models.MovimientoCaja.es_egreso_pedido == True
+            ).all()
+            if not movs:
+                raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+            for m in movs:
+                m.cancelado = False
+                m.cancelado_motivo = None
+                m.cancelado_por = None
+                m.cancelado_fecha = None
+            db.commit()
+            return {"status": "success", "id": mov_id}
+
+    mov = db.query(models.MovimientoCaja).filter(models.MovimientoCaja.id == mov_id).first()
+    if not mov:
+        raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+
+    mov.cancelado = False
+    mov.cancelado_motivo = None
+    mov.cancelado_por = None
+    mov.cancelado_fecha = None
+
+    # Si era un abono a pedido, restaurar en pedido.pagado y cliente.deuda
+    if mov.pedido_id and mov.tipo == "INGRESO":
+        ped = db.query(models.Pedido).filter(models.Pedido.id == mov.pedido_id).first()
+        if ped:
+            ped.pagado = (ped.pagado or 0.0) + mov.monto
+            if ped.cliente:
+                cl = db.query(models.Cliente).filter(models.Cliente.nombre == ped.cliente).first()
+                if cl:
+                    cl.deuda = max(0.0, (cl.deuda or 0.0) - mov.monto)
+
+    db.commit()
+    return {"status": "success", "id": mov_id}
+
 @router.get("/saldos")
 def obtener_saldos(db: Session = Depends(get_db)):
     movs = db.query(models.MovimientoCaja).all()

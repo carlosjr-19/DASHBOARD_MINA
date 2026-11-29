@@ -272,15 +272,15 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
         (c) => c.tarjetaId === tarjetaAPagar.id && comprasSeleccionadasPago[c.id] && c.estado !== 'LIQUIDADA' && c.mesesRestantes > 0
       );
 
-      const detalleEgreso = `Pago tarjeta ${nombreT} ${comprasAbonar.length > 0 ? `(${comprasAbonar.map(c => c.concepto).join(', ')})` : ''}`.trim();
+      const detalleEgreso = `Pago tarjeta ${nombreT}`.trim();
 
       await api.addMovimiento({
         tipo: 'EGRESO',
         cuenta: cuentaPago,
         monto: montoNum,
-        categoria: 'Pago de Tarjeta de Crédito',
+        categoria: 'Pago de TDC',
         detalle: detalleEgreso,
-        nota: notasPago.trim() || `Pago de tarjeta de crédito ${nombreT}`,
+        nota: '',
         fecha: fechaPago ? new Date(fechaPago + 'T12:00:00').toISOString() : new Date().toISOString()
       });
 

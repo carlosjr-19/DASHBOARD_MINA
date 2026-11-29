@@ -254,6 +254,11 @@ export default function App() {
     await fetchData();
   };
 
+  const handleRevertirMovimiento = async (id) => {
+    await api.revertirMovimiento(id);
+    await fetchData();
+  };
+
   const handleSaveRecoleccion = async (payload) => {
     await api.saveRecoleccion(payload);
     await fetchData();
@@ -593,6 +598,7 @@ export default function App() {
             onOpenRecoleccion={() => setIsRecoleccionOpen(true)}
             onDeleteMovimiento={handleDeleteMovimiento}
             onCancelMovimiento={handleCancelMovimiento}
+            onRevertirMovimiento={handleRevertirMovimiento}
             onDeleteRecoleccion={handleDeleteRecoleccion}
             onRefreshData={fetchData}
           />
