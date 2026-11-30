@@ -177,6 +177,20 @@ export const api = {
     return res.json();
   },
 
+  // Ticket Egreso Múltiple (Multidestino)
+  async addTicketEgresoMultiple(data) {
+    const res = await fetch(`${BASE_URL}/finanzas/ticket-egreso-multiple`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Error al guardar ticket de egreso múltiple');
+    }
+    return res.json();
+  },
+
   // Recolecciones
   async getRecolecciones() {
     const res = await fetch(`${BASE_URL}/finanzas/recolecciones`);

@@ -704,8 +704,10 @@ export default function App() {
         <ModalMovimientoCaja
           tipo={movimientoTipo}
           pedidos={pedidos}
+          inventario={inventario}
           onClose={() => setIsMovimientoOpen(false)}
           onSave={handleSaveMovimiento}
+          onRefreshData={fetchData}
         />
       )}
 

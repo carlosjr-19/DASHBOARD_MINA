@@ -495,4 +495,36 @@ class ProveedorInsumoCreateSchema(BaseModel):
     costo_referencia: Optional[float] = 0.0
     comentarios: Optional[str] = ""
 
+# --- TICKET EGRESO MULTIDESTINO ---
+
+class PartidaTicketSchema(BaseModel):
+    tipoDestino: str  # "PEDIDO", "INSUMO", "COMPRA", "HERRAMIENTA", "OPERATIVO"
+    monto: float
+    # Para PEDIDO:
+    pedidoId: Optional[str] = None
+    productoId: Optional[int] = None
+    productoNombre: Optional[str] = None
+    nombreInsumo: Optional[str] = None
+    # Para INSUMO:
+    insumoId: Optional[int] = None
+    insumoNombre: Optional[str] = None
+    cant: Optional[float] = 1.0
+    # Para COMPRA:
+    articulo: Optional[str] = None
+    motivo: Optional[str] = None
+    # Para HERRAMIENTA:
+    herramientaNombre: Optional[str] = None
+    herramientaCategoria: Optional[str] = "Herramienta"
+    # Para OPERATIVO:
+    categoriaOperativa: Optional[str] = "Otros"
+    conceptoOperativo: Optional[str] = None
+
+class TicketMultidestinoSchema(BaseModel):
+    montoTotal: float
+    cuenta: str
+    establecimiento: Optional[str] = ""
+    socioReembolso: Optional[str] = ""
+    fecha: Optional[str] = None
+    partidas: List[PartidaTicketSchema]
+
 

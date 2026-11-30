@@ -26,7 +26,8 @@ import {
   CheckCircle2,
   History,
   User,
-  Check
+  Check,
+  Receipt
 } from 'lucide-react';
 import ResicoDeclaracionView from '../components/ResicoDeclaracionView';
 import TarjetasCreditoView from '../components/TarjetasCreditoView';
@@ -981,6 +982,7 @@ export default function FinanzasView({
                     const isIng = mov.tipo === 'INGRESO';
                     const isGroup = mov.esGrupoInsumos && mov.insumos && mov.insumos.length > 0;
                     const hasTdcDesglose = Boolean(mov.desgloseTdc && Array.isArray(mov.desgloseTdc) && mov.desgloseTdc.length > 0);
+                    const isTicket = (mov.categoria === 'Ticket Multidestino') || Boolean(mov.desgloseTdc && mov.desgloseTdc.length > 0 && mov.desgloseTdc[0].tag);
                     const canExpand = isGroup || hasTdcDesglose;
                     const isExpanded = !!expandedGroups[mov.id];
                     const isCancelado = Boolean(mov.cancelado);
@@ -1175,8 +1177,85 @@ export default function FinanzasView({
                           </tr>
                         )}
 
+                        {/* Expandable Ticket Multidestino Sub-Table */}
+                        {hasTdcDesglose && isExpanded && isTicket && (
+                          <tr className="bg-purple-50/20 border-b border-gray-100">
+                            <td colSpan={8} className="p-3 pl-8 pr-4">
+                              <div className="rounded-2xl border border-purple-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
+                                <div className="px-4 py-2.5 bg-gradient-to-r from-purple-50 via-indigo-50 to-blue-50/40 border-b border-purple-100 flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <Receipt className="w-4 h-4 text-purple-700" />
+                                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">
+                                      Desglose de compras del ticket ({mov.desgloseTdc.length} partidas distribuidas)
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full">
+                                    1 solo cargo bancario
+                                  </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-left text-xs">
+                                    <thead>
+                                      <tr className="bg-gray-50/80 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                                        <th className="py-2.5 px-3 text-center w-8">#</th>
+                                        <th className="py-2.5 px-3">Módulo / Destino</th>
+                                        <th className="py-2.5 px-3">Concepto / Artículo</th>
+                                        <th className="py-2.5 px-3">Detalle / Destino</th>
+                                        <th className="py-2.5 px-4 text-center">Monto Asignado</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                      {mov.desgloseTdc.map((item, tIdx) => (
+                                        <tr key={tIdx} className="hover:bg-purple-50/20 text-gray-700 transition-colors">
+                                          <td className="py-2.5 px-3 text-center font-bold text-gray-400">
+                                            {item.num || tIdx + 1}
+                                          </td>
+                                          <td className="py-2.5 px-3">
+                                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                                              (item.tag || '').includes('Pedido')
+                                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                                : (item.tag || '').includes('Insumo')
+                                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                  : (item.tag || '').includes('Compra')
+                                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                                    : (item.tag || '').includes('Herramienta')
+                                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                                      : 'bg-gray-100 text-gray-700 border-gray-200'
+                                            }`}>
+                                              {item.tag || 'Partida'}
+                                            </span>
+                                          </td>
+                                          <td className="py-2.5 px-3 font-bold text-gray-900 dark:text-gray-100">
+                                            {item.concepto}
+                                          </td>
+                                          <td className="py-2.5 px-3 text-gray-500 text-xs">
+                                            {item.subdetalle || '-'}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-center font-bold font-comfortaa text-gray-900 dark:text-gray-100">
+                                            {formatMoney(item.monto)}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                    <tfoot>
+                                      <tr className="bg-gray-50 border-t border-gray-200 font-bold text-xs">
+                                        <td colSpan={4} className="py-2.5 px-4 text-right uppercase text-gray-500">
+                                          Total Cargo Bancario ({mov.cuenta}):
+                                        </td>
+                                        <td className="py-2.5 px-4 text-center font-black font-comfortaa text-red-600">
+                                          -{formatMoney(mov.monto)}
+                                        </td>
+                                      </tr>
+                                    </tfoot>
+                                  </table>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+
                         {/* Expandable TDC Payments Sub-Table */}
-                        {hasTdcDesglose && isExpanded && (
+                        {hasTdcDesglose && isExpanded && !isTicket && (
                           <tr className="bg-blue-50/20 border-b border-gray-100">
                             <td colSpan={8} className="p-3 pl-8 pr-4">
                               <div className="rounded-2xl border border-blue-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">

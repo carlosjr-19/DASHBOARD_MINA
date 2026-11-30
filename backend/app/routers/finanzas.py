@@ -525,6 +525,198 @@ def liquidar_reembolso_socio(payload: schemas.LiquidarReembolsoSchema, db: Sessi
     db.commit()
     return {"status": "success", "id": mov_id, "socio": socio_upper, "monto": payload.monto}
 
+# --- TICKET DE EGRESO MULTIDESTINO ---
+
+@router.post("/ticket-egreso-multiple")
+def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, db: Session = Depends(get_db)):
+    if not payload.partidas or len(payload.partidas) == 0:
+        raise HTTPException(status_code=400, detail="El ticket debe contener al menos una partida")
+    
+    suma_partidas = round(sum(float(p.monto or 0.0) for p in payload.partidas), 2)
+    monto_total = round(float(payload.montoTotal or 0.0), 2)
+
+    # Validar que coincida al centavo
+    if abs(suma_partidas - monto_total) > 0.01:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"La suma de las partidas (${suma_partidas:,.2f}) no coincide con el total del ticket (${monto_total:,.2f})"
+        )
+
+    fecha_val = payload.fecha or datetime.date.today().isoformat()
+    now_str = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    mov_id = f"ticket-{now_str}"
+
+    socio_reemb = (payload.socioReembolso or "").strip().upper()
+    if socio_reemb in ["MINA", "NINGUNO"]:
+        socio_reemb = ""
+
+    lugar = (payload.establecimiento or "Compra").strip()
+    detalle_ticket = f"TICKET MULTIDESTINO: {lugar} ({len(payload.partidas)} partidas)"
+
+    desglose_lista = []
+
+    # 1. Procesar cada partida y alimentar los módulos correspondientes
+    for idx, p in enumerate(payload.partidas, 1):
+        monto_p = round(float(p.monto or 0.0), 2)
+        if monto_p <= 0:
+            continue
+
+        item_desglose = {
+            "num": idx,
+            "tipoDestino": p.tipoDestino,
+            "monto": monto_p
+        }
+
+        # CASO A: INSUMO DE PEDIDO
+        if p.tipoDestino == "PEDIDO" and p.pedidoId:
+            ped = db.query(models.Pedido).filter(models.Pedido.id == p.pedidoId).first()
+            if ped:
+                prod = None
+                if p.productoId:
+                    prod = db.query(models.PedidoProducto).filter(models.PedidoProducto.id == p.productoId).first()
+                if not prod and ped.productos:
+                    prod = ped.productos[0]
+
+                prod_id = prod.id if prod else None
+                nombre_ins = (p.nombreInsumo or "Insumo ticket").strip()
+                
+                # Crear insumo dentro del pedido
+                nuevo_ins = models.PedidoInsumo(
+                    pedido_id=ped.id,
+                    producto_id=prod_id,
+                    nombre=nombre_ins,
+                    detalle=f"Comprado en ticket {lugar}",
+                    proveedor=lugar,
+                    metodo_pago="TICKET",
+                    cant=1.0,
+                    costo_unitario=monto_p,
+                    costo=monto_p
+                )
+                db.add(nuevo_ins)
+                item_desglose["tag"] = f"Pedido {ped.id}"
+                item_desglose["concepto"] = nombre_ins
+                item_desglose["subdetalle"] = f"Producto: {prod.nombre if prod else 'General'}"
+            else:
+                item_desglose["tag"] = f"Pedido {p.pedidoId}"
+                item_desglose["concepto"] = p.nombreInsumo or "Insumo"
+                item_desglose["subdetalle"] = "-"
+
+        # CASO B: INSUMO / STOCK ALMACÉN
+        elif p.tipoDestino == "INSUMO":
+            cant_ins = float(p.cant or 1.0)
+            if p.insumoId:
+                insumo = db.query(models.InsumoInventario).filter(models.InsumoInventario.id == p.insumoId).first()
+                if insumo:
+                    insumo.stock = round(float(insumo.stock or 0.0) + cant_ins, 2)
+                    mov_inv = models.MovimientoInventario(
+                        insumo_id=insumo.id,
+                        insumo_nombre=insumo.nombre,
+                        pedido_id="TICKET",
+                        tipo="INGRESO",
+                        cant=cant_ins,
+                        fecha=fecha_val,
+                        motivo=f"Ingreso por ticket {lugar}"
+                    )
+                    db.add(mov_inv)
+                    item_desglose["tag"] = "Insumo Almacén"
+                    item_desglose["concepto"] = insumo.nombre
+                    item_desglose["subdetalle"] = f"+{cant_ins} un. a stock"
+            else:
+                nom_ins = (p.insumoNombre or "Insumo nuevo").strip()
+                nuevo_ins_inv = models.InsumoInventario(
+                    nombre=nom_ins,
+                    tipo="INSUMO",
+                    categoria="Insumos",
+                    proveedor=lugar,
+                    precio=round(monto_p / max(1.0, cant_ins), 2),
+                    stock=cant_ins,
+                    alerta=5.0,
+                    estado="Operativo",
+                    fecha_adquisicion=fecha_val,
+                    notas=f"Comprado en ticket {lugar}"
+                )
+                db.add(nuevo_ins_inv)
+                item_desglose["tag"] = "Insumo Almacén (Nuevo)"
+                item_desglose["concepto"] = nom_ins
+                item_desglose["subdetalle"] = f"{cant_ins} un."
+
+        # CASO C: COMPRAS MINA
+        elif p.tipoDestino == "COMPRA":
+            cant_c = float(p.cant or 1.0)
+            nom_art = (p.articulo or "Artículo").strip()
+            nueva_compra = models.InsumoInventario(
+                nombre=nom_art,
+                tipo="COMPRA",
+                categoria="Compras generales",
+                proveedor=lugar,
+                precio=round(monto_p / max(1.0, cant_c), 2),
+                stock=cant_c,
+                estado="Operativo",
+                fecha_adquisicion=fecha_val,
+                notas=(p.motivo or f"Ticket {lugar}").strip()
+            )
+            db.add(nueva_compra)
+            item_desglose["tag"] = "Compras Mina"
+            item_desglose["concepto"] = nom_art
+            item_desglose["subdetalle"] = f"Motivo: {p.motivo or 'General'}"
+
+        # CASO D: HERRAMIENTAS Y EQUIPO
+        elif p.tipoDestino == "HERRAMIENTA":
+            cant_h = float(p.cant or 1.0)
+            nom_h = (p.herramientaNombre or "Herramienta").strip()
+            cat_h = p.herramientaCategoria or "Herramienta"
+            nueva_herramienta = models.InsumoInventario(
+                nombre=nom_h,
+                tipo="MAQUINARIA",
+                categoria=cat_h,
+                proveedor=lugar,
+                precio=round(monto_p / max(1.0, cant_h), 2),
+                stock=cant_h,
+                estado="Operativo",
+                fecha_adquisicion=fecha_val,
+                notas=f"Ticket {lugar}"
+            )
+            db.add(nueva_herramienta)
+            item_desglose["tag"] = f"Herramientas ({cat_h})"
+            item_desglose["concepto"] = nom_h
+            item_desglose["subdetalle"] = f"{cant_h} un."
+
+        # CASO E: OPERATIVO / OTROS
+        else:
+            cat_op = p.categoriaOperativa or "Otros"
+            con_op = (p.conceptoOperativo or "Gasto operativo").strip()
+            item_desglose["tag"] = f"Gasto ({cat_op})"
+            item_desglose["concepto"] = con_op
+            item_desglose["subdetalle"] = cat_op
+
+        desglose_lista.append(item_desglose)
+
+    # 2. Registrar el UNICO movimiento en Movimientos de Caja
+    cta_final = f"BOLSILLO {socio_reemb}" if socio_reemb else payload.cuenta
+    mov_caja = models.MovimientoCaja(
+        id=mov_id,
+        fecha=fecha_val,
+        tipo="EGRESO",
+        cuenta=cta_final,
+        monto=monto_total,
+        detalle=detalle_ticket,
+        categoria="Ticket Multidestino",
+        nota=json.dumps(desglose_lista),
+        desglose_tdc=json.dumps(desglose_lista),
+        socio_reembolso=socio_reemb,
+        reembolsado=False
+    )
+    db.add(mov_caja)
+    db.commit()
+
+    return {
+        "status": "success",
+        "id": mov_id,
+        "montoTotal": monto_total,
+        "partidasCount": len(desglose_lista),
+        "desglose": desglose_lista
+    }
+
 # --- ENDPOINTS DE RECOLECCIONES ---
 
 @router.get("/recolecciones")
