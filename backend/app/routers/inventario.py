@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import inspect
 from typing import Optional, List
 import datetime
+import uuid
 
 from ..database import get_db, engine
 from ..models import all_models as models
@@ -219,6 +220,61 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
             print("Warning creating linked MSI purchase:", e_msi)
 
     return {"status": "success", "id": nuevo.id}
+
+@router.post("/{item_id}/agregar-stock")
+def agregar_stock(item_id: int, payload: schemas.AgregarStockSchema, db: Session = Depends(get_db)):
+    insumo = db.query(models.InsumoInventario).filter(models.InsumoInventario.id == item_id).first()
+    if not insumo:
+        raise HTTPException(status_code=404, detail="Insumo no encontrado")
+    
+    cant_val = float(payload.cant or 0.0)
+    if cant_val <= 0:
+        raise HTTPException(status_code=400, detail="La cantidad debe ser mayor a 0")
+        
+    fecha_val = payload.fecha or datetime.date.today().isoformat()
+    precio_unit = float(payload.precio) if payload.precio is not None and payload.precio > 0 else float(insumo.precio or 0.0)
+    
+    # 1. Incrementar stock del insumo
+    insumo.stock = round(float(insumo.stock or 0.0) + cant_val, 2)
+    if payload.proveedor:
+        insumo.proveedor = payload.proveedor
+    if payload.precio is not None and payload.precio > 0:
+        insumo.precio = precio_unit
+        
+    # 2. Registrar movimiento de inventario (tipo INGRESO)
+    motivo_texto = payload.notas.strip() if payload.notas else "Reabastecimiento de insumo"
+    mov = models.MovimientoInventario(
+        insumo_id=insumo.id,
+        insumo_nombre=insumo.nombre,
+        pedido_id="COMPRA",
+        tipo="INGRESO",
+        cant=cant_val,
+        fecha=fecha_val,
+        motivo=f"Ingreso de stock: {motivo_texto}"
+    )
+    db.add(mov)
+    
+    # 3. Registrar egreso en MovimientoCaja si se seleccionó método de pago
+    metodo = (payload.metodoPago or "").strip()
+    if metodo:
+        monto_total = round(cant_val * precio_unit, 2)
+        if monto_total > 0:
+            mov_caja = models.MovimientoCaja(
+                id=str(uuid.uuid4()),
+                tipo="EGRESO",
+                categoria="Insumos",
+                cuenta=metodo,
+                monto=monto_total,
+                detalle=f"COMPRA STOCK: {insumo.nombre} - {cant_val} un.",
+                fecha=fecha_val,
+                pedido_id="",
+                nota=motivo_texto
+            )
+            db.add(mov_caja)
+            
+    db.commit()
+    db.refresh(insumo)
+    return {"status": "success", "id": insumo.id, "nuevo_stock": insumo.stock}
 
 @router.delete("/{item_id}")
 def eliminar_inventario(item_id: int, db: Session = Depends(get_db)):

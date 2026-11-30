@@ -197,6 +197,14 @@ class InsumoInventarioSchema(BaseModel):
 
     tarjetaId: Optional[str] = ""
 
+class AgregarStockSchema(BaseModel):
+    cant: float
+    precio: Optional[float] = None
+    fecha: Optional[str] = None
+    proveedor: Optional[str] = None
+    metodoPago: Optional[str] = None
+    notas: Optional[str] = None
+
 # --- TARJETAS Y MSI ---
 
 class TarjetaCreditoSchema(BaseModel):

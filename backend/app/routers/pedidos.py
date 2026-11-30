@@ -258,7 +258,7 @@ def guardar_pedido(data: schemas.PedidoCreateSchema, db: Session = Depends(get_d
                             tipo="CONSUMO",
                             cant=cant_consumo,
                             fecha=pedido_obj.fecha or datetime.date.today().isoformat(),
-                            motivo=f"Consumo en pedido {pedido_obj.id} ({prod_data.nombre})"
+                            motivo=f"Consumo en pedido {pedido_obj.id}: {prod_data.nombre}"
                         ))
                     else:
                         db.add(models.MovimientoInventario(
@@ -268,7 +268,7 @@ def guardar_pedido(data: schemas.PedidoCreateSchema, db: Session = Depends(get_d
                             tipo="CONSUMO",
                             cant=cant_consumo,
                             fecha=pedido_obj.fecha or datetime.date.today().isoformat(),
-                            motivo=f"Consumo en pedido {pedido_obj.id} ({prod_data.nombre})"
+                            motivo=f"Consumo en pedido {pedido_obj.id}: {prod_data.nombre}"
                         ))
                 elif ins_data.metodoPago and ins_data.metodoPago != "STOCK":
                     costo_ins = float(ins_data.costo or 0.0)

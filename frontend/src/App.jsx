@@ -230,6 +230,11 @@ export default function App() {
     await fetchData();
   };
 
+  const handleAgregarStockInsumo = async (id, data) => {
+    await api.agregarStockInsumo(id, data);
+    await fetchData();
+  };
+
   const handleDeleteInsumo = async (id) => {
     if (window.confirm('¿Eliminar este insumo del inventario?')) {
       await api.deleteInsumo(id);
@@ -578,6 +583,7 @@ export default function App() {
             inventario={inventario}
             onSaveInsumo={handleSaveInsumo}
             onDeleteInsumo={handleDeleteInsumo}
+            onAgregarStock={handleAgregarStockInsumo}
           />
         )}
 

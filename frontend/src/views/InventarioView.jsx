@@ -27,7 +27,8 @@ import PillDatePicker from '../components/PillDatePicker';
 export default function InventarioView({ 
   inventario = [], 
   onSaveInsumo, 
-  onDeleteInsumo 
+  onDeleteInsumo,
+  onAgregarStock
 }) {
   const [activeTab, setActiveTab] = useState('insumos'); // 'insumos' | 'compras' | 'maquinaria'
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,6 +36,57 @@ export default function InventarioView({
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [expandedItemId, setExpandedItemId] = useState(null);
+
+  // Modal para agregar stock a insumo existente
+  const [showStockModal, setShowStockModal] = useState(false);
+  const [stockItem, setStockItem] = useState(null);
+  const [stockCant, setStockCant] = useState('');
+  const [stockPrecio, setStockPrecio] = useState('');
+  const [stockFecha, setStockFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [stockProveedor, setStockProveedor] = useState('');
+  const [stockMetodoPago, setStockMetodoPago] = useState('EFECTIVO');
+  const [stockNotas, setStockNotas] = useState('');
+  const [stockLoading, setStockLoading] = useState(false);
+
+  const openStockModal = (item) => {
+    setStockItem(item);
+    setStockCant('');
+    setStockPrecio(item.precio !== undefined ? String(item.precio) : '');
+    setStockFecha(new Date().toISOString().split('T')[0]);
+    setStockProveedor(item.proveedor || '');
+    setStockMetodoPago('EFECTIVO');
+    setStockNotas('');
+    setShowStockModal(true);
+  };
+
+  const handleSaveStock = async (e) => {
+    e.preventDefault();
+    if (!stockItem || !stockCant || parseFloat(stockCant) <= 0) return;
+    setStockLoading(true);
+    try {
+      if (onAgregarStock) {
+        await onAgregarStock(stockItem.id, {
+          cant: parseFloat(stockCant),
+          precio: stockPrecio ? parseFloat(String(stockPrecio).replace(/,/g, '')) : null,
+          fecha: stockFecha || new Date().toISOString().split('T')[0],
+          proveedor: stockProveedor.trim(),
+          metodoPago: stockMetodoPago,
+          notas: stockNotas.trim()
+        });
+      }
+      setShowStockModal(false);
+      setExpandedItemId(stockItem.id);
+    } catch (err) {
+      alert(err.message || 'Error al agregar stock');
+    } finally {
+      setStockLoading(false);
+    }
+  };
+
+  const cleanMotivo = (motivo) => {
+    if (!motivo) return 'Consumo en pedido';
+    return motivo.replace(/\s*\(([^)]+)\)/g, ': $1');
+  };
 
   const MESES_OPCIONES = [
     { value: 'TODOS', label: 'Todos los meses' },
@@ -668,6 +720,13 @@ export default function InventarioView({
                           <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-center gap-1.5">
                               <button
+                                onClick={() => openStockModal(item)}
+                                className="w-8 h-8 rounded-full bg-green-50 hover:bg-green-100 text-green-700 flex items-center justify-center transition-colors"
+                                title="Agregar stock"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                              <button
                                 onClick={() => openAddModal(item)}
                                 className="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-[#173865] flex items-center justify-center transition-colors"
                                 title="Editar insumo"
@@ -692,7 +751,7 @@ export default function InventarioView({
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs font-bold uppercase tracking-wider text-[#173865] flex items-center gap-1.5">
                                     <Clock className="w-3.5 h-3.5" />
-                                    Historial de usos y mermas en pedidos ({item.nombre})
+                                    Historial de movimientos: {item.nombre}
                                   </span>
                                   <span className="text-[11px] text-gray-400 font-semibold">
                                     {item.usos?.length || 0} movimientos registrados
@@ -705,44 +764,51 @@ export default function InventarioView({
                                       <thead>
                                         <tr className="bg-gray-50 dark:bg-gray-800 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold">
                                           <th className="py-2 px-3 text-center">Tipo</th>
-                                          <th className="py-2 px-3 text-center">Pedido</th>
+                                          <th className="py-2 px-3 text-center">Pedido / Ref</th>
                                           <th className="py-2 px-3">Motivo o descripción</th>
                                           <th className="py-2 px-3 text-center">Fecha</th>
                                           <th className="py-2 px-3 text-right">Cantidad</th>
                                         </tr>
                                       </thead>
                                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800 text-xs">
-                                        {item.usos.map((uso, uIdx) => (
-                                          <tr key={uIdx} className="hover:bg-gray-50 text-gray-700 dark:text-gray-300">
-                                            <td className="py-2 px-3 text-center">
-                                              <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${
-                                                uso.tipo === 'MERMA' 
-                                                  ? 'bg-red-100 text-red-700 border-red-200' 
-                                                  : 'bg-blue-50 text-[#173865] border-blue-200'
+                                        {item.usos.map((uso, uIdx) => {
+                                          const isIngreso = uso.tipo === 'INGRESO' || uso.tipo === 'COMPRA';
+                                          return (
+                                            <tr key={uIdx} className="hover:bg-gray-50 text-gray-700 dark:text-gray-300">
+                                              <td className="py-2 px-3 text-center">
+                                                <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase border ${
+                                                  isIngreso
+                                                    ? 'bg-green-100 text-green-700 border-green-200'
+                                                    : uso.tipo === 'MERMA' 
+                                                      ? 'bg-red-100 text-red-700 border-red-200' 
+                                                      : 'bg-blue-50 text-[#173865] border-blue-200'
+                                                }`}>
+                                                  {uso.tipo}
+                                                </span>
+                                              </td>
+                                              <td className="py-2 px-3 text-center font-mono font-bold text-[#173865]">
+                                                {uso.pedidoId || '-'}
+                                              </td>
+                                              <td className="py-2 px-3 text-gray-700 dark:text-gray-300 font-medium">
+                                                {cleanMotivo(uso.motivo)}
+                                              </td>
+                                              <td className="py-2 px-3 text-center text-gray-400">
+                                                {uso.fecha ? new Date(uso.fecha).toLocaleDateString('es-MX') : '-'}
+                                              </td>
+                                              <td className={`py-2 px-3 text-right font-bold ${
+                                                isIngreso ? 'text-green-700' : 'text-red-600'
                                               }`}>
-                                                {uso.tipo}
-                                              </span>
-                                            </td>
-                                            <td className="py-2 px-3 text-center font-mono font-bold text-[#173865]">
-                                              {uso.pedidoId}
-                                            </td>
-                                            <td className="py-2 px-3 text-gray-700 dark:text-gray-300 font-medium">
-                                              {uso.motivo || 'Consumo en pedido'}
-                                            </td>
-                                            <td className="py-2 px-3 text-center text-gray-400">
-                                              {uso.fecha ? new Date(uso.fecha).toLocaleDateString('es-MX') : '-'}
-                                            </td>
-                                            <td className="py-2 px-3 text-right font-bold text-red-600">
-                                              -{uso.cant} un.
-                                            </td>
-                                          </tr>
-                                        ))}
+                                                {isIngreso ? `+${uso.cant}` : `-${uso.cant}`} un.
+                                              </td>
+                                            </tr>
+                                          );
+                                        })}
                                       </tbody>
                                     </table>
                                   </div>
                                 ) : (
                                   <p className="text-xs text-gray-400 italic py-2 text-center">
-                                    No hay registros de consumo o merma en pedidos aún para este insumo.
+                                    No hay registros de compras, consumo o merma aún para este insumo.
                                   </p>
                                 )}
                               </div>
@@ -1374,6 +1440,140 @@ export default function InventarioView({
                   className="px-6 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
                 >
                   {loading ? 'Guardando...' : editingItem ? 'Actualizar registro' : 'Guardar en inventario'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL AGREGAR STOCK A INSUMO */}
+      {showStockModal && stockItem && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-gray-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 dark:border-gray-800 space-y-4 animate-modal-in">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-green-50 text-green-700 flex items-center justify-center shrink-0">
+                  <Plus className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100">
+                    Agregar stock: {stockItem.nombre}
+                  </h3>
+                  <p className="text-xs text-gray-400">
+                    Stock actual: {stockItem.stock} un. | Costo unitario: {formatMoney(stockItem.precio)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStockModal(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:text-gray-700 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStock} className="space-y-3.5">
+              {/* Cantidad y Costo en dos columnas */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                    Cantidad a ingresar
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0.01"
+                    required
+                    value={stockCant}
+                    onChange={(e) => setStockCant(e.target.value)}
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                    Costo unitario ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={stockPrecio}
+                    onChange={(e) => setStockPrecio(e.target.value)}
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
+                  />
+                </div>
+              </div>
+
+              {/* Fecha de compra y Proveedor en dos columnas */}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="min-w-0 w-full">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                    Fecha de compra
+                  </label>
+                  <PillDatePicker
+                    value={stockFecha}
+                    onChange={setStockFecha}
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-between box-border"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                    Proveedor o tienda
+                  </label>
+                  <input
+                    type="text"
+                    value={stockProveedor}
+                    onChange={(e) => setStockProveedor(e.target.value)}
+                    className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
+                  />
+                </div>
+              </div>
+
+              {/* Método de pago / Cuenta */}
+              <div>
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                  ¿Con qué método o cuenta se pagó?
+                </label>
+                <PillSelect
+                  value={stockMetodoPago}
+                  onChange={(val) => setStockMetodoPago(val)}
+                  options={METODOS_PAGO_OPCIONES}
+                  className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-between box-border"
+                />
+              </div>
+
+              {/* Notas u observaciones */}
+              <div>
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                  Notas o motivo del reabastecimiento
+                </label>
+                <textarea
+                  rows="2"
+                  value={stockNotas}
+                  onChange={(e) => setStockNotas(e.target.value)}
+                  className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 py-2 sm:py-2.5 rounded-2xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white resize-none"
+                />
+              </div>
+
+              {/* Botones de acción */}
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowStockModal(false)}
+                  className="px-5 py-2.5 rounded-full text-xs font-bold text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={stockLoading}
+                  className="px-6 py-2.5 bg-green-700 hover:bg-green-800 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {stockLoading ? 'Guardando...' : 'Guardar stock'}
                 </button>
               </div>
             </form>

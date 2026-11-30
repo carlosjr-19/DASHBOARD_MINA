@@ -81,6 +81,19 @@ export const api = {
     return res.json();
   },
 
+  async agregarStockInsumo(id, data) {
+    const res = await fetch(`${BASE_URL}/inventario/${id}/agregar-stock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Error al agregar stock');
+    }
+    return res.json();
+  },
+
   async deleteInsumo(id) {
     const res = await fetch(`${BASE_URL}/inventario/${id}`, {
       method: 'DELETE'
