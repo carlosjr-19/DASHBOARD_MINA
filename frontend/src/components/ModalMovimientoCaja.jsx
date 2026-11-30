@@ -20,6 +20,7 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
   const [detalle, setDetalle] = useState('');
   const [categoria, setCategoria] = useState(isIngreso ? 'Cobro Pedido' : 'Otros');
   const [nota, setNota] = useState('');
+  const [socioReembolso, setSocioReembolso] = useState(''); // '' (Mina), 'NATHY', 'EMI'
   const [selectedPedidoId, setSelectedPedidoId] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -95,11 +96,12 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
     try {
       await onSave({
         tipo,
-        cuenta,
+        cuenta: (!isIngreso && socioReembolso) ? `BOLSILLO ${socioReembolso}` : cuenta,
         monto: parsedMonto,
         detalle: finalDetalle,
         categoria: finalCategoria,
         nota: nota.trim(),
+        socioReembolso: !isIngreso ? socioReembolso : '',
         pedidoId: finalPedidoId,
         fecha: new Date().toISOString()
       });
@@ -287,6 +289,53 @@ export default function ModalMovimientoCaja({ tipo = 'INGRESO', pedidos = [], on
             </>
           ) : (
             <>
+              {/* Selector de Quién Pagó (Control de Reembolsos a Socios) */}
+              <div>
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1.5 pl-2">
+                  ¿Quién realizó este pago?
+                </label>
+                <div className="grid grid-cols-3 gap-2 p-1 bg-gray-50 rounded-2xl border border-gray-200">
+                  <button
+                    type="button"
+                    onClick={() => setSocioReembolso('')}
+                    className={`h-10 rounded-xl font-bold text-xs transition-all flex items-center justify-center ${
+                      !socioReembolso
+                        ? 'bg-[#173865] text-white shadow-sm'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    Mina (Empresa)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSocioReembolso('NATHY')}
+                    className={`h-10 rounded-xl font-bold text-xs transition-all flex items-center justify-center ${
+                      socioReembolso === 'NATHY'
+                        ? 'bg-pink-600 text-white shadow-sm'
+                        : 'text-pink-700 bg-pink-50/60 hover:bg-pink-100/70 border border-pink-200'
+                    }`}
+                  >
+                    Nathy (Reembolsar)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSocioReembolso('EMI')}
+                    className={`h-10 rounded-xl font-bold text-xs transition-all flex items-center justify-center ${
+                      socioReembolso === 'EMI'
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-blue-700 bg-blue-50/60 hover:bg-blue-100/70 border border-blue-200'
+                    }`}
+                  >
+                    Emi (Reembolsar)
+                  </button>
+                </div>
+                {socioReembolso && (
+                  <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
+                    Compromiso pendiente: Mina deberá reembolsar este gasto a <strong>{socioReembolso === 'NATHY' ? 'Nathy' : 'Emi'}</strong>. No se descontará de los bancos de Mina hasta su liquidación.
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                   Motivo / Descripción *

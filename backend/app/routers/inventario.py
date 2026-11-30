@@ -219,6 +219,28 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
         except Exception as e_msi:
             print("Warning creating linked MSI purchase:", e_msi)
 
+    # Si fue pagado por socio (Nathy o Emi), registrar en Movimientos de Caja como pendiente de reembolso
+    socio_reemb = (getattr(item, 'socioReembolso', '') or '').strip().upper()
+    if socio_reemb in ["NATHY", "EMI"]:
+        costo_total_item = round(float(item.precio or 0.0) * max(1.0, float(item.stock or 1.0)), 2)
+        if costo_total_item > 0:
+            cat_caja = "Herramientas" if tipo_val == "MAQUINARIA" else ("Compras generales" if tipo_val == "COMPRA" else "Insumos")
+            mov_caja = models.MovimientoCaja(
+                id=str(uuid.uuid4()),
+                tipo="EGRESO",
+                categoria=cat_caja,
+                cuenta=f"BOLSILLO {socio_reemb}",
+                monto=costo_total_item,
+                detalle=f"COMPRA: {nuevo.nombre} ({nuevo.stock} un.)",
+                fecha=fecha_val,
+                pedido_id="",
+                nota=item.notas or f"Pagado con dinero propio de {socio_reemb}",
+                socio_reembolso=socio_reemb,
+                reembolsado=False
+            )
+            db.add(mov_caja)
+            db.commit()
+
     return {"status": "success", "id": nuevo.id}
 
 @router.post("/{item_id}/agregar-stock")
@@ -254,21 +276,25 @@ def agregar_stock(item_id: int, payload: schemas.AgregarStockSchema, db: Session
     )
     db.add(mov)
     
-    # 3. Registrar egreso en MovimientoCaja si se seleccionó método de pago
+    # 3. Registrar egreso en MovimientoCaja si se seleccionó método de pago o fue pagado por socio
+    socio_reemb = (getattr(payload, 'socioReembolso', '') or '').strip().upper()
     metodo = (payload.metodoPago or "").strip()
-    if metodo:
+    if socio_reemb in ["NATHY", "EMI"] or metodo:
         monto_total = round(cant_val * precio_unit, 2)
         if monto_total > 0:
+            cta_final = f"BOLSILLO {socio_reemb}" if socio_reemb in ["NATHY", "EMI"] else metodo
             mov_caja = models.MovimientoCaja(
                 id=str(uuid.uuid4()),
                 tipo="EGRESO",
                 categoria="Insumos",
-                cuenta=metodo,
+                cuenta=cta_final,
                 monto=monto_total,
                 detalle=f"COMPRA STOCK: {insumo.nombre} - {cant_val} un.",
                 fecha=fecha_val,
                 pedido_id="",
-                nota=motivo_texto
+                nota=motivo_texto,
+                socio_reembolso=socio_reemb if socio_reemb in ["NATHY", "EMI"] else "",
+                reembolsado=False
             )
             db.add(mov_caja)
             

@@ -274,6 +274,23 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
 
       const detalleEgreso = `Pago tarjeta ${nombreT}`.trim();
 
+      // Empaquetar desglose estructurado de compras y cuotas cubiertas
+      const desgloseItems = comprasAbonar.map((c) => {
+        const cuotaActual = (c.mesesPagados || 0) + 1;
+        const totalCuotas = c.plazoMeses || 1;
+        return {
+          compraId: c.id,
+          concepto: c.concepto,
+          categoria: c.categoria || 'General',
+          cuota: `${cuotaActual}/${totalCuotas}`,
+          cuotaActual,
+          totalCuotas,
+          montoMensual: c.montoMensual || 0,
+          conIntereses: Boolean(c.conIntereses),
+          liquidada: cuotaActual >= totalCuotas
+        };
+      });
+
       await api.addMovimiento({
         tipo: 'EGRESO',
         cuenta: cuentaPago,
@@ -281,6 +298,7 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
         categoria: 'Pago de TDC',
         detalle: detalleEgreso,
         nota: '',
+        desgloseTdc: JSON.stringify(desgloseItems),
         fecha: fechaPago ? new Date(fechaPago + 'T12:00:00').toISOString() : new Date().toISOString()
       });
 

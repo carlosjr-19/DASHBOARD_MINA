@@ -157,6 +157,26 @@ export const api = {
     return res.json();
   },
 
+  // Control de Reembolsos a Socios (Nathy y Emi)
+  async getReembolsosResumen() {
+    const res = await fetch(`${BASE_URL}/finanzas/reembolsos/resumen`);
+    if (!res.ok) throw new Error('Error al obtener resumen de reembolsos');
+    return res.json();
+  },
+
+  async liquidarReembolso(data) {
+    const res = await fetch(`${BASE_URL}/finanzas/reembolsos/liquidar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Error al liquidar reembolso');
+    }
+    return res.json();
+  },
+
   // Recolecciones
   async getRecolecciones() {
     const res = await fetch(`${BASE_URL}/finanzas/recolecciones`);

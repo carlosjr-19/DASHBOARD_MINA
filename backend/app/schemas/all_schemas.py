@@ -184,10 +184,9 @@ class InsumoInventarioSchema(BaseModel):
     fecha_adquisicion: Optional[str] = None
 
     notas: Optional[str] = ""
-
     metodoPago: Optional[str] = "EFECTIVO"
-
     tipoPago: Optional[str] = "CONTADO"
+    socioReembolso: Optional[str] = ""
 
     plazoMeses: Optional[int] = 0
 
@@ -203,6 +202,7 @@ class AgregarStockSchema(BaseModel):
     fecha: Optional[str] = None
     proveedor: Optional[str] = None
     metodoPago: Optional[str] = None
+    socioReembolso: Optional[str] = ""
     notas: Optional[str] = None
 
 # --- TARJETAS Y MSI ---
@@ -262,24 +262,30 @@ class CompraMSISchema(BaseModel):
 # --- MOVIMIENTO CAJA ---
 
 class MovimientoCajaSchema(BaseModel):
-
     id: Optional[str] = None
-
     fecha: Optional[str] = None
-
     tipo: str # INGRESO o EGRESO
-
     cuenta: str # NU MINA, NU EMI, MERCADO PAGO, EFECTIVO, NU TDC, PLATA TDC
-
     monto: float
-
     detalle: str
-
     pedidoId: Optional[str] = None
-
     categoria: Optional[str] = "Otros"
-
     nota: Optional[str] = ""
+    desgloseTdc: Optional[str] = ""
+    socioReembolso: Optional[str] = ""
+    reembolsado: Optional[bool] = False
+    reembolsoFecha: Optional[str] = ""
+    reembolsoMovimientoId: Optional[str] = ""
+    esReembolsoPago: Optional[bool] = False
+    reembolsoSocioDestino: Optional[str] = ""
+
+class LiquidarReembolsoSchema(BaseModel):
+    socio: str  # "NATHY" o "EMI"
+    cuenta: str  # "NU MINA", "EFECTIVO", etc.
+    monto: float
+    fecha: Optional[str] = None
+    nota: Optional[str] = ""
+    movimientoIds: Optional[List[str]] = []
 
 # --- RECOLECCION ---
 

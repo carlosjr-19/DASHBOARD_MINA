@@ -21,7 +21,12 @@ import {
   Sparkles,
   AlertCircle,
   ArrowUp,
-  RotateCcw
+  RotateCcw,
+  Wallet,
+  CheckCircle2,
+  History,
+  User,
+  Check
 } from 'lucide-react';
 import ResicoDeclaracionView from '../components/ResicoDeclaracionView';
 import TarjetasCreditoView from '../components/TarjetasCreditoView';
@@ -69,6 +74,112 @@ export default function FinanzasView({
   const [cancelAutor, setCancelAutor] = useState('Nathy');
   const [cancelling, setCancelling] = useState(false);
   const [tarjetasAlertas, setTarjetasAlertas] = useState([]);
+
+  // Control de Reembolsos a Socios (Nathy y Emi)
+  const [showModalReembolso, setShowModalReembolso] = useState(false);
+  const [socioModal, setSocioModal] = useState('NATHY'); // 'NATHY' o 'EMI'
+  const [tabReembolso, setTabReembolso] = useState('pendientes'); // 'pendientes' | 'historial'
+  const [selectedGastosIds, setSelectedGastosIds] = useState([]);
+
+  // Modal / Form de Liquidación de Reembolso
+  const [showFormLiquidar, setShowFormLiquidar] = useState(false);
+  const [liquidarCuenta, setLiquidarCuenta] = useState('NU MINA');
+  const [liquidarMonto, setLiquidarMonto] = useState('');
+  const [liquidarFecha, setLiquidarFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [liquidarNota, setLiquidarNota] = useState('');
+  const [liquidarLoading, setLiquidarLoading] = useState(false);
+
+  // Resumen reactivo de reembolsos a socios
+  const reembolsosResumen = useMemo(() => {
+    const list = movimientos || [];
+    const pendNathy = list.filter(m => m.tipo === 'EGRESO' && m.socioReembolso === 'NATHY' && !m.reembolsado && !m.cancelado);
+    const pendEmi = list.filter(m => m.tipo === 'EGRESO' && m.socioReembolso === 'EMI' && !m.reembolsado && !m.cancelado);
+    const pagadosNathy = list.filter(m => m.tipo === 'EGRESO' && m.esReembolsoPago && m.reembolsoSocioDestino === 'NATHY' && !m.cancelado);
+    const pagadosEmi = list.filter(m => m.tipo === 'EGRESO' && m.esReembolsoPago && m.reembolsoSocioDestino === 'EMI' && !m.cancelado);
+
+    const totalNathy = pendNathy.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
+    const totalEmi = pendEmi.reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
+
+    return {
+      NATHY: {
+        total: Math.round(totalNathy * 100) / 100,
+        items: pendNathy,
+        historial: pagadosNathy
+      },
+      EMI: {
+        total: Math.round(totalEmi * 100) / 100,
+        items: pendEmi,
+        historial: pagadosEmi
+      }
+    };
+  }, [movimientos]);
+
+  const openModalReembolso = (socio) => {
+    setSocioModal(socio);
+    setTabReembolso('pendientes');
+    setShowFormLiquidar(false);
+    const sData = reembolsosResumen[socio] || { items: [], total: 0 };
+    setSelectedGastosIds(sData.items.map(i => i.id));
+    setLiquidarMonto(sData.total > 0 ? String(sData.total) : '');
+    setLiquidarCuenta('NU MINA');
+    setLiquidarFecha(new Date().toISOString().split('T')[0]);
+    setLiquidarNota('');
+    setShowModalReembolso(true);
+  };
+
+  const toggleGastoSelection = (id) => {
+    const next = selectedGastosIds.includes(id)
+      ? selectedGastosIds.filter(x => x !== id)
+      : [...selectedGastosIds, id];
+    setSelectedGastosIds(next);
+
+    const sData = reembolsosResumen[socioModal] || { items: [] };
+    const suma = sData.items
+      .filter(i => next.includes(i.id))
+      .reduce((acc, curr) => acc + (parseFloat(curr.monto) || 0), 0);
+    setLiquidarMonto(suma > 0 ? String(Math.round(suma * 100) / 100) : '');
+  };
+
+  const handleToggleSelectAll = () => {
+    const sData = reembolsosResumen[socioModal] || { items: [] };
+    if (selectedGastosIds.length === sData.items.length) {
+      setSelectedGastosIds([]);
+      setLiquidarMonto('');
+    } else {
+      setSelectedGastosIds(sData.items.map(i => i.id));
+      setLiquidarMonto(sData.total > 0 ? String(sData.total) : '');
+    }
+  };
+
+  const handleConfirmarLiquidacion = async (e) => {
+    e.preventDefault();
+    const montoNum = parseFloat(liquidarMonto);
+    if (!montoNum || montoNum <= 0) {
+      alert('Por favor especifica un monto válido mayor a 0');
+      return;
+    }
+    setLiquidarLoading(true);
+    try {
+      await api.liquidarReembolso({
+        socio: socioModal,
+        cuenta: liquidarCuenta,
+        monto: montoNum,
+        fecha: liquidarFecha,
+        nota: liquidarNota.trim(),
+        movimientoIds: selectedGastosIds
+      });
+      if (onRefreshData) {
+        await onRefreshData();
+      }
+      setShowFormLiquidar(false);
+      setShowModalReembolso(false);
+      alert(`¡Reembolso de ${formatMoney(montoNum)} a ${socioModal === 'NATHY' ? 'Nathy' : 'Emi'} registrado con éxito desde ${liquidarCuenta}!`);
+    } catch (err) {
+      alert(err.message || 'Error al liquidar reembolso');
+    } finally {
+      setLiquidarLoading(false);
+    }
+  };
 
   React.useEffect(() => {
     api.getTarjetas()
@@ -451,6 +562,93 @@ export default function FinanzasView({
             );
           })}
         </div>
+
+        {/* WIDGETS DE REEMBOLSOS A SOCIOS (NATHY Y EMI) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          {/* Tarjeta Nathy */}
+          <div
+            onClick={() => openModalReembolso('NATHY')}
+            className="bg-white dark:bg-gray-900 p-4 rounded-2xl border border-pink-100 hover:border-pink-300 dark:border-pink-950/40 shadow-sm hover:shadow-md transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pink-100 text-pink-700 border border-pink-200">
+                  Nathy
+                </span>
+                <span className="text-xs font-bold text-gray-700 dark:text-gray-200">
+                  Reembolsos pendientes
+                </span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                reembolsosResumen.NATHY.total > 0
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse'
+                  : 'bg-green-50 text-green-700 border-green-200'
+              }`}>
+                {reembolsosResumen.NATHY.total > 0 ? 'Mina debe reembolsar' : 'Al día • Sin deuda'}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between mt-1">
+              <div>
+                <p className="text-xl sm:text-2xl font-black font-comfortaa text-gray-900 dark:text-gray-100">
+                  {formatMoney(reembolsosResumen.NATHY.total)}
+                </p>
+                <p className="text-[11px] text-gray-400 font-medium mt-0.5">
+                  {reembolsosResumen.NATHY.items.length === 0
+                    ? 'No hay gastos pendientes de liquidar'
+                    : `${reembolsosResumen.NATHY.items.length} gasto(s) pagado(s) de su bolsa`}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-full text-xs font-bold bg-pink-50 text-pink-700 group-hover:bg-pink-600 group-hover:text-white transition-all shadow-2xs"
+              >
+                Ver desglose
+              </button>
+            </div>
+          </div>
+
+          {/* Tarjeta Emi */}
+          <div
+            onClick={() => openModalReembolso('EMI')}
+            className="bg-white dark:bg-gray-900 p-4 rounded-2xl border border-blue-100 hover:border-blue-300 dark:border-blue-950/40 shadow-sm hover:shadow-md transition-all cursor-pointer group"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700 border border-blue-200">
+                  Emi
+                </span>
+                <span className="text-xs font-bold text-gray-700 dark:text-gray-200">
+                  Reembolsos pendientes
+                </span>
+              </div>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                reembolsosResumen.EMI.total > 0
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 animate-pulse'
+                  : 'bg-green-50 text-green-700 border-green-200'
+              }`}>
+                {reembolsosResumen.EMI.total > 0 ? 'Mina debe reembolsar' : 'Al día • Sin deuda'}
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between mt-1">
+              <div>
+                <p className="text-xl sm:text-2xl font-black font-comfortaa text-gray-900 dark:text-gray-100">
+                  {formatMoney(reembolsosResumen.EMI.total)}
+                </p>
+                <p className="text-[11px] text-gray-400 font-medium mt-0.5">
+                  {reembolsosResumen.EMI.items.length === 0
+                    ? 'No hay gastos pendientes de liquidar'
+                    : `${reembolsosResumen.EMI.items.length} gasto(s) pagado(s) de su bolsa`}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 group-hover:bg-[#173865] group-hover:text-white transition-all shadow-2xs"
+              >
+                Ver desglose
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Alerta Global de Tarjetas si hay pagos cercanos y no se está en la pestaña de tarjetas */}
@@ -782,23 +980,25 @@ export default function FinanzasView({
                   filtered.map((mov) => {
                     const isIng = mov.tipo === 'INGRESO';
                     const isGroup = mov.esGrupoInsumos && mov.insumos && mov.insumos.length > 0;
+                    const hasTdcDesglose = Boolean(mov.desgloseTdc && Array.isArray(mov.desgloseTdc) && mov.desgloseTdc.length > 0);
+                    const canExpand = isGroup || hasTdcDesglose;
                     const isExpanded = !!expandedGroups[mov.id];
                     const isCancelado = Boolean(mov.cancelado);
 
                     return (
                       <React.Fragment key={mov.id}>
                         <tr 
-                          onClick={() => isGroup && toggleGroup(mov.id)}
+                          onClick={() => canExpand && toggleGroup(mov.id)}
                           className={`transition-colors ${
                             isCancelado
                               ? 'bg-gray-100/80 dark:bg-gray-800/40 text-gray-400 grayscale'
                               : isExpanded
                                 ? 'bg-blue-50/40'
                                 : 'hover:bg-gray-50/80'
-                          } ${isGroup ? 'cursor-pointer' : ''}`}
+                          } ${canExpand ? 'cursor-pointer' : ''}`}
                         >
                           <td className="py-3.5 px-2 text-center">
-                            {isGroup ? (
+                            {canExpand ? (
                               <button 
                                 type="button" 
                                 className="p-1 hover:text-[#173865] rounded-full text-gray-400 transition-colors"
@@ -845,6 +1045,17 @@ export default function FinanzasView({
                                 }`}>
                                   {formatDescripcion(mov)}
                                 </span>
+                                {mov.socioReembolso && (
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                    mov.reembolsado
+                                      ? 'bg-gray-100 text-gray-500 border-gray-200'
+                                      : mov.socioReembolso === 'NATHY'
+                                        ? 'bg-pink-50 text-pink-700 border-pink-200'
+                                        : 'bg-blue-50 text-blue-700 border-blue-200'
+                                  }`}>
+                                    {mov.reembolsado ? `Reembolsado a ${mov.socioReembolso}` : `Reembolso pendiente: ${mov.socioReembolso}`}
+                                  </span>
+                                )}
                                 {mov.nota && !((mov.categoria || '').toLowerCase().includes('tdc') || (mov.categoria || '').toLowerCase().includes('tarjeta') || (mov.detalle || '').toLowerCase().startsWith('pago tarjeta')) && (
                                   <span className={`text-xs italic ${isCancelado ? 'line-through text-gray-400' : 'text-amber-700'}`}>
                                     ({mov.nota})
@@ -953,6 +1164,80 @@ export default function FinanzasView({
                                           Total Insumos Pagados ({mov.cuenta}):
                                         </td>
                                         <td className="py-2.5 px-3 text-center font-black text-red-600">
+                                          -{formatMoney(mov.monto)}
+                                        </td>
+                                      </tr>
+                                    </tfoot>
+                                  </table>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+
+                        {/* Expandable TDC Payments Sub-Table */}
+                        {hasTdcDesglose && isExpanded && (
+                          <tr className="bg-blue-50/20 border-b border-gray-100">
+                            <td colSpan={8} className="p-3 pl-8 pr-4">
+                              <div className="rounded-2xl border border-blue-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
+                                <div className="px-4 py-2.5 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50/40 border-b border-blue-100 flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <CreditCard className="w-4 h-4 text-[#173865]" />
+                                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">
+                                      Desglose de compras a meses cubiertas en este pago
+                                    </span>
+                                  </div>
+                                  <span className="text-[11px] font-semibold text-gray-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-gray-200">
+                                    {mov.desgloseTdc.length} mensualidades abonadas
+                                  </span>
+                                </div>
+                                <div className="overflow-x-auto">
+                                  <table className="w-full text-left text-xs">
+                                    <thead>
+                                      <tr className="bg-gray-50/80 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                                        <th className="py-2.5 px-4">Concepto / Compra</th>
+                                        <th className="py-2.5 px-3 text-center">Categoría</th>
+                                        <th className="py-2.5 px-3 text-center">Cuota / Progreso</th>
+                                        <th className="py-2.5 px-3 text-center">Modalidad</th>
+                                        <th className="py-2.5 px-4 text-center">Monto Abonado</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100">
+                                      {mov.desgloseTdc.map((item, tIdx) => (
+                                        <tr key={tIdx} className="hover:bg-blue-50/30 text-gray-700 transition-colors">
+                                          <td className="py-2.5 px-4 font-bold text-gray-900 dark:text-gray-100">
+                                            {item.concepto}
+                                          </td>
+                                          <td className="py-2.5 px-3 text-center">
+                                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                              {item.categoria || 'Herramientas'}
+                                            </span>
+                                          </td>
+                                          <td className="py-2.5 px-3 text-center">
+                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-comfortaa border ${
+                                              item.liquidada
+                                                ? 'bg-green-100 text-green-700 border-green-200'
+                                                : 'bg-blue-50 text-blue-700 border-blue-200'
+                                            }`}>
+                                              {item.cuota || `${item.cuotaActual}/${item.totalCuotas}`}
+                                              {item.liquidada ? ' (Liquidada)' : ''}
+                                            </span>
+                                          </td>
+                                          <td className="py-2.5 px-3 text-center text-xs text-gray-500">
+                                            {item.conIntereses ? 'Con intereses' : 'Sin intereses (MSI)'}
+                                          </td>
+                                          <td className="py-2.5 px-4 text-center font-bold font-comfortaa text-gray-900 dark:text-gray-100">
+                                            {formatMoney(item.montoMensual)}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                    <tfoot>
+                                      <tr className="bg-gray-50 border-t border-gray-200 font-bold text-xs">
+                                        <td colSpan={4} className="py-2.5 px-4 text-right uppercase text-gray-500">
+                                          Total Liquidado a Tarjeta ({mov.cuenta}):
+                                        </td>
+                                        <td className="py-2.5 px-4 text-center font-black font-comfortaa text-red-600">
                                           -{formatMoney(mov.monto)}
                                         </td>
                                       </tr>
@@ -1348,6 +1633,353 @@ export default function FinanzasView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: ESTADO DE CUENTA Y REEMBOLSOS A SOCIOS (NATHY Y EMI) */}
+      {showModalReembolso && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer"
+          onClick={() => setShowModalReembolso(false)}
+        >
+          <div 
+            className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between bg-gradient-to-r from-gray-50 via-white to-gray-50 dark:from-gray-800/60 dark:to-gray-900">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white shadow-sm font-bold text-sm ${
+                  socioModal === 'NATHY' ? 'bg-pink-600' : 'bg-[#173865]'
+                }`}>
+                  <User className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-base text-gray-900 dark:text-gray-100">
+                      Estado de cuenta y reembolsos
+                    </h3>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                      socioModal === 'NATHY'
+                        ? 'bg-pink-100 text-pink-700 border border-pink-200'
+                        : 'bg-blue-100 text-blue-700 border border-blue-200'
+                    }`}>
+                      {socioModal === 'NATHY' ? 'Nathy' : 'Emi'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-400">
+                    Control de pagos personales hechos para Mina pendientes de devolución
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowModalReembolso(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-500 hover:bg-gray-200 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Total Banner */}
+            <div className={`p-4 mx-4 mt-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              socioModal === 'NATHY' ? 'bg-pink-50/50 border-pink-100' : 'bg-blue-50/50 border-blue-100'
+            }`}>
+              <div>
+                <span className="text-[11px] uppercase font-bold text-gray-500 block">
+                  Total pendiente por reembolsar a {socioModal === 'NATHY' ? 'Nathy' : 'Emi'}
+                </span>
+                <span className="text-2xl sm:text-3xl font-black font-comfortaa text-gray-900 dark:text-gray-100">
+                  {formatMoney(reembolsosResumen[socioModal]?.total || 0)}
+                </span>
+              </div>
+
+              {!showFormLiquidar && (reembolsosResumen[socioModal]?.items?.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => setShowFormLiquidar(true)}
+                  className="px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
+                >
+                  <Wallet className="w-4 h-4" />
+                  <span>Hacer pago / Liquidar reembolso</span>
+                </button>
+              )}
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="flex items-center gap-2 px-4 pt-3 border-b border-gray-100 dark:border-gray-800 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => { setTabReembolso('pendientes'); setShowFormLiquidar(false); }}
+                className={`py-2 px-3 border-b-2 transition-all flex items-center gap-1.5 ${
+                  tabReembolso === 'pendientes'
+                    ? 'border-[#173865] text-[#173865] dark:text-blue-400'
+                    : 'border-transparent text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                <span>Gastos pendientes</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600">
+                  {reembolsosResumen[socioModal]?.items?.length || 0}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setTabReembolso('historial'); setShowFormLiquidar(false); }}
+                className={`py-2 px-3 border-b-2 transition-all flex items-center gap-1.5 ${
+                  tabReembolso === 'historial'
+                    ? 'border-[#173865] text-[#173865] dark:text-blue-400'
+                    : 'border-transparent text-gray-400 hover:text-gray-600'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Historial de devoluciones</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-gray-100 text-gray-600">
+                  {reembolsosResumen[socioModal]?.historial?.length || 0}
+                </span>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-4 overflow-y-auto flex-1 space-y-4">
+              {/* FORMULARIO DE LIQUIDACIÓN DE PAGO */}
+              {showFormLiquidar && (
+                <form onSubmit={handleConfirmarLiquidacion} className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 space-y-3.5 animate-modal-in">
+                  <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100 flex items-center gap-1.5">
+                      <Wallet className="w-4 h-4 text-[#173865]" />
+                      <span>Registrar pago de reembolso a {socioModal === 'NATHY' ? 'Nathy' : 'Emi'}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowFormLiquidar(false)}
+                      className="text-xs text-gray-400 hover:text-gray-600 font-semibold"
+                    >
+                      Ocultar
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <label className="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1 pl-1">
+                        Monto a pagar ($): *
+                      </label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0.01"
+                        required
+                        value={liquidarMonto}
+                        onChange={(e) => setLiquidarMonto(e.target.value)}
+                        className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 font-bold font-comfortaa text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1 pl-1">
+                        ¿De qué cuenta de Mina sale?: *
+                      </label>
+                      <select
+                        value={liquidarCuenta}
+                        onChange={(e) => setLiquidarCuenta(e.target.value)}
+                        className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                      >
+                        {CUENTAS.map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1 pl-1">
+                        Fecha del pago: *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={liquidarFecha}
+                        onChange={(e) => setLiquidarFecha(e.target.value)}
+                        className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-gray-600 dark:text-gray-300 block mb-1 pl-1">
+                      Nota o referencia del pago:
+                    </label>
+                    <input
+                      type="text"
+                      value={liquidarNota}
+                      onChange={(e) => setLiquidarNota(e.target.value)}
+                      className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 text-xs font-medium text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowFormLiquidar(false)}
+                      className="px-4 py-2 rounded-full text-xs font-bold bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={liquidarLoading}
+                      className="px-5 py-2 rounded-full text-xs font-bold bg-green-600 hover:bg-green-700 text-white shadow-md flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{liquidarLoading ? 'Registrando...' : 'Confirmar y Descontar de Mina'}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* TAB 1: GASTOS PENDIENTES */}
+              {tabReembolso === 'pendientes' && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-gray-500 font-semibold px-1">
+                    <span>Lista de compras pendientes de liquidar:</span>
+                    {reembolsosResumen[socioModal]?.items?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleToggleSelectAll}
+                        className="text-[#173865] hover:underline font-bold"
+                      >
+                        {selectedGastosIds.length === reembolsosResumen[socioModal]?.items?.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+                      </button>
+                    )}
+                  </div>
+
+                  {reembolsosResumen[socioModal]?.items?.length === 0 ? (
+                    <div className="p-8 text-center bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 text-gray-400 text-xs">
+                      ¡Todo al día! No hay reembolsos pendientes para {socioModal === 'NATHY' ? 'Nathy' : 'Emi'}.
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-2xs">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="bg-gray-50 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                              <th className="py-2.5 px-3 text-center w-8">#</th>
+                              <th className="py-2.5 px-3 text-center">Fecha</th>
+                              <th className="py-2.5 px-3">Concepto / Compra</th>
+                              <th className="py-2.5 px-3 text-center">Categoría</th>
+                              <th className="py-2.5 px-4 text-center">Monto</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {reembolsosResumen[socioModal]?.items.map((g) => {
+                              const isChecked = selectedGastosIds.includes(g.id);
+                              return (
+                                <tr
+                                  key={g.id}
+                                  onClick={() => toggleGastoSelection(g.id)}
+                                  className={`hover:bg-gray-50 cursor-pointer transition-colors ${
+                                    isChecked ? 'bg-blue-50/30' : ''
+                                  }`}
+                                >
+                                  <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                    <input
+                                      type="checkbox"
+                                      checked={isChecked}
+                                      onChange={() => toggleGastoSelection(g.id)}
+                                      className="rounded text-[#173865] focus:ring-[#173865] cursor-pointer"
+                                    />
+                                  </td>
+                                  <td className="py-2.5 px-3 text-center whitespace-nowrap text-gray-500 text-[11px]">
+                                    {g.fecha ? new Date(g.fecha).toLocaleDateString('es-MX') : '-'}
+                                  </td>
+                                  <td className="py-2.5 px-3 font-bold text-gray-900">
+                                    <div>{g.detalle || g.motivo}</div>
+                                    {g.nota && <span className="text-[11px] text-gray-400 font-normal italic">Nota: {g.nota}</span>}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-center">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                      {g.categoria || 'Otros'}
+                                    </span>
+                                  </td>
+                                  <td className="py-2.5 px-4 text-center font-black font-comfortaa text-gray-900">
+                                    {formatMoney(g.monto)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 2: HISTORIAL DE PAGOS */}
+              {tabReembolso === 'historial' && (
+                <div className="space-y-2">
+                  <span className="text-xs text-gray-500 font-semibold px-1 block">
+                    Pagos de devolución realizados por Mina a {socioModal === 'NATHY' ? 'Nathy' : 'Emi'}:
+                  </span>
+
+                  {reembolsosResumen[socioModal]?.historial?.length === 0 ? (
+                    <div className="p-8 text-center bg-gray-50 dark:bg-gray-800/40 rounded-2xl border border-gray-100 text-gray-400 text-xs">
+                      No hay historial de devoluciones previas registradas.
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-2xs">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="bg-gray-50 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                              <th className="py-2.5 px-3 text-center">Fecha</th>
+                              <th className="py-2.5 px-3">Detalle</th>
+                              <th className="py-2.5 px-3 text-center">Cuenta Pagadora</th>
+                              <th className="py-2.5 px-4 text-center">Monto Liquidado</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {reembolsosResumen[socioModal]?.historial.map((p) => (
+                              <tr key={p.id} className="hover:bg-gray-50 text-gray-700 transition-colors">
+                                <td className="py-2.5 px-3 text-center whitespace-nowrap text-gray-500 text-[11px]">
+                                  {p.fecha ? new Date(p.fecha).toLocaleDateString('es-MX') : '-'}
+                                </td>
+                                <td className="py-2.5 px-3 font-bold text-gray-900">
+                                  <div>{p.detalle}</div>
+                                  {p.nota && <span className="text-[11px] text-gray-400 font-normal italic">{p.nota}</span>}
+                                </td>
+                                <td className="py-2.5 px-3 text-center">
+                                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200">
+                                    {p.cuenta}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-4 text-center font-black font-comfortaa text-green-700">
+                                  {formatMoney(p.monto)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-50 flex items-center justify-between">
+              <span className="text-xs text-gray-500">
+                Al liquidar, se registra un egreso automático en Movimientos de Caja.
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowModalReembolso(false)}
+                className="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-full transition-colors"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       )}

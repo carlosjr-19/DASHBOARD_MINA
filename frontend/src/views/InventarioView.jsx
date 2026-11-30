@@ -45,6 +45,7 @@ export default function InventarioView({
   const [stockFecha, setStockFecha] = useState(new Date().toISOString().split('T')[0]);
   const [stockProveedor, setStockProveedor] = useState('');
   const [stockMetodoPago, setStockMetodoPago] = useState('EFECTIVO');
+  const [stockSocioReembolso, setStockSocioReembolso] = useState('');
   const [stockNotas, setStockNotas] = useState('');
   const [stockLoading, setStockLoading] = useState(false);
 
@@ -55,6 +56,7 @@ export default function InventarioView({
     setStockFecha(new Date().toISOString().split('T')[0]);
     setStockProveedor(item.proveedor || '');
     setStockMetodoPago('EFECTIVO');
+    setStockSocioReembolso('');
     setStockNotas('');
     setShowStockModal(true);
   };
@@ -71,6 +73,7 @@ export default function InventarioView({
           fecha: stockFecha || new Date().toISOString().split('T')[0],
           proveedor: stockProveedor.trim(),
           metodoPago: stockMetodoPago,
+          socioReembolso: stockSocioReembolso,
           notas: stockNotas.trim()
         });
       }
@@ -179,6 +182,7 @@ export default function InventarioView({
   };
 
   const [metodoPago, setMetodoPago] = useState('EFECTIVO');
+  const [socioReembolso, setSocioReembolso] = useState('');
   const [tipoPago, setTipoPago] = useState('CONTADO'); // 'CONTADO' | 'MESES'
   const [conIntereses, setConIntereses] = useState(false);
   const [plazoMeses, setPlazoMeses] = useState('12');
@@ -291,6 +295,7 @@ export default function InventarioView({
       setFechaAdquisicion(new Date().toISOString().split('T')[0]);
       setNotas('');
       setMetodoPago('EFECTIVO');
+      setSocioReembolso('');
       setTipoPago('CONTADO');
       setConIntereses(false);
       setPlazoMeses('12');
@@ -352,6 +357,7 @@ export default function InventarioView({
         fechaAdquisicion: fechaAdquisicion || new Date().toISOString().split('T')[0],
         notas: notas.trim(),
         metodoPago: metodoPago,
+        socioReembolso: socioReembolso,
         tipoPago: isTDC ? tipoPago : 'CONTADO',
         plazoMeses: (isTDC && tipoPago === 'MESES') ? calcPlazoNum : 0,
         conIntereses: (isTDC && tipoPago === 'MESES') ? conIntereses : false,
@@ -1252,6 +1258,53 @@ export default function InventarioView({
 
               {/* SECCIÓN DE MÉTODO DE PAGO Y VINCULACIÓN CON TDC / MESES */}
               <div className="p-3.5 bg-blue-50/50 dark:bg-gray-800/60 border border-blue-100 dark:border-gray-700 rounded-2xl space-y-3">
+                {/* Selector de Quién Pagó (Control de Reembolsos a Socios) */}
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                    ¿Quién realizó el pago?
+                  </label>
+                  <div className="grid grid-cols-3 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setSocioReembolso('')}
+                      className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                        !socioReembolso
+                          ? 'bg-[#173865] text-white shadow-xs'
+                          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      Mina
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSocioReembolso('NATHY')}
+                      className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                        socioReembolso === 'NATHY'
+                          ? 'bg-pink-600 text-white shadow-xs'
+                          : 'text-pink-700 bg-pink-50/50 hover:bg-pink-100'
+                      }`}
+                    >
+                      Nathy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSocioReembolso('EMI')}
+                      className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                        socioReembolso === 'EMI'
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-blue-700 bg-blue-50/50 hover:bg-blue-100'
+                      }`}
+                    >
+                      Emi
+                    </button>
+                  </div>
+                  {socioReembolso && (
+                    <p className="mt-1 text-[11px] text-amber-700 font-medium pl-1">
+                      Compromiso pendiente: Mina deberá reembolsar este gasto a <strong>{socioReembolso === 'NATHY' ? 'Nathy' : 'Emi'}</strong>.
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
                     ¿Con qué método se pagó?
@@ -1531,6 +1584,53 @@ export default function InventarioView({
                     className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
                   />
                 </div>
+              </div>
+
+              {/* Selector de Quién Pagó (Control de Reembolsos a Socios) */}
+              <div>
+                <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                  ¿Quién realizó el pago?
+                </label>
+                <div className="grid grid-cols-3 gap-2 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                  <button
+                    type="button"
+                    onClick={() => setStockSocioReembolso('')}
+                    className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                      !stockSocioReembolso
+                        ? 'bg-[#173865] text-white shadow-xs'
+                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100'
+                    }`}
+                  >
+                    Mina
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStockSocioReembolso('NATHY')}
+                    className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                      stockSocioReembolso === 'NATHY'
+                        ? 'bg-pink-600 text-white shadow-xs'
+                        : 'text-pink-700 bg-pink-50/50 hover:bg-pink-100'
+                    }`}
+                  >
+                    Nathy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStockSocioReembolso('EMI')}
+                    className={`h-9 px-3 rounded-full transition-all text-center flex items-center justify-center truncate ${
+                      stockSocioReembolso === 'EMI'
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'text-blue-700 bg-blue-50/50 hover:bg-blue-100'
+                    }`}
+                  >
+                    Emi
+                  </button>
+                </div>
+                {stockSocioReembolso && (
+                  <p className="mt-1 text-[11px] text-amber-700 font-medium pl-1">
+                    Compromiso pendiente: Mina deberá reembolsar este stock a <strong>{stockSocioReembolso === 'NATHY' ? 'Nathy' : 'Emi'}</strong>.
+                  </p>
+                )}
               </div>
 
               {/* Método de pago / Cuenta */}

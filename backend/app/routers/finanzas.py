@@ -6,6 +6,7 @@ from ..database import get_db, engine, SessionLocal
 from ..models import all_models as models
 from ..schemas import all_schemas as schemas
 import datetime
+import json
 
 router = APIRouter(prefix="/finanzas", tags=["finanzas"])
 
@@ -30,6 +31,20 @@ def init_finanzas_db():
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_por VARCHAR DEFAULT ''")
             if "cancelado_fecha" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_fecha VARCHAR DEFAULT ''")
+            if "desglose_tdc" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN desglose_tdc TEXT DEFAULT ''")
+            if "socio_reembolso" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN socio_reembolso VARCHAR DEFAULT ''")
+            if "reembolsado" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolsado BOOLEAN DEFAULT FALSE")
+            if "reembolso_fecha" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_fecha VARCHAR DEFAULT ''")
+            if "reembolso_movimiento_id" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_movimiento_id VARCHAR DEFAULT ''")
+            if "es_reembolso_pago" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN es_reembolso_pago BOOLEAN DEFAULT FALSE")
+            if "reembolso_socio_destino" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_socio_destino VARCHAR DEFAULT ''")
             conn.commit()
 
         # Compras MSI columns
@@ -168,6 +183,15 @@ def listar_movimientos(db: Session = Depends(get_db)):
                 insumos_agrupados[key]["monto"] += m.monto
         else:
             cat = getattr(m, 'categoria', None) or ("Cobro Pedido" if m.pedido_id and m.tipo == "INGRESO" else "Otros")
+            
+            # Desglose estructurado de TDC si existe
+            desglose_tdc_list = []
+            if getattr(m, 'desglose_tdc', None):
+                try:
+                    desglose_tdc_list = json.loads(m.desglose_tdc)
+                except Exception:
+                    desglose_tdc_list = []
+
             resultado.append({
                 "id": m.id,
                 "fecha": m.fecha,
@@ -181,6 +205,13 @@ def listar_movimientos(db: Session = Depends(get_db)):
                 "pedidoId": m.pedido_id,
                 "esGrupoInsumos": False,
                 "insumos": [],
+                "desgloseTdc": desglose_tdc_list,
+                "socioReembolso": getattr(m, 'socio_reembolso', '') or '',
+                "reembolsado": bool(getattr(m, 'reembolsado', False)),
+                "reembolsoFecha": getattr(m, 'reembolso_fecha', '') or '',
+                "reembolsoMovimientoId": getattr(m, 'reembolso_movimiento_id', '') or '',
+                "esReembolsoPago": bool(getattr(m, 'es_reembolso_pago', False)),
+                "reembolsoSocioDestino": getattr(m, 'reembolso_socio_destino', '') or '',
                 "cancelado": bool(getattr(m, 'cancelado', False)),
                 "canceladoMotivo": getattr(m, 'cancelado_motivo', '') or '',
                 "canceladoPor": getattr(m, 'cancelado_por', '') or '',
@@ -198,6 +229,22 @@ def listar_movimientos(db: Session = Depends(get_db)):
 @router.post("/movimientos")
 def registrar_movimiento(m: schemas.MovimientoCajaSchema, db: Session = Depends(get_db)):
     mov_id = m.id or f"mov-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+    
+    # Procesar desgloseTdc si viene como lista o string
+    desglose_str = ""
+    if hasattr(m, 'desgloseTdc') and m.desgloseTdc:
+        if isinstance(m.desgloseTdc, str):
+            desglose_str = m.desgloseTdc
+        else:
+            try:
+                desglose_str = json.dumps(m.desgloseTdc)
+            except Exception:
+                desglose_str = ""
+
+    socio_reemb = (getattr(m, 'socioReembolso', '') or '').strip().upper()
+    if socio_reemb in ["MINA", "NINGUNO"]:
+        socio_reemb = ""
+
     mov = models.MovimientoCaja(
         id=mov_id,
         fecha=m.fecha or datetime.date.today().isoformat(),
@@ -207,7 +254,14 @@ def registrar_movimiento(m: schemas.MovimientoCajaSchema, db: Session = Depends(
         detalle=m.detalle,
         pedido_id=m.pedidoId,
         categoria=m.categoria or "Otros",
-        nota=m.nota or ""
+        nota=m.nota or "",
+        desglose_tdc=desglose_str,
+        socio_reembolso=socio_reemb,
+        reembolsado=bool(getattr(m, 'reembolsado', False)),
+        reembolso_fecha=getattr(m, 'reembolsoFecha', '') or '',
+        reembolso_movimiento_id=getattr(m, 'reembolsoMovimientoId', '') or '',
+        es_reembolso_pago=bool(getattr(m, 'esReembolsoPago', False)),
+        reembolso_socio_destino=(getattr(m, 'reembolsoSocioDestino', '') or '').strip().upper()
     )
     db.add(mov)
 
@@ -292,6 +346,16 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
                 if cl:
                     cl.deuda = (cl.deuda or 0.0) + mov.monto
 
+    # Si era pago de reembolso a socio, desmarcar los gastos cubiertos para que vuelvan a estar pendientes
+    if getattr(mov, "es_reembolso_pago", False):
+        movs_cubiertos = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.reembolso_movimiento_id == mov.id
+        ).all()
+        for mc in movs_cubiertos:
+            mc.reembolsado = False
+            mc.reembolso_fecha = ""
+            mc.reembolso_movimiento_id = ""
+
     db.commit()
     return {"status": "success", "id": mov_id}
 
@@ -346,12 +410,120 @@ def obtener_saldos(db: Session = Depends(get_db)):
     for m in movs:
         if getattr(m, "cancelado", False):
             continue
+        # Si fue un gasto personal pagado por socio que aún no se le reembolsa, no afecta saldos reales de cuentas de Mina
+        if getattr(m, "socio_reembolso", "") and not getattr(m, "reembolsado", False):
+            continue
         if m.cuenta in saldos:
             if m.tipo == "INGRESO":
                 saldos[m.cuenta] += m.monto
             elif m.tipo == "EGRESO":
                 saldos[m.cuenta] -= m.monto
     return saldos
+
+# --- ENDPOINTS DE CONTROL DE REEMBOLSOS A SOCIOS (NATHY Y EMI) ---
+
+@router.get("/reembolsos/resumen")
+def resumen_reembolsos_socios(db: Session = Depends(get_db)):
+    socios = ["NATHY", "EMI"]
+    resumen = {}
+    for s in socios:
+        gastos_pend = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.socio_reembolso == s,
+            models.MovimientoCaja.reembolsado == False,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.desc()).all()
+
+        total_pend = sum(float(g.monto or 0.0) for g in gastos_pend)
+
+        pagos_hist = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.es_reembolso_pago == True,
+            models.MovimientoCaja.reembolso_socio_destino == s,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.desc()).all()
+
+        resumen[s] = {
+            "socio": s,
+            "totalPendiente": round(total_pend, 2),
+            "cantidadGastos": len(gastos_pend),
+            "gastosPendientes": [
+                {
+                    "id": g.id,
+                    "fecha": g.fecha,
+                    "monto": float(g.monto or 0.0),
+                    "detalle": g.detalle,
+                    "categoria": g.categoria,
+                    "nota": g.nota,
+                    "cuenta": g.cuenta
+                } for g in gastos_pend
+            ],
+            "historialPagos": [
+                {
+                    "id": p.id,
+                    "fecha": p.fecha,
+                    "monto": float(p.monto or 0.0),
+                    "cuenta": p.cuenta,
+                    "detalle": p.detalle,
+                    "nota": p.nota
+                } for p in pagos_hist
+            ]
+        }
+    return resumen
+
+@router.post("/reembolsos/liquidar")
+def liquidar_reembolso_socio(payload: schemas.LiquidarReembolsoSchema, db: Session = Depends(get_db)):
+    socio_upper = (payload.socio or "").strip().upper()
+    if socio_upper not in ["NATHY", "EMI"]:
+        raise HTTPException(status_code=400, detail="Socio inválido. Debe ser NATHY o EMI")
+    
+    if payload.monto <= 0:
+        raise HTTPException(status_code=400, detail="El monto debe ser mayor a 0")
+        
+    fecha_pago = payload.fecha or datetime.date.today().isoformat()
+    mov_id = f"reemb-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+
+    # 1. Crear egreso oficial en MovimientoCaja
+    egreso = models.MovimientoCaja(
+        id=mov_id,
+        fecha=fecha_pago,
+        tipo="EGRESO",
+        cuenta=payload.cuenta,
+        monto=float(payload.monto),
+        detalle=f"REEMBOLSO DE GASTOS A {socio_upper}",
+        categoria="Reembolso a Socios",
+        nota=payload.nota or f"Liquidación de gastos personales de {socio_upper}",
+        es_reembolso_pago=True,
+        reembolso_socio_destino=socio_upper
+    )
+    db.add(egreso)
+
+    # 2. Marcar los movimientos pendientes como reembolsados
+    if payload.movimientoIds and len(payload.movimientoIds) > 0:
+        movs_a_marcar = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.id.in_(payload.movimientoIds)
+        ).all()
+        for m in movs_a_marcar:
+            m.reembolsado = True
+            m.reembolso_fecha = fecha_pago
+            m.reembolso_movimiento_id = mov_id
+    else:
+        # Si no se mandaron IDs específicos, marcar por orden cronológico los gastos pendientes del socio hasta cubrir el monto
+        pendientes = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.socio_reembolso == socio_upper,
+            models.MovimientoCaja.reembolsado == False,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.asc()).all()
+        
+        acumulado = 0.0
+        for m in pendientes:
+            m.reembolsado = True
+            m.reembolso_fecha = fecha_pago
+            m.reembolso_movimiento_id = mov_id
+            acumulado += float(m.monto or 0.0)
+            if acumulado >= payload.monto:
+                break
+
+    db.commit()
+    return {"status": "success", "id": mov_id, "socio": socio_upper, "monto": payload.monto}
 
 # --- ENDPOINTS DE RECOLECCIONES ---
 

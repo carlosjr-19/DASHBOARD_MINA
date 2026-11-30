@@ -278,12 +278,20 @@ class MovimientoCaja(Base):
     nota = Column(String, default="")
 
     cancelado = Column(Boolean, default=False)
-
     cancelado_motivo = Column(String, default="")
-
     cancelado_por = Column(String, default="")
-
     cancelado_fecha = Column(String, default="")
+
+    # Desglose de TDC (compras a meses / cuotas pagadas en JSON)
+    desglose_tdc = Column(String, default="")
+
+    # Control de Reembolsos a Socios (Nathy / Emi)
+    socio_reembolso = Column(String, default="")  # "NATHY", "EMI", o "" / "MINA"
+    reembolsado = Column(Boolean, default=False)
+    reembolso_fecha = Column(String, default="")
+    reembolso_movimiento_id = Column(String, default="")
+    es_reembolso_pago = Column(Boolean, default=False)
+    reembolso_socio_destino = Column(String, default="")
 
 class Recoleccion(Base):
 
