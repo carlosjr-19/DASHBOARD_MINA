@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, Upload, CheckCircle2, FileText, Download } from 'lucide-react';
 import PillSelect from './PillSelect';
 import PillDatePicker from './PillDatePicker';
@@ -40,7 +40,7 @@ export default function ModalFactura({ order, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md sm:max-w-lg max-h-[90dvh] rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100">
           <div>
             <h3 className="font-black text-gray-900 text-lg">
@@ -90,7 +90,7 @@ export default function ModalFactura({ order, onClose, onSave }) {
               <PillDatePicker
                 value={fecha}
                 onChange={setFecha}
-                className="bg-white text-gray-800 border border-gray-200 rounded-full px-4 py-2 text-xs font-bold shadow-sm"
+                className="bg-white text-gray-800 border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold shadow-sm"
               />
             </div>
           </div>
@@ -139,14 +139,14 @@ export default function ModalFactura({ order, onClose, onSave }) {
         <div className="p-5 pt-2 flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-3 rounded-full text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
+            className="flex-1 py-3 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
           >
             Cerrar
           </button>
           <button
             onClick={handleSave}
             disabled={loading}
-            className="flex-1 py-3 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all"
+            className="flex-1 py-3 rounded-xl text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{loading ? 'Guardando...' : 'Guardar Factura'}</span>

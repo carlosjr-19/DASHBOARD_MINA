@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import inspect
 from typing import Optional, List, Dict, Any
-from ..database import get_db, engine
+from ..database import get_db, engine, SessionLocal
 from ..models import all_models as models
 from ..schemas import all_schemas as schemas
 import datetime
+import json
 
 router = APIRouter(prefix="/finanzas", tags=["finanzas"])
 
@@ -30,7 +31,78 @@ def init_finanzas_db():
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_por VARCHAR DEFAULT ''")
             if "cancelado_fecha" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN cancelado_fecha VARCHAR DEFAULT ''")
+            if "desglose_tdc" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN desglose_tdc TEXT DEFAULT ''")
+            if "socio_reembolso" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN socio_reembolso VARCHAR DEFAULT ''")
+            if "reembolsado" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolsado BOOLEAN DEFAULT FALSE")
+            if "reembolso_fecha" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_fecha VARCHAR DEFAULT ''")
+            if "reembolso_movimiento_id" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_movimiento_id VARCHAR DEFAULT ''")
+            if "es_reembolso_pago" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN es_reembolso_pago BOOLEAN DEFAULT FALSE")
+            if "reembolso_socio_destino" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE movimientos_caja ADD COLUMN reembolso_socio_destino VARCHAR DEFAULT ''")
             conn.commit()
+
+        # Compras MSI columns
+        col_names_msi = [c["name"] for c in inspect(engine).get_columns("compras_msi")]
+        with engine.connect() as conn:
+            if "con_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN con_intereses BOOLEAN DEFAULT FALSE")
+            if "monto_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN monto_intereses FLOAT DEFAULT 0.0")
+            if "monto_total_con_intereses" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN monto_total_con_intereses FLOAT DEFAULT 0.0")
+            if "origen_inventario_id" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN origen_inventario_id INTEGER")
+            conn.exec_driver_sql("UPDATE tarjetas_credito SET nombre = 'Plata TDC' WHERE id = 'PLATA TDC' OR nombre = 'Plata Card'")
+            conn.commit()
+
+        # Seed Tarjetas iniciales si no existen
+        with SessionLocal() as db_session:
+            tarjetas_existentes = db_session.query(models.TarjetaCredito).count()
+            if tarjetas_existentes == 0:
+                defaults = [
+                    models.TarjetaCredito(
+                        id="NU TDC",
+                        nombre="Nu TDC",
+                        banco="Nu",
+                        dia_corte=25,
+                        dia_pago=5,
+                        offset_pago_mes=1,
+                        limite_credito=0.0,
+                        color="#820AD1",
+                        activa=True
+                    ),
+                    models.TarjetaCredito(
+                        id="PLATA TDC",
+                        nombre="Plata TDC",
+                        banco="Plata",
+                        dia_corte=1,
+                        dia_pago=1,
+                        offset_pago_mes=1,
+                        limite_credito=0.0,
+                        color="#1E293B",
+                        activa=True
+                    ),
+                    models.TarjetaCredito(
+                        id="MERCADO PAGO",
+                        nombre="Mercado Pago TDC",
+                        banco="Mercado Pago",
+                        dia_corte=7,
+                        dia_pago=17,
+                        offset_pago_mes=0,
+                        limite_credito=0.0,
+                        color="#009EE3",
+                        activa=True
+                    ),
+                ]
+                db_session.add_all(defaults)
+                db_session.commit()
+
     except Exception as e:
         print("Finanzas DB migration warning:", e)
 
@@ -111,6 +183,15 @@ def listar_movimientos(db: Session = Depends(get_db)):
                 insumos_agrupados[key]["monto"] += m.monto
         else:
             cat = getattr(m, 'categoria', None) or ("Cobro Pedido" if m.pedido_id and m.tipo == "INGRESO" else "Otros")
+            
+            # Desglose estructurado de TDC si existe
+            desglose_tdc_list = []
+            if getattr(m, 'desglose_tdc', None):
+                try:
+                    desglose_tdc_list = json.loads(m.desglose_tdc)
+                except Exception:
+                    desglose_tdc_list = []
+
             resultado.append({
                 "id": m.id,
                 "fecha": m.fecha,
@@ -124,6 +205,13 @@ def listar_movimientos(db: Session = Depends(get_db)):
                 "pedidoId": m.pedido_id,
                 "esGrupoInsumos": False,
                 "insumos": [],
+                "desgloseTdc": desglose_tdc_list,
+                "socioReembolso": getattr(m, 'socio_reembolso', '') or '',
+                "reembolsado": bool(getattr(m, 'reembolsado', False)),
+                "reembolsoFecha": getattr(m, 'reembolso_fecha', '') or '',
+                "reembolsoMovimientoId": getattr(m, 'reembolso_movimiento_id', '') or '',
+                "esReembolsoPago": bool(getattr(m, 'es_reembolso_pago', False)),
+                "reembolsoSocioDestino": getattr(m, 'reembolso_socio_destino', '') or '',
                 "cancelado": bool(getattr(m, 'cancelado', False)),
                 "canceladoMotivo": getattr(m, 'cancelado_motivo', '') or '',
                 "canceladoPor": getattr(m, 'cancelado_por', '') or '',
@@ -141,6 +229,22 @@ def listar_movimientos(db: Session = Depends(get_db)):
 @router.post("/movimientos")
 def registrar_movimiento(m: schemas.MovimientoCajaSchema, db: Session = Depends(get_db)):
     mov_id = m.id or f"mov-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+    
+    # Procesar desgloseTdc si viene como lista o string
+    desglose_str = ""
+    if hasattr(m, 'desgloseTdc') and m.desgloseTdc:
+        if isinstance(m.desgloseTdc, str):
+            desglose_str = m.desgloseTdc
+        else:
+            try:
+                desglose_str = json.dumps(m.desgloseTdc)
+            except Exception:
+                desglose_str = ""
+
+    socio_reemb = (getattr(m, 'socioReembolso', '') or '').strip().upper()
+    if socio_reemb in ["MINA", "NINGUNO"]:
+        socio_reemb = ""
+
     mov = models.MovimientoCaja(
         id=mov_id,
         fecha=m.fecha or datetime.date.today().isoformat(),
@@ -150,7 +254,14 @@ def registrar_movimiento(m: schemas.MovimientoCajaSchema, db: Session = Depends(
         detalle=m.detalle,
         pedido_id=m.pedidoId,
         categoria=m.categoria or "Otros",
-        nota=m.nota or ""
+        nota=m.nota or "",
+        desglose_tdc=desglose_str,
+        socio_reembolso=socio_reemb,
+        reembolsado=bool(getattr(m, 'reembolsado', False)),
+        reembolso_fecha=getattr(m, 'reembolsoFecha', '') or '',
+        reembolso_movimiento_id=getattr(m, 'reembolsoMovimientoId', '') or '',
+        es_reembolso_pago=bool(getattr(m, 'esReembolsoPago', False)),
+        reembolso_socio_destino=(getattr(m, 'reembolsoSocioDestino', '') or '').strip().upper()
     )
     db.add(mov)
 
@@ -235,6 +346,60 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
                 if cl:
                     cl.deuda = (cl.deuda or 0.0) + mov.monto
 
+    # Si era pago de reembolso a socio, desmarcar los gastos cubiertos para que vuelvan a estar pendientes
+    if getattr(mov, "es_reembolso_pago", False):
+        movs_cubiertos = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.reembolso_movimiento_id == mov.id
+        ).all()
+        for mc in movs_cubiertos:
+            mc.reembolsado = False
+            mc.reembolso_fecha = ""
+            mc.reembolso_movimiento_id = ""
+
+    db.commit()
+    return {"status": "success", "id": mov_id}
+
+@router.put("/movimientos/{mov_id}/revertir")
+def revertir_movimiento(mov_id: str, db: Session = Depends(get_db)):
+    if mov_id.startswith("GRP-"):
+        parts = mov_id.split("-")
+        if len(parts) >= 3:
+            ped_id = parts[1]
+            cta = parts[2].replace("_", " ")
+            movs = db.query(models.MovimientoCaja).filter(
+                models.MovimientoCaja.pedido_id == ped_id,
+                models.MovimientoCaja.cuenta == cta,
+                models.MovimientoCaja.es_egreso_pedido == True
+            ).all()
+            if not movs:
+                raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+            for m in movs:
+                m.cancelado = False
+                m.cancelado_motivo = None
+                m.cancelado_por = None
+                m.cancelado_fecha = None
+            db.commit()
+            return {"status": "success", "id": mov_id}
+
+    mov = db.query(models.MovimientoCaja).filter(models.MovimientoCaja.id == mov_id).first()
+    if not mov:
+        raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+
+    mov.cancelado = False
+    mov.cancelado_motivo = None
+    mov.cancelado_por = None
+    mov.cancelado_fecha = None
+
+    # Si era un abono a pedido, restaurar en pedido.pagado y cliente.deuda
+    if mov.pedido_id and mov.tipo == "INGRESO":
+        ped = db.query(models.Pedido).filter(models.Pedido.id == mov.pedido_id).first()
+        if ped:
+            ped.pagado = (ped.pagado or 0.0) + mov.monto
+            if ped.cliente:
+                cl = db.query(models.Cliente).filter(models.Cliente.nombre == ped.cliente).first()
+                if cl:
+                    cl.deuda = max(0.0, (cl.deuda or 0.0) - mov.monto)
+
     db.commit()
     return {"status": "success", "id": mov_id}
 
@@ -245,12 +410,321 @@ def obtener_saldos(db: Session = Depends(get_db)):
     for m in movs:
         if getattr(m, "cancelado", False):
             continue
+        # Si fue un gasto personal pagado por socio que aún no se le reembolsa, no afecta saldos reales de cuentas de Mina
+        if getattr(m, "socio_reembolso", "") and not getattr(m, "reembolsado", False):
+            continue
         if m.cuenta in saldos:
             if m.tipo == "INGRESO":
                 saldos[m.cuenta] += m.monto
             elif m.tipo == "EGRESO":
                 saldos[m.cuenta] -= m.monto
     return saldos
+
+# --- ENDPOINTS DE CONTROL DE REEMBOLSOS A SOCIOS (NATHY Y EMI) ---
+
+@router.get("/reembolsos/resumen")
+def resumen_reembolsos_socios(db: Session = Depends(get_db)):
+    socios = ["NATHY", "EMI"]
+    resumen = {}
+    for s in socios:
+        gastos_pend = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.socio_reembolso == s,
+            models.MovimientoCaja.reembolsado == False,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.desc()).all()
+
+        total_pend = sum(float(g.monto or 0.0) for g in gastos_pend)
+
+        pagos_hist = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.es_reembolso_pago == True,
+            models.MovimientoCaja.reembolso_socio_destino == s,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.desc()).all()
+
+        resumen[s] = {
+            "socio": s,
+            "totalPendiente": round(total_pend, 2),
+            "cantidadGastos": len(gastos_pend),
+            "gastosPendientes": [
+                {
+                    "id": g.id,
+                    "fecha": g.fecha,
+                    "monto": float(g.monto or 0.0),
+                    "detalle": g.detalle,
+                    "categoria": g.categoria,
+                    "nota": g.nota,
+                    "cuenta": g.cuenta
+                } for g in gastos_pend
+            ],
+            "historialPagos": [
+                {
+                    "id": p.id,
+                    "fecha": p.fecha,
+                    "monto": float(p.monto or 0.0),
+                    "cuenta": p.cuenta,
+                    "detalle": p.detalle,
+                    "nota": p.nota
+                } for p in pagos_hist
+            ]
+        }
+    return resumen
+
+@router.post("/reembolsos/liquidar")
+def liquidar_reembolso_socio(payload: schemas.LiquidarReembolsoSchema, db: Session = Depends(get_db)):
+    socio_upper = (payload.socio or "").strip().upper()
+    if socio_upper not in ["NATHY", "EMI"]:
+        raise HTTPException(status_code=400, detail="Socio inválido. Debe ser NATHY o EMI")
+    
+    if payload.monto <= 0:
+        raise HTTPException(status_code=400, detail="El monto debe ser mayor a 0")
+        
+    fecha_pago = payload.fecha or datetime.date.today().isoformat()
+    mov_id = f"reemb-{datetime.datetime.now().strftime('%Y%m%d%H%M%S')}"
+
+    # 1. Crear egreso oficial en MovimientoCaja
+    egreso = models.MovimientoCaja(
+        id=mov_id,
+        fecha=fecha_pago,
+        tipo="EGRESO",
+        cuenta=payload.cuenta,
+        monto=float(payload.monto),
+        detalle=f"REEMBOLSO DE GASTOS A {socio_upper}",
+        categoria="Reembolso a Socios",
+        nota=payload.nota or f"Liquidación de gastos personales de {socio_upper}",
+        es_reembolso_pago=True,
+        reembolso_socio_destino=socio_upper
+    )
+    db.add(egreso)
+
+    # 2. Marcar los movimientos pendientes como reembolsados
+    if payload.movimientoIds and len(payload.movimientoIds) > 0:
+        movs_a_marcar = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.id.in_(payload.movimientoIds)
+        ).all()
+        for m in movs_a_marcar:
+            m.reembolsado = True
+            m.reembolso_fecha = fecha_pago
+            m.reembolso_movimiento_id = mov_id
+    else:
+        # Si no se mandaron IDs específicos, marcar por orden cronológico los gastos pendientes del socio hasta cubrir el monto
+        pendientes = db.query(models.MovimientoCaja).filter(
+            models.MovimientoCaja.socio_reembolso == socio_upper,
+            models.MovimientoCaja.reembolsado == False,
+            models.MovimientoCaja.cancelado == False
+        ).order_by(models.MovimientoCaja.fecha.asc()).all()
+        
+        acumulado = 0.0
+        for m in pendientes:
+            m.reembolsado = True
+            m.reembolso_fecha = fecha_pago
+            m.reembolso_movimiento_id = mov_id
+            acumulado += float(m.monto or 0.0)
+            if acumulado >= payload.monto:
+                break
+
+    db.commit()
+    return {"status": "success", "id": mov_id, "socio": socio_upper, "monto": payload.monto}
+
+# --- TICKET DE EGRESO MULTIDESTINO ---
+
+@router.post("/ticket-egreso-multiple")
+def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, db: Session = Depends(get_db)):
+    if not payload.partidas or len(payload.partidas) == 0:
+        raise HTTPException(status_code=400, detail="El ticket debe contener al menos una partida")
+    
+    suma_partidas = round(sum(float(p.monto or 0.0) for p in payload.partidas), 2)
+    monto_total = round(float(payload.montoTotal or 0.0), 2)
+
+    # Validar que coincida al centavo
+    if abs(suma_partidas - monto_total) > 0.01:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"La suma de las partidas (${suma_partidas:,.2f}) no coincide con el total del ticket (${monto_total:,.2f})"
+        )
+
+    fecha_val = payload.fecha or datetime.date.today().isoformat()
+    now_str = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    mov_id = f"ticket-{now_str}"
+
+    # Generar número consecutivo de ticket (001, 002, ...)
+    tickets_existentes = db.query(models.MovimientoCaja).filter(
+        models.MovimientoCaja.categoria == "Ticket Multidestino"
+    ).count()
+    ticket_num_str = f"{tickets_existentes + 1:03d}"
+
+    socio_reemb = (payload.socioReembolso or "").strip().upper()
+    if socio_reemb in ["MINA", "NINGUNO"]:
+        socio_reemb = ""
+
+    lugar = (payload.establecimiento or "").strip()
+    if lugar and lugar.lower() != "ticket de compra":
+        detalle_ticket = f"TICKET {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+    else:
+        detalle_ticket = f"TICKET {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
+
+    desglose_lista = []
+
+    # 1. Procesar cada partida y alimentar los módulos correspondientes
+    for idx, p in enumerate(payload.partidas, 1):
+        monto_p = round(float(p.monto or 0.0), 2)
+        if monto_p <= 0:
+            continue
+
+        item_desglose = {
+            "num": idx,
+            "tipoDestino": p.tipoDestino,
+            "monto": monto_p
+        }
+
+        # CASO A: INSUMO DE PEDIDO
+        if p.tipoDestino == "PEDIDO" and p.pedidoId:
+            ped = db.query(models.Pedido).filter(models.Pedido.id == p.pedidoId).first()
+            if ped:
+                prod = None
+                if p.productoId:
+                    prod = db.query(models.PedidoProducto).filter(models.PedidoProducto.id == p.productoId).first()
+                if not prod and ped.productos:
+                    prod = ped.productos[0]
+
+                prod_id = prod.id if prod else None
+                nombre_ins = (p.nombreInsumo or "Insumo ticket").strip()
+                
+                # Crear insumo dentro del pedido
+                nuevo_ins = models.PedidoInsumo(
+                    pedido_id=ped.id,
+                    producto_id=prod_id,
+                    nombre=nombre_ins,
+                    detalle=f"Comprado en ticket {ticket_num_str}",
+                    proveedor=lugar or "General",
+                    metodo_pago="TICKET",
+                    cant=1.0,
+                    costo_unitario=monto_p,
+                    costo=monto_p
+                )
+                db.add(nuevo_ins)
+                item_desglose["tag"] = f"Pedido {ped.id}"
+                item_desglose["concepto"] = nombre_ins
+                item_desglose["subdetalle"] = f"Producto: {prod.nombre if prod else 'General'}"
+            else:
+                item_desglose["tag"] = f"Pedido {p.pedidoId}"
+                item_desglose["concepto"] = p.nombreInsumo or "Insumo"
+                item_desglose["subdetalle"] = "-"
+
+        # CASO B: INSUMO / STOCK ALMACÉN
+        elif p.tipoDestino == "INSUMO":
+            cant_ins = float(p.cant or 1.0)
+            if p.insumoId:
+                insumo = db.query(models.InsumoInventario).filter(models.InsumoInventario.id == p.insumoId).first()
+                if insumo:
+                    insumo.stock = round(float(insumo.stock or 0.0) + cant_ins, 2)
+                    mov_inv = models.MovimientoInventario(
+                        insumo_id=insumo.id,
+                        insumo_nombre=insumo.nombre,
+                        pedido_id="TICKET",
+                        tipo="INGRESO",
+                        cant=cant_ins,
+                        fecha=fecha_val,
+                        motivo=f"Ingreso por ticket {lugar}"
+                    )
+                    db.add(mov_inv)
+                    item_desglose["tag"] = "Insumo Almacén"
+                    item_desglose["concepto"] = insumo.nombre
+                    item_desglose["subdetalle"] = f"+{cant_ins} un. a stock"
+            else:
+                nom_ins = (p.insumoNombre or "Insumo nuevo").strip()
+                nuevo_ins_inv = models.InsumoInventario(
+                    nombre=nom_ins,
+                    tipo="INSUMO",
+                    categoria="Insumos",
+                    proveedor=lugar,
+                    precio=round(monto_p / max(1.0, cant_ins), 2),
+                    stock=cant_ins,
+                    alerta=5.0,
+                    estado="Operativo",
+                    fecha_adquisicion=fecha_val,
+                    notas=f"Comprado en ticket {lugar}"
+                )
+                db.add(nuevo_ins_inv)
+                item_desglose["tag"] = "Insumo Almacén (Nuevo)"
+                item_desglose["concepto"] = nom_ins
+                item_desglose["subdetalle"] = f"{cant_ins} un."
+
+        # CASO C: COMPRAS MINA
+        elif p.tipoDestino == "COMPRA":
+            cant_c = float(p.cant or 1.0)
+            nom_art = (p.articulo or "Artículo").strip()
+            nueva_compra = models.InsumoInventario(
+                nombre=nom_art,
+                tipo="COMPRA",
+                categoria="Compras generales",
+                proveedor=lugar,
+                precio=round(monto_p / max(1.0, cant_c), 2),
+                stock=cant_c,
+                estado="Operativo",
+                fecha_adquisicion=fecha_val,
+                notas=(p.motivo or f"Ticket {lugar}").strip()
+            )
+            db.add(nueva_compra)
+            item_desglose["tag"] = "Compras Mina"
+            item_desglose["concepto"] = nom_art
+            item_desglose["subdetalle"] = f"Motivo: {p.motivo or 'General'}"
+
+        # CASO D: HERRAMIENTAS Y EQUIPO
+        elif p.tipoDestino == "HERRAMIENTA":
+            cant_h = float(p.cant or 1.0)
+            nom_h = (p.herramientaNombre or "Herramienta").strip()
+            cat_h = p.herramientaCategoria or "Herramienta"
+            nueva_herramienta = models.InsumoInventario(
+                nombre=nom_h,
+                tipo="MAQUINARIA",
+                categoria=cat_h,
+                proveedor=lugar,
+                precio=round(monto_p / max(1.0, cant_h), 2),
+                stock=cant_h,
+                estado="Operativo",
+                fecha_adquisicion=fecha_val,
+                notas=f"Ticket {lugar}"
+            )
+            db.add(nueva_herramienta)
+            item_desglose["tag"] = f"Herramientas ({cat_h})"
+            item_desglose["concepto"] = nom_h
+            item_desglose["subdetalle"] = f"{cant_h} un."
+
+        # CASO E: OPERATIVO / OTROS
+        else:
+            cat_op = p.categoriaOperativa or "Otros"
+            con_op = (p.conceptoOperativo or "Gasto operativo").strip()
+            item_desglose["tag"] = f"Gasto ({cat_op})"
+            item_desglose["concepto"] = con_op
+            item_desglose["subdetalle"] = cat_op
+
+        desglose_lista.append(item_desglose)
+
+    # 2. Registrar el UNICO movimiento en Movimientos de Caja
+    cta_final = f"BOLSILLO {socio_reemb}" if socio_reemb else payload.cuenta
+    mov_caja = models.MovimientoCaja(
+        id=mov_id,
+        fecha=fecha_val,
+        tipo="EGRESO",
+        cuenta=cta_final,
+        monto=monto_total,
+        detalle=detalle_ticket,
+        categoria="Ticket Multidestino",
+        nota="",
+        desglose_tdc=json.dumps(desglose_lista),
+        socio_reembolso=socio_reemb,
+        reembolsado=False
+    )
+    db.add(mov_caja)
+    db.commit()
+
+    return {
+        "status": "success",
+        "id": mov_id,
+        "montoTotal": monto_total,
+        "partidasCount": len(desglose_lista),
+        "desglose": desglose_lista
+    }
 
 # --- ENDPOINTS DE RECOLECCIONES ---
 
@@ -888,3 +1362,301 @@ def resumen_resico_mensual(year: Optional[int] = None, month: Optional[int] = No
     }
 
 
+
+
+# ============================================================
+# TARJETAS DE CRÉDITO Y COMPRAS A MESES SIN INTERESES (MSI)
+# ============================================================
+import calendar
+
+def calcular_fechas_tarjeta(dia_corte: int, dia_pago: int, offset_pago_mes: int, ref_date: datetime.date = None):
+    if ref_date is None:
+        ref_date = datetime.date.today()
+
+    year = ref_date.year
+    month = ref_date.month
+
+    # 1. Próximo corte y último corte
+    max_day_this_month = calendar.monthrange(year, month)[1]
+    corte_this_month = datetime.date(year, month, min(dia_corte, max_day_this_month))
+
+    if ref_date <= corte_this_month:
+        proximo_corte = corte_this_month
+        prev_month = 12 if month == 1 else month - 1
+        prev_year = year - 1 if month == 1 else year
+        max_day_prev = calendar.monthrange(prev_year, prev_month)[1]
+        ultimo_corte = datetime.date(prev_year, prev_month, min(dia_corte, max_day_prev))
+    else:
+        next_month = 1 if month == 12 else month + 1
+        next_year = year + 1 if month == 12 else year
+        max_day_next = calendar.monthrange(next_year, next_month)[1]
+        proximo_corte = datetime.date(next_year, next_month, min(dia_corte, max_day_next))
+        ultimo_corte = corte_this_month
+
+    # 2. Fecha límite de pago para el periodo actual
+    target_pago_month = ultimo_corte.month + offset_pago_mes
+    target_pago_year = ultimo_corte.year
+    while target_pago_month > 12:
+        target_pago_month -= 12
+        target_pago_year += 1
+    max_day_pago = calendar.monthrange(target_pago_year, target_pago_month)[1]
+    proximo_pago = datetime.date(target_pago_year, target_pago_month, min(dia_pago, max_day_pago))
+
+    if ref_date > proximo_pago:
+        target_pago_month2 = proximo_corte.month + offset_pago_mes
+        target_pago_year2 = proximo_corte.year
+        while target_pago_month2 > 12:
+            target_pago_month2 -= 12
+            target_pago_year2 += 1
+        max_day_pago2 = calendar.monthrange(target_pago_year2, target_pago_month2)[1]
+        proximo_pago = datetime.date(target_pago_year2, target_pago_month2, min(dia_pago, max_day_pago2))
+
+    dias_para_corte = (proximo_corte - ref_date).days
+    dias_para_pago = (proximo_pago - ref_date).days
+
+    if dias_para_pago < 0:
+        estado_alerta = "VENCIDO"
+    elif dias_para_pago == 0:
+        estado_alerta = "HOY"
+    elif dias_para_pago <= 3:
+        estado_alerta = "URGENTE"
+    elif dias_para_pago <= 7:
+        estado_alerta = "PROXIMO"
+    else:
+        estado_alerta = "TRANQUILO"
+
+    pago_diferido_month = proximo_corte.month + offset_pago_mes + 1
+    pago_diferido_year = proximo_corte.year
+    while pago_diferido_month > 12:
+        pago_diferido_month -= 12
+        pago_diferido_year += 1
+    max_diferido = calendar.monthrange(pago_diferido_year, pago_diferido_month)[1]
+    fecha_pago_diferido = datetime.date(pago_diferido_year, pago_diferido_month, min(dia_pago, max_diferido))
+    dias_financiamiento = (fecha_pago_diferido - ref_date).days
+
+    meses_nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    f_corte_str = f"{proximo_corte.day} de {meses_nombres[proximo_corte.month - 1]}"
+    f_pago_str = f"{proximo_pago.day} de {meses_nombres[proximo_pago.month - 1]}"
+    f_diferido_str = f"{fecha_pago_diferido.day} de {meses_nombres[fecha_pago_diferido.month - 1]}"
+
+    if dias_para_corte <= 4:
+        consejo = f"¡Atención! Corte en {dias_para_corte} día(s) ({f_corte_str}). Si compras hoy, vence el {f_pago_str}. Si esperas a después del corte, pagarás hasta el {f_diferido_str} ({dias_financiamiento} días de crédito)."
+    else:
+        consejo = f"Corte en {dias_para_corte} días ({f_corte_str}). Tu próximo pago vence el {f_pago_str} (en {dias_para_pago} días)."
+
+    return {
+        "proximoCorte": proximo_corte.isoformat(),
+        "diasParaCorte": dias_para_corte,
+        "proximoPago": proximo_pago.isoformat(),
+        "diasParaPago": dias_para_pago,
+        "estadoAlerta": estado_alerta,
+        "fechaPagoDiferido": fecha_pago_diferido.isoformat(),
+        "diasFinanciamiento": dias_financiamiento,
+        "consejo": consejo
+    }
+
+
+@router.get("/tarjetas")
+def listar_tarjetas_credito(db: Session = Depends(get_db)):
+    tarjetas = db.query(models.TarjetaCredito).order_by(models.TarjetaCredito.nombre.asc()).all()
+    resultado = []
+    
+    total_deuda_todas = 0.0
+    total_mes_todas = 0.0
+    alertas_activas = []
+
+    for t in tarjetas:
+        calcs = calcular_fechas_tarjeta(t.dia_corte, t.dia_pago, t.offset_pago_mes)
+        
+        # Compras a MSI asociadas
+        msi_items = db.query(models.CompraMSI).filter(
+            models.CompraMSI.tarjeta_id == t.id,
+            models.CompraMSI.estado == "ACTIVA"
+        ).all()
+
+        total_mes_msi = sum(m.monto_mensual for m in msi_items)
+        deuda_restante = sum(max(0.0, m.monto_total - (m.meses_pagados * m.monto_mensual)) for m in msi_items)
+
+        total_deuda_todas += deuda_restante
+        total_mes_todas += total_mes_msi
+
+        if calcs["estadoAlerta"] in ["URGENTE", "HOY", "VENCIDO"]:
+            alertas_activas.append({
+                "tarjetaId": t.id,
+                "tarjetaNombre": t.nombre,
+                "estadoAlerta": calcs["estadoAlerta"],
+                "diasParaPago": calcs["diasParaPago"],
+                "fechaPago": calcs["proximoPago"],
+                "montoMes": round(total_mes_msi, 2),
+                "deudaRestante": round(deuda_restante, 2),
+                "color": t.color
+            })
+
+        resultado.append({
+            "id": t.id,
+            "nombre": t.nombre,
+            "banco": t.banco,
+            "diaCorte": t.dia_corte,
+            "diaPago": t.dia_pago,
+            "offsetPagoMes": t.offset_pago_mes,
+            "limiteCredito": t.limite_credito,
+            "color": t.color,
+            "activa": t.activa,
+            "proximoCorte": calcs["proximoCorte"],
+            "diasParaCorte": calcs["diasParaCorte"],
+            "proximoPago": calcs["proximoPago"],
+            "diasParaPago": calcs["diasParaPago"],
+            "estadoAlerta": calcs["estadoAlerta"],
+            "consejo": calcs["consejo"],
+            "diasFinanciamiento": calcs["diasFinanciamiento"],
+            "fechaPagoDiferido": calcs["fechaPagoDiferido"],
+            "totalMesMSI": round(total_mes_msi, 2),
+            "deudaRestante": round(deuda_restante, 2),
+            "comprasActivas": len(msi_items)
+        })
+
+    return {
+        "tarjetas": resultado,
+        "resumenGlobal": {
+            "totalDeudaMSI": round(total_deuda_todas, 2),
+            "totalPagarEsteMesMSI": round(total_mes_todas, 2),
+            "alertas": alertas_activas
+        }
+    }
+
+
+@router.post("/tarjetas")
+def guardar_tarjeta_credito(tarjeta: schemas.TarjetaCreditoSchema, db: Session = Depends(get_db)):
+    t = db.query(models.TarjetaCredito).filter(models.TarjetaCredito.id == tarjeta.id).first()
+    if t:
+        t.nombre = tarjeta.nombre
+        t.banco = tarjeta.banco or ""
+        t.dia_corte = tarjeta.diaCorte
+        t.dia_pago = tarjeta.diaPago
+        t.offset_pago_mes = tarjeta.offsetPagoMes if tarjeta.offsetPagoMes is not None else 1
+        t.limite_credito = tarjeta.limiteCredito or 0.0
+        t.color = tarjeta.color or "#173865"
+        t.activa = tarjeta.activa if tarjeta.activa is not None else True
+        db.commit()
+        return {"status": "success", "id": t.id}
+
+    nueva = models.TarjetaCredito(
+        id=tarjeta.id,
+        nombre=tarjeta.nombre,
+        banco=tarjeta.banco or "",
+        dia_corte=tarjeta.diaCorte,
+        dia_pago=tarjeta.diaPago,
+        offset_pago_mes=tarjeta.offsetPagoMes if tarjeta.offsetPagoMes is not None else 1,
+        limite_credito=tarjeta.limiteCredito or 0.0,
+        color=tarjeta.color or "#173865",
+        activa=tarjeta.activa if tarjeta.activa is not None else True
+    )
+    db.add(nueva)
+    db.commit()
+    return {"status": "success", "id": nueva.id}
+
+
+@router.get("/compras-msi")
+def listar_compras_msi(db: Session = Depends(get_db)):
+    items = db.query(models.CompraMSI).order_by(models.CompraMSI.id.desc()).all()
+    resultado = []
+    for c in items:
+        meses_rest = max(0, c.plazo_meses - c.meses_pagados)
+        saldo_rest = round(max(0.0, c.monto_total - (c.meses_pagados * c.monto_mensual)), 2)
+        resultado.append({
+            "id": c.id,
+            "tarjetaId": c.tarjeta_id,
+            "tarjetaNombre": c.tarjeta.nombre if c.tarjeta else c.tarjeta_id,
+            "tarjetaColor": c.tarjeta.color if c.tarjeta else "#173865",
+            "concepto": c.concepto,
+            "categoria": c.categoria,
+            "montoTotal": round(c.monto_total, 2),
+            "plazoMeses": c.plazo_meses,
+            "montoMensual": round(c.monto_mensual, 2),
+            "mesesPagados": c.meses_pagados,
+            "mesesRestantes": meses_rest,
+            "saldoRestante": saldo_rest,
+            "fechaInicio": c.fecha_inicio,
+            "estado": c.estado,
+            "notas": c.notas or "",
+            "conIntereses": bool(getattr(c, "con_intereses", False)),
+            "montoIntereses": round(float(getattr(c, "monto_intereses", 0.0) or 0.0), 2),
+            "montoTotalConIntereses": round(float(getattr(c, "monto_total_con_intereses", 0.0) or c.monto_total), 2),
+            "origenInventarioId": getattr(c, "origen_inventario_id", None)
+        })
+    return resultado
+
+
+@router.post("/compras-msi")
+def guardar_compra_msi(item: schemas.CompraMSISchema, db: Session = Depends(get_db)):
+    # Calcular monto mensual si no viene
+    plazo = max(1, item.plazoMeses or 1)
+    con_int = bool(item.conIntereses)
+    m_int = float(item.montoIntereses or 0.0) if con_int else 0.0
+    total_efectivo = float(item.montoTotal) + m_int
+    m_mensual = round(item.montoMensual or (total_efectivo / plazo), 2)
+    f_inicio = item.fechaInicio or datetime.date.today().isoformat()
+
+    if item.id:
+        c = db.query(models.CompraMSI).filter(models.CompraMSI.id == item.id).first()
+        if c:
+            c.tarjeta_id = item.tarjetaId
+            c.concepto = item.concepto
+            c.categoria = item.categoria or "Maquinaria y Equipo"
+            c.monto_total = item.montoTotal
+            c.plazo_meses = plazo
+            c.monto_mensual = m_mensual
+            c.meses_pagados = item.mesesPagados or 0
+            c.fecha_inicio = f_inicio
+            c.estado = "LIQUIDADA" if (item.mesesPagados or 0) >= plazo else (item.estado or "ACTIVA")
+            c.notas = item.notas or ""
+            c.con_intereses = con_int
+            c.monto_intereses = m_int
+            c.monto_total_con_intereses = total_efectivo
+            db.commit()
+            return {"status": "success", "id": c.id}
+
+    nueva = models.CompraMSI(
+        tarjeta_id=item.tarjetaId,
+        concepto=item.concepto,
+        categoria=item.categoria or "Maquinaria y Equipo",
+        monto_total=item.montoTotal,
+        plazo_meses=plazo,
+        monto_mensual=m_mensual,
+        meses_pagados=item.mesesPagados or 0,
+        fecha_inicio=f_inicio,
+        estado="LIQUIDADA" if (item.mesesPagados or 0) >= plazo else "ACTIVA",
+        notas=item.notas or "",
+        con_intereses=con_int,
+        monto_intereses=m_int,
+        monto_total_con_intereses=total_efectivo
+    )
+    db.add(nueva)
+    db.commit()
+    db.refresh(nueva)
+    return {"status": "success", "id": nueva.id}
+
+
+@router.post("/compras-msi/{compra_id}/abonar-mes")
+def abonar_mes_msi(compra_id: int, db: Session = Depends(get_db)):
+    c = db.query(models.CompraMSI).filter(models.CompraMSI.id == compra_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Compra a MSI no encontrada")
+    
+    c.meses_pagados += 1
+    if c.meses_pagados >= c.plazo_meses:
+        c.estado = "LIQUIDADA"
+    db.commit()
+    return {
+        "status": "success", 
+        "mesesPagados": c.meses_pagados, 
+        "mesesRestantes": max(0, c.plazo_meses - c.meses_pagados),
+        "estado": c.estado
+    }
+
+
+@router.delete("/compras-msi/{compra_id}")
+def eliminar_compra_msi(compra_id: int, db: Session = Depends(get_db)):
+    db.query(models.CompraMSI).filter(models.CompraMSI.id == compra_id).delete()
+    db.commit()
+    return {"status": "success"}

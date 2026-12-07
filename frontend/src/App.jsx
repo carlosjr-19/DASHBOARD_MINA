@@ -7,10 +7,13 @@ import CotizacionesView from './views/CotizacionesView';
 import ProductosView from './views/ProductosView';
 import InventarioView from './views/InventarioView';
 import FinanzasView from './views/FinanzasView';
+import FinanzasAnalisisView from './views/FinanzasAnalisisView';
 import CalculadoraView from './views/CalculadoraView';
 import ClientesView from './views/ClientesView';
 import PendientesView from './views/PendientesView';
 import LoginView from './views/LoginView';
+import GeneralView from './views/GeneralView';
+import ProveedoresView from './views/ProveedoresView';
 
 import ModalCambiarEstatus from './components/ModalCambiarEstatus';
 import ModalFactura from './components/ModalFactura';
@@ -35,7 +38,7 @@ export default function App() {
   // Mantener pestaña actual en localStorage tras recargar
   const [currentTab, setCurrentTab] = useState(() => {
     try {
-      return localStorage.getItem('mina_current_tab') || 'pedidos';
+      return localStorage.getItem('mina_current_tab') || 'general';
     } catch {
       return 'pedidos';
     }
@@ -73,6 +76,8 @@ export default function App() {
   const [catalogo, setCatalogo] = useState([]);
   const [recolecciones, setRecolecciones] = useState([]);
   const [pendientes, setPendientes] = useState([]);
+  const [proveedores, setProveedores] = useState([]);
+  const [comprasMSI, setComprasMSI] = useState([]);
   const [loading, setLoading] = useState(false);
 
   // Modal States
@@ -118,7 +123,7 @@ export default function App() {
   // Fetch all live data
   const fetchData = async () => {
     try {
-      const [pedRes, invRes, movRes, salRes, matRes, cliRes, catRes, recRes, penRes] = await Promise.all([
+      const [pedRes, invRes, movRes, salRes, matRes, cliRes, catRes, recRes, penRes, provRes, msiRes] = await Promise.all([
         api.getPedidos().catch(() => []),
         api.getInventario().catch(() => []),
         api.getMovimientos().catch(() => []),
@@ -127,7 +132,9 @@ export default function App() {
         api.getClientes().catch(() => []),
         api.getCatalogo().catch(() => []),
         api.getRecolecciones().catch(() => []),
-        api.getPendientes().catch(() => [])
+        api.getPendientes().catch(() => []),
+        api.getProveedores().catch(() => []),
+        api.getComprasMSI().catch(() => [])
       ]);
 
       setPedidos(pedRes);
@@ -139,6 +146,8 @@ export default function App() {
       setCatalogo(catRes);
       setRecolecciones(recRes);
       setPendientes(penRes);
+      setProveedores(provRes);
+      setComprasMSI(msiRes);
     } catch (err) {
       console.error('Error fetching data:', err);
     }
@@ -170,6 +179,16 @@ export default function App() {
   };
 
   // Actions
+  const handleSaveProveedor = async (item) => {
+    await api.saveProveedor(item);
+    await fetchData();
+  };
+
+  const handleDeleteProveedor = async (id) => {
+    await api.deleteProveedor(id);
+    await fetchData();
+  };
+
   const handleSavePedido = async (payload) => {
     await api.savePedido(payload);
     await fetchData();
@@ -211,6 +230,11 @@ export default function App() {
     await fetchData();
   };
 
+  const handleAgregarStockInsumo = async (id, data) => {
+    await api.agregarStockInsumo(id, data);
+    await fetchData();
+  };
+
   const handleDeleteInsumo = async (id) => {
     if (window.confirm('¿Eliminar este insumo del inventario?')) {
       await api.deleteInsumo(id);
@@ -232,6 +256,11 @@ export default function App() {
 
   const handleCancelMovimiento = async (id, data) => {
     await api.cancelMovimiento(id, data);
+    await fetchData();
+  };
+
+  const handleRevertirMovimiento = async (id) => {
+    await api.revertirMovimiento(id);
     await fetchData();
   };
 
@@ -307,6 +336,11 @@ export default function App() {
     await fetchData();
   };
 
+  const handleToggleCancelarComentario = async (id, comentarioId) => {
+    await api.toggleCancelarComentario(id, comentarioId);
+    await fetchData();
+  };
+
   const handleExportarCalculadoraAPedido = (calculatedProd) => {
     let baseData = null;
     try {
@@ -361,7 +395,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fc] dark:bg-gray-950 text-gray-800 dark:text-gray-100 flex flex-col font-sans overflow-x-hidden">
+    <div className="h-[100dvh] overflow-hidden bg-[#f4f7fc] dark:bg-gray-950 text-gray-800 dark:text-gray-100 flex flex-col font-sans">
       {/* Top Fixed Header with fast action buttons and sidebar toggle */}
       <Navbar
         currentTab={currentTab}
@@ -422,7 +456,7 @@ export default function App() {
       )}
 
       {/* Content wrapper with Sidebar + Main Content */}
-      <div className="flex-1 flex min-h-0 relative">
+      <div className="flex-1 flex min-h-0 relative overflow-hidden">
         <Sidebar
           isOpen={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
@@ -435,12 +469,54 @@ export default function App() {
           }}
           pedidos={pedidos}
           pendientes={pendientes}
+          inventario={inventario}
+          catalogo={catalogo}
+          clientes={clientes}
+          proveedores={proveedores}
           user={user}
           onLogout={handleLogout}
         />
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 p-3 sm:p-6 pb-20 overflow-y-auto transition-all duration-300 w-full">
+        {currentTab === 'general' && (
+          <GeneralView
+            pedidos={pedidos}
+            pendientes={pendientes}
+            movimientos={movimientos}
+            saldos={saldos}
+            inventario={inventario}
+            comprasMSI={comprasMSI}
+            onNavigate={handleTabChange}
+            onOpenNuevoPedido={() => {
+              setEditingOrder(null);
+              setNuevoPedidoTipo('PEDIDO');
+              setIsNuevoPedidoOpen(true);
+            }}
+            onOpenNuevaCotizacion={() => {
+              setEditingOrder(null);
+              setNuevoPedidoTipo('COTIZACION');
+              setIsNuevoPedidoOpen(true);
+            }}
+            onOpenIngreso={() => {
+              setMovimientoTipo('INGRESO');
+              setIsMovimientoOpen(true);
+            }}
+            onOpenEgreso={() => {
+              setMovimientoTipo('EGRESO');
+              setIsMovimientoOpen(true);
+            }}
+          />
+        )}
+
+        {currentTab === 'proveedores' && (
+          <ProveedoresView
+            proveedores={proveedores}
+            onSaveProveedor={handleSaveProveedor}
+            onDeleteProveedor={handleDeleteProveedor}
+          />
+        )}
+
         {currentTab === 'pendientes' && (
           <PendientesView
             pendientes={pendientes}
@@ -448,6 +524,7 @@ export default function App() {
             onDeletePendiente={handleDeletePendiente}
             onUpdateEstatus={handleUpdateEstatusPendiente}
             onAddComentario={handleAddComentarioPendiente}
+            onToggleCancelarComentario={handleToggleCancelarComentario}
             user={user}
           />
         )}
@@ -465,6 +542,7 @@ export default function App() {
             }}
             onEdit={handleEditOrder}
             onDelete={handleDeletePedido}
+            onSavePendiente={handleSavePendiente}
           />
         )}
 
@@ -505,10 +583,11 @@ export default function App() {
             inventario={inventario}
             onSaveInsumo={handleSaveInsumo}
             onDeleteInsumo={handleDeleteInsumo}
+            onAgregarStock={handleAgregarStockInsumo}
           />
         )}
 
-        {currentTab === 'finanzas' && (
+        {currentTab === 'cuentas' && (
           <FinanzasView
             pedidos={pedidos}
             movimientos={movimientos}
@@ -525,7 +604,26 @@ export default function App() {
             onOpenRecoleccion={() => setIsRecoleccionOpen(true)}
             onDeleteMovimiento={handleDeleteMovimiento}
             onCancelMovimiento={handleCancelMovimiento}
+            onRevertirMovimiento={handleRevertirMovimiento}
             onDeleteRecoleccion={handleDeleteRecoleccion}
+            onRefreshData={fetchData}
+          />
+        )}
+
+        {currentTab === 'finanzas' && (
+          <FinanzasAnalisisView
+            pedidos={pedidos}
+            movimientos={movimientos}
+            saldos={saldos}
+            recolecciones={recolecciones}
+            onOpenIngreso={() => {
+              setMovimientoTipo('INGRESO');
+              setIsMovimientoOpen(true);
+            }}
+            onOpenEgreso={() => {
+              setMovimientoTipo('EGRESO');
+              setIsMovimientoOpen(true);
+            }}
           />
         )}
 
@@ -606,8 +704,10 @@ export default function App() {
         <ModalMovimientoCaja
           tipo={movimientoTipo}
           pedidos={pedidos}
+          inventario={inventario}
           onClose={() => setIsMovimientoOpen(false)}
           onSave={handleSaveMovimiento}
+          onRefreshData={fetchData}
         />
       )}
 

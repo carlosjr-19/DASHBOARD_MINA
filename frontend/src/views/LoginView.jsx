@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+﻿import React, { useState, useRef } from 'react';
 import { Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -25,7 +25,7 @@ export default function LoginView({ onLogin }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0c1f38] via-[#173865] to-[#1e4a85] relative">
       <ThemeToggle className="absolute top-4 right-4 bg-white/90 border-white/40" />
-      <div className="w-full max-w-md bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-white/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-modal-in">
+      <div className="w-full max-w-md bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-white/40 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 animate-modal-in">
         {/* Brand */}
         <div className="text-center space-y-1.5">
           <div className="w-16 h-16 rounded-2xl bg-[#173865] flex items-center justify-center mx-auto shadow-lg border-2 border-white/20 font-black text-2xl text-white mb-2">

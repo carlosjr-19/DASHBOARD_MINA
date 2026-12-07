@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { X, CheckCircle, AlertTriangle, Calendar } from 'lucide-react';
 import PillDatePicker from './PillDatePicker';
 
@@ -51,7 +51,7 @@ export default function ModalCambiarEstatus({ order, onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden animate-modal-in cursor-default p-6" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden animate-modal-in cursor-default p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5 pb-3 border-b border-gray-100">
           <div>
             <h3 className="font-black text-gray-900 text-lg">Cambiar Estatus</h3>

@@ -8,7 +8,8 @@ import {
   CheckCircle2, 
   Truck,
   Edit3,
-  XCircle
+  XCircle,
+  ListTodo
 } from 'lucide-react';
 
 export default function MobileOrderCard({ 
@@ -18,7 +19,8 @@ export default function MobileOrderCard({
   onPdfClick, 
   onAprobarCotizacion,
   onEdit,
-  onDelete
+  onDelete,
+  onAddPendiente
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -144,7 +146,7 @@ export default function MobileOrderCard({
               e.stopPropagation();
               onStatusClick(order);
             }}
-            className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider border shadow-sm inline-flex items-center gap-1 transition-all transform hover:scale-105 active:scale-95 ${getStatusColor(
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border shadow-sm inline-flex items-center gap-1 transition-all transform hover:scale-105 active:scale-95 ${getStatusColor(
               order.estatus
             )}`}
             title="Haz clic para cambiar el estatus"
@@ -167,7 +169,7 @@ export default function MobileOrderCard({
                 e.stopPropagation();
                 onFacturaClick(order);
               }}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-black border shadow-sm inline-flex items-center gap-1 transition-all transform hover:scale-105 ${
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-black border shadow-sm inline-flex items-center gap-1 transition-all transform hover:scale-105 ${
                 order.facturaEstatus === 'Facturado'
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
                   : 'bg-red-600 hover:bg-red-700 text-white border-red-600'
@@ -191,6 +193,16 @@ export default function MobileOrderCard({
             >
               <Printer className="w-3.5 h-3.5" />
             </button>
+
+            {onAddPendiente && (
+              <button
+                onClick={() => onAddPendiente(order)}
+                className="w-7 h-7 xl:w-8 xl:h-8 flex items-center justify-center rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 transition-colors"
+                title="Crear pendiente ligado a este pedido"
+              >
+                <ListTodo className="w-3.5 h-3.5" />
+              </button>
+            )}
 
             {order.telefono && (
               <button
@@ -225,7 +237,7 @@ export default function MobileOrderCard({
             {order.tipo === 'COTIZACION' && !order.convertidaAPedido && order.estatus !== 'Aprobado' && order.estatus !== 'Convertido' && onAprobarCotizacion && (
               <button
                 onClick={() => onAprobarCotizacion(order)}
-                className="px-2.5 py-1 rounded-full bg-[#173865] hover:bg-blue-900 text-white text-[10px] xl:text-[11px] font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-[#173865] hover:bg-blue-900 text-white text-[10px] xl:text-[11px] font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1"
                 title="Aprobar a Pedido"
               >
                 <CheckCircle2 className="w-3 h-3" />
@@ -268,7 +280,7 @@ export default function MobileOrderCard({
                       <span className="text-gray-600 font-medium">
                         Costo Total: <strong className="text-gray-900 font-bold">{formatMoney(costoInsumosNum)}</strong>
                       </span>
-                      <span className="px-3 py-0.5 rounded-full bg-green-100 border border-green-200 text-green-700 font-bold text-xs">
+                      <span className="px-3 py-0.5 rounded-lg bg-green-100 border border-green-200 text-green-700 font-bold text-xs">
                         Ganancia Neta: {formatMoney(gananciaNetaReal)}
                       </span>
                     </div>
@@ -343,7 +355,7 @@ export default function MobileOrderCard({
                                     <td className="py-2 px-2 text-center text-gray-600">{formatMoney(cuIns)}</td>
                                     <td className="py-2 px-2 text-center font-bold text-gray-900">{formatMoney(subtotalIns)}</td>
                                     <td className="py-2 px-2 text-center">
-                                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gray-100 border border-gray-200 text-gray-700 inline-block">
+                                      <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-gray-100 border border-gray-200 text-gray-700 inline-block">
                                         {ins.metodoPago || 'STOCK'}
                                       </span>
                                     </td>
@@ -373,7 +385,7 @@ export default function MobileOrderCard({
                                   <td className="py-2 px-2 text-center">{formatMoney(cuMerma)}</td>
                                   <td className="py-2 px-2 text-center font-bold">{formatMoney(subtotalMerma)}</td>
                                   <td className="py-2 px-2 text-center">
-                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 border border-red-200 text-red-700 inline-block">
+                                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-red-100 border border-red-200 text-red-700 inline-block">
                                       {merma.metodoPago || 'STOCK'}
                                     </span>
                                   </td>
@@ -391,7 +403,7 @@ export default function MobileOrderCard({
                                     <span className="text-gray-600">C. Unit.: <strong className="text-gray-900">{formatMoney(costoUnitProd)}</strong></span>
                                     <span className="text-gray-600">Venta: <strong className="text-gray-900">{formatMoney(precioCobradoProd)}</strong></span>
                                     <span className="text-gray-600">C. Total: <strong className="text-gray-900">{formatMoney(costoProdTotal)}</strong></span>
-                                    <span className="px-2.5 py-0.5 rounded-full bg-green-100 border border-green-200 text-green-800 font-black text-[11px]">
+                                    <span className="px-2.5 py-0.5 rounded-lg bg-green-100 border border-green-200 text-green-800 font-black text-[11px]">
                                       Ganancia: {formatMoney(gananciaProd)}
                                     </span>
                                   </div>
@@ -415,7 +427,7 @@ export default function MobileOrderCard({
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-amber-900">
                             <div className="flex items-center gap-2 flex-wrap">
                               <Truck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                              <span className="font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-200 text-[10px]">
+                              <span className="font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg border border-amber-200 text-[10px]">
                                 {rec.recoleccionId}
                               </span>
                               <span className="text-amber-700 font-medium">

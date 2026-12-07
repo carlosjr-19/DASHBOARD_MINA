@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   Calculator, 
   Plus, 
@@ -137,138 +137,140 @@ export default function CalculadoraView({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {/* Left Column: Base de Materiales */}
-        <div className="lg:col-span-7 bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-            <div>
-              <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-                Base de Materiales
-              </h2>
-              <span className="text-xs text-gray-400 block mt-0.5">
-                {materiales.length} {materiales.length === 1 ? 'material registrado' : 'materiales registrados'}
-              </span>
-            </div>
-
-            <button
-              onClick={() => setShowAddMat(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#173865] hover:bg-blue-900 text-white shadow-md hover:shadow-lg transition-all active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Agregar Material</span>
-            </button>
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left Column / Top on Mobile & iPad: Base de Materiales */}
+        <div className="xl:col-span-7 w-full bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+          <div>
+            <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+              Base de Materiales
+            </h2>
+            <span className="text-xs text-gray-400 block mt-0.5">
+              {materiales.length} {materiales.length === 1 ? 'material registrado' : 'materiales registrados'}
+            </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
-                  <th className="py-3 px-3">Material</th>
-                  <th className="py-3 px-3 text-center">Proveedor</th>
-                  <th className="py-3 px-3 text-center">Medida (cm)</th>
-                  <th className="py-3 px-3 text-center">Costo Prov. ($)</th>
-                  <th className="py-3 px-3 text-center">Costo Cliente ($)</th>
-                  <th className="py-3 px-3 text-center">Ganancia ($)</th>
-                  <th className="py-3 px-2 w-8"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800/50">
-                {materiales.length > 0 ? (
-                  materiales.map((m) => {
-                    const isSelected = Boolean(selectedMatId && String(m.id) === String(selectedMatId));
-                    const precCli = m.precioCliente ?? m.precio_cliente;
-                    const costoNum = parseFloat(m.costo) || 0;
-                    const ganancia = precCli && precCli > 0 ? (precCli - costoNum) : null;
-
-                    return (
-                      <tr
-                        key={m.id}
-                        onClick={() => handleSelectMaterial(m)}
-                        className={`cursor-pointer transition-colors ${
-                          isSelected
-                            ? 'bg-blue-50/70 text-[#173865]'
-                            : 'hover:bg-gray-50/80 text-gray-700'
-                        }`}
-                        title="Haz clic para cargar en la Calculadora Rápida"
-                      >
-                        <td className="py-3 px-3 font-bold text-gray-900 dark:text-gray-100">
-                          <div className="flex items-center gap-2">
-                            {isSelected && (
-                              <div className="w-2 h-2 rounded-full bg-[#173865] shrink-0" />
-                            )}
-                            <span>{m.nombre}</span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-3 text-center text-gray-500">
-                          {m.proveedor || 'Propio'}
-                        </td>
-                        <td className="py-3 px-3 text-center">
-                          <span className="bg-gray-100 px-2.5 py-1 rounded-full text-[11px] text-gray-700 font-semibold">
-                            {m.ancho || 0}x{m.alto || 0}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 text-center font-bold text-gray-800">
-                          {formatMoney(m.costo)}
-                        </td>
-                        <td className="py-3 px-3 text-center font-bold text-[#173865]">
-                          {precCli && precCli > 0 ? formatMoney(precCli) : <span className="text-gray-300">-</span>}
-                        </td>
-                        <td className="py-3 px-3 text-center font-bold text-green-700">
-                          {ganancia !== null ? (
-                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-green-50 border border-green-200">
-                              {formatMoney(ganancia)}
-                            </span>
-                          ) : (
-                            <span className="text-gray-300">-</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-2 text-center">
-                          {onDeleteMaterial && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (selectedMatId && String(m.id) === String(selectedMatId)) {
-                                  handleSelectMaterial(null);
-                                }
-                                onDeleteMaterial(m.id);
-                              }}
-                              className="w-7 h-7 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
-                              title="Eliminar material"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-gray-400">
-                      No hay materiales registrados. Agrega uno con el botón superior.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <button
+            onClick={() => setShowAddMat(true)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#173865] hover:bg-blue-900 text-white shadow-md hover:shadow-lg transition-all active:scale-95"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Agregar Material</span>
+          </button>
         </div>
 
-        {/* Right Column: Calculadora Rápida */}
-        <div className="lg:col-span-5 bg-gradient-to-b from-white to-blue-50/70 dark:from-gray-900 dark:to-gray-900 rounded-3xl shadow-sm border border-blue-100 dark:border-gray-800 p-6 space-y-4">
-          <div className="flex items-center gap-3 pb-2">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs min-w-[650px] sm:min-w-0">
+            <thead>
+              <tr className="text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
+                <th className="py-3 px-3">Material</th>
+                <th className="py-3 px-3 text-center">Proveedor</th>
+                <th className="py-3 px-3 text-center">Medida (cm)</th>
+                <th className="py-3 px-3 text-center">Costo Prov. ($)</th>
+                <th className="py-3 px-3 text-center">Costo Cliente ($)</th>
+                <th className="py-3 px-3 text-center">Ganancia ($)</th>
+                <th className="py-3 px-2 w-8"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800/50">
+              {materiales.length > 0 ? (
+                materiales.map((m) => {
+                  const isSelected = Boolean(selectedMatId && String(m.id) === String(selectedMatId));
+                  const precCli = m.precioCliente ?? m.precio_cliente;
+                  const costoNum = parseFloat(m.costo) || 0;
+                  const ganancia = precCli && precCli > 0 ? (precCli - costoNum) : null;
+
+                  return (
+                    <tr
+                      key={m.id}
+                      onClick={() => handleSelectMaterial(m)}
+                      className={`cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-blue-50/70 text-[#173865]'
+                          : 'hover:bg-gray-50/80 text-gray-700'
+                      }`}
+                      title="Haz clic para cargar en la Calculadora Rápida"
+                    >
+                      <td className="py-3 px-3 font-bold text-gray-900 dark:text-gray-100">
+                        <div className="flex items-center gap-2">
+                          {isSelected && (
+                            <div className="w-2 h-2 rounded-full bg-[#173865] shrink-0" />
+                          )}
+                          <span>{m.nombre}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-center text-gray-500">
+                        {m.proveedor || 'Propio'}
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <span className="bg-gray-100 px-2.5 py-1 rounded-full text-[11px] text-gray-700 font-semibold">
+                          {m.ancho || 0}x{m.alto || 0}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-gray-800">
+                        {formatMoney(m.costo)}
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-[#173865]">
+                        {precCli && precCli > 0 ? formatMoney(precCli) : <span className="text-gray-300">-</span>}
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-green-700">
+                        {ganancia !== null ? (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-green-50 border border-green-200">
+                            {formatMoney(ganancia)}
+                          </span>
+                        ) : (
+                          <span className="text-gray-300">-</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-2 text-center">
+                        {onDeleteMaterial && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (selectedMatId && String(m.id) === String(selectedMatId)) {
+                                handleSelectMaterial(null);
+                              }
+                              onDeleteMaterial(m.id);
+                            }}
+                            className="w-7 h-7 rounded-full text-gray-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors"
+                            title="Eliminar material"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-gray-400">
+                    No hay materiales registrados. Agrega uno con el botón superior.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        </div>
+
+        {/* Right Column / Bottom on Mobile & iPad: Calculadora Rápida */}
+        <div className="xl:col-span-5 w-full bg-gradient-to-b from-white to-blue-50/70 dark:from-gray-900 dark:to-gray-900 rounded-2xl shadow-sm border border-blue-100 dark:border-gray-800 p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3 pb-2 border-b border-gray-100 dark:border-gray-800">
             <div className="w-9 h-9 bg-blue-100 text-[#173865] rounded-full flex items-center justify-center shadow-sm">
               <Calculator className="w-4 h-4" />
             </div>
-            <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
-              Calculadora Rápida
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+                Calculadora Rápida
+              </h2>
+              <span className="text-xs text-gray-400">Calcula costos reales y precios de venta según medidas</span>
+            </div>
           </div>
 
-          {/* Custom Pill Dropdown para Material (exacto ref_site.html) */}
+          {/* Custom Pill Dropdown para Material */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-600 block pl-2">
               Seleccionar Material
@@ -326,13 +328,13 @@ export default function CalculadoraView({
               </div>
             ) : (
               <div className="text-[11px] text-gray-400 italic px-2 pt-0.5">
-                Selecciona un material de la lista o de la tabla izquierda
+                Selecciona un material de la lista o de la tabla
               </div>
             )}
           </div>
 
           {/* Fila 1: Ancho, Alto y Costo Real */}
-          <div className="grid grid-cols-3 gap-3 pt-1">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1">
             <div>
               <label className="text-[11px] text-gray-600 text-center block mb-1 font-bold">
                 Ancho (cm)
@@ -400,7 +402,7 @@ export default function CalculadoraView({
           </div>
 
           {/* Tarjeta de Resultados Compacta */}
-          <div className="rounded-3xl bg-[#173865] p-5 text-white shadow-lg space-y-3">
+          <div className="rounded-2xl bg-[#173865] p-5 text-white shadow-lg space-y-3">
             <div className="grid grid-cols-2 gap-3 text-center">
               <div className="bg-white/10 p-3 rounded-2xl border border-white/15">
                 <span className="text-[10px] uppercase font-bold text-blue-200 tracking-wider block mb-0.5">
@@ -456,7 +458,7 @@ export default function CalculadoraView({
       {/* Modal para Agregar Material */}
       {showAddMat && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setShowAddMat(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h3 className="font-black text-gray-900 text-lg">Agregar Material Base</h3>
               <button

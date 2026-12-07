@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { 
   X, 
   Plus, 
   Trash2, 
   CheckCircle2, 
   DollarSign, 
-  ChevronDown
+  ChevronDown,
+  ChevronRight,
+  Sparkles
 } from 'lucide-react';
+import { api } from '../api';
 import PillSelect from './PillSelect';
 import PillDatePicker from './PillDatePicker';
 
@@ -84,6 +87,47 @@ export default function ModalNuevoPedido({
   const [openCatalogoDrop, setOpenCatalogoDrop] = useState(null);
   const [openInsumoDrop, setOpenInsumoDrop] = useState(null);
   const [openMermaDrop, setOpenMermaDrop] = useState(null);
+  const [clienteProductosRecurrentes, setClienteProductosRecurrentes] = useState([]);
+  const [showRecurrentesDrop, setShowRecurrentesDrop] = useState(false);
+
+  useEffect(() => {
+    if (clienteNombre && clienteNombre.trim().length > 1) {
+      api.getClienteProductos(clienteNombre.trim())
+        .then(prods => setClienteProductosRecurrentes(prods || []))
+        .catch(() => setClienteProductosRecurrentes([]));
+    } else {
+      setClienteProductosRecurrentes([]);
+    }
+  }, [clienteNombre]);
+
+  const handleSelectProductoRecurrente = (cp) => {
+    setProductos(prev => {
+      const updated = [...prev];
+      const lastIdx = updated.length - 1;
+      const targetIdx = (!updated[lastIdx].nombre && (updated[lastIdx].precioUnitario === 0 || !updated[lastIdx].precioUnitario))
+        ? lastIdx
+        : -1;
+
+      const newProd = {
+        nombre: cp.nombre || '',
+        proveedor: cp.proveedor || '',
+        nota: cp.detalle || '',
+        cant: cp.cantPredeterminada || 1,
+        precioUnitario: cp.precioUnitario || 0,
+        costoUnitario: 0,
+        esRecurrente: true,
+        insumos: [],
+        mermas: []
+      };
+
+      if (targetIdx >= 0) {
+        updated[targetIdx] = newProd;
+        return updated;
+      } else {
+        return [...updated, newProd];
+      }
+    });
+  };
 
   const closeAllDrops = () => {
     setOpenClientDrop(false);
@@ -138,6 +182,7 @@ export default function ModalNuevoPedido({
         cant: 1,
         precioUnitario: 0,
         costoUnitario: 0,
+        esRecurrente: true,
         insumos: [],
         mermas: []
       }
@@ -526,6 +571,38 @@ export default function ModalNuevoPedido({
       };
 
       await onSave(payload);
+
+      // Guardar productos marcados como recurrentes para el cliente
+      if (clienteNombre && clienteNombre.trim()) {
+        const clientNom = clienteNombre.trim();
+        for (const prod of productos) {
+          if (prod.nombre && prod.nombre.trim() && prod.esRecurrente !== false) {
+            try {
+              await api.saveClienteProducto(clientNom, {
+                clienteNombre: clientNom,
+                nombre: prod.nombre.trim(),
+                detalle: prod.nota || '',
+                precioUnitario: parseFloat(prod.precioUnitario) || 0,
+                cantPredeterminada: parseFloat(prod.cant) || 1,
+                totalPiezas: parseFloat(prod.cant) || 1,
+                totalPedidos: 1,
+                historialPrecios: [{
+                  cant: parseFloat(prod.cant) || 1,
+                  precio: parseFloat(prod.precioUnitario) || 0,
+                  total: (parseFloat(prod.cant) || 1) * (parseFloat(prod.precioUnitario) || 0),
+                  fecha: new Date().toISOString(),
+                  pedidoId: folio
+                }],
+                esRecurrente: true,
+                excluido: false
+              });
+            } catch (saveErr) {
+              console.warn('Error saving recurrent product for client:', saveErr);
+            }
+          }
+        }
+      }
+
       localStorage.removeItem('mina_draft_order');
       window.dispatchEvent(new Event('mina_draft_updated'));
       onClose();
@@ -537,8 +614,11 @@ export default function ModalNuevoPedido({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-7xl w-[96vw] rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[95vh] flex flex-col animate-modal-in cursor-default" onClick={(e) => { e.stopPropagation(); closeAllDrops(); }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-hidden animate-backdrop-in cursor-pointer" onClick={onClose}>
+      <div 
+        className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-7xl sm:w-[94vw] h-[90dvh] sm:h-auto max-h-[90dvh] sm:max-h-[92vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col min-h-0 animate-modal-in cursor-default my-auto" 
+        onClick={(e) => { e.stopPropagation(); closeAllDrops(); }}
+      >
         
         {/* Header Superior Fijo */}
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
@@ -582,7 +662,7 @@ export default function ModalNuevoPedido({
 
         {/* Banner de Borrador */}
         {!isEditing && (
-          <div className="bg-blue-50/70 border-b border-blue-100 px-6 py-2 flex items-center justify-between text-xs text-[#173865]">
+          <div className="bg-blue-50/70 border-b border-blue-100 px-6 py-2 flex items-center justify-between text-xs text-[#173865] shrink-0">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#173865] animate-pulse"></span>
               <span className="font-medium">
@@ -604,11 +684,11 @@ export default function ModalNuevoPedido({
           </div>
         )}
 
-        {/* Formulario */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto p-5 sm:p-6 space-y-5 text-xs flex-1 bg-[#f4f7fc]/50">
+        {/* Formulario con scroll independiente y limite de altura contenido */}
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 sm:space-y-5 text-xs bg-[#f4f7fc]/50">
           
           {/* 1. Datos del Cliente */}
-          <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-4">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-4">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
               1. Datos del Cliente
             </span>
@@ -772,7 +852,7 @@ export default function ModalNuevoPedido({
               );
 
               return (
-                <div key={pIdx} className="bg-white p-5 rounded-3xl border border-gray-100 space-y-4 shadow-sm">
+                <div key={pIdx} className="bg-white p-5 rounded-2xl border border-gray-100 space-y-4 shadow-sm">
                   
                   {/* Cabecera del Producto */}
                   <div className="flex items-center justify-between border-b border-gray-100 pb-3">
@@ -817,21 +897,85 @@ export default function ModalNuevoPedido({
                         onChange={(e) => { updateProducto(pIdx, 'nombre', e.target.value); setOpenCatalogoDrop(pIdx); }}
                         className="w-full bg-gray-50 text-gray-800 px-4 py-2 rounded-full border border-gray-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#173865] font-bold transition"
                       />
-                      {openCatalogoDrop === pIdx && filteredCat.length > 0 && (
+                      {openCatalogoDrop === pIdx && (filteredCat.length > 0 || clienteProductosRecurrentes.length > 0) && (
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-[26px] shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-1.5 z-50 max-h-52 overflow-y-auto animate-modal-in"
+                          className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-2 z-50 max-h-64 overflow-y-auto animate-modal-in divide-y divide-gray-100"
                         >
-                          {filteredCat.map((cat, cIdx) => (
-                            <div
-                              key={cIdx}
-                              onClick={() => { updateProducto(pIdx, 'nombre', cat.nombre); setOpenCatalogoDrop(null); }}
-                              className="px-4 py-2.5 rounded-full hover:bg-[#eff4ff] hover:text-[#173865] cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
-                            >
-                              <span className="truncate">{cat.nombre}</span>
-                              <span className="text-xs text-[#173865] font-black ml-2 whitespace-nowrap">${cat.precio}</span>
+                          {/* Sección Desplegable de Pedidos Recurrentes del Cliente */}
+                          {clienteProductosRecurrentes.length > 0 && (
+                            <div className="pb-1.5">
+                              <div
+                                onClick={() => setShowRecurrentesDrop(prev => !prev)}
+                                className="px-3.5 py-2 rounded-2xl bg-blue-50/90 hover:bg-blue-100/90 text-[#173865] cursor-pointer flex items-center justify-between transition-colors border border-blue-100 select-none"
+                              >
+                                <div className="flex items-center gap-2">
+                                  <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse shrink-0" />
+                                  <span className="text-xs font-black">Pedidos recurrentes</span>
+                                  <span className="bg-[#173865] text-white text-[10px] px-2 py-0.2 rounded-full font-bold">
+                                    {clienteProductosRecurrentes.length}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 text-[11px] font-semibold text-blue-600">
+                                  <span>{showRecurrentesDrop ? 'Cerrar' : 'Ver lista'}</span>
+                                  {showRecurrentesDrop ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                                </div>
+                              </div>
+
+                              {showRecurrentesDrop && (
+                                <div className="mt-1.5 space-y-1 pl-1 pr-1 max-h-44 overflow-y-auto">
+                                  {clienteProductosRecurrentes.map((cp, cpIdx) => (
+                                    <div
+                                      key={cpIdx}
+                                      onClick={() => {
+                                        const updated = [...productos];
+                                        updated[pIdx] = {
+                                          ...updated[pIdx],
+                                          nombre: cp.nombre || '',
+                                          proveedor: cp.proveedor || updated[pIdx].proveedor || '',
+                                          nota: cp.detalle || updated[pIdx].nota || '',
+                                          precioUnitario: cp.precioUnitario !== undefined ? cp.precioUnitario : (updated[pIdx].precioUnitario || 0),
+                                          esRecurrente: true
+                                        };
+                                        setProductos(updated);
+                                        setOpenCatalogoDrop(null);
+                                      }}
+                                      className="px-3 py-2 rounded-xl hover:bg-blue-50/80 text-xs font-bold text-gray-800 flex justify-between items-center cursor-pointer transition-colors border border-transparent hover:border-blue-100"
+                                    >
+                                      <div className="min-w-0 pr-2">
+                                        <div className="truncate text-gray-900 font-bold">{cp.nombre}</div>
+                                        {cp.detalle && <div className="text-[10px] text-gray-500 font-medium truncate">{cp.detalle}</div>}
+                                      </div>
+                                      <span className="text-xs font-black text-[#173865] shrink-0 bg-blue-50 px-2 py-0.5 rounded-full">
+                                        ${parseFloat(cp.precioUnitario || 0).toFixed(2)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
-                          ))}
+                          )}
+
+                          {/* Catálogo e inventario general */}
+                          {filteredCat.length > 0 && (
+                            <div className={clienteProductosRecurrentes.length > 0 ? 'pt-1.5' : ''}>
+                              {clienteProductosRecurrentes.length > 0 && (
+                                <div className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 py-1">
+                                  Catálogo general
+                                </div>
+                              )}
+                              {filteredCat.map((cat, cIdx) => (
+                                <div
+                                  key={cIdx}
+                                  onClick={() => { updateProducto(pIdx, 'nombre', cat.nombre); setOpenCatalogoDrop(null); }}
+                                  className="px-4 py-2 rounded-full hover:bg-[#eff4ff] hover:text-[#173865] cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
+                                >
+                                  <span className="truncate">{cat.nombre}</span>
+                                  <span className="text-xs text-[#173865] font-black ml-2 whitespace-nowrap">${cat.precio}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1269,13 +1413,28 @@ export default function ModalNuevoPedido({
                       </div>
                     )}
                   </div>
+
+                  {/* Casilla de Guardar como producto recurrente */}
+                  <div className="pt-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                    <label className="flex items-center gap-2 cursor-pointer select-none group">
+                      <input
+                        type="checkbox"
+                        checked={prod.esRecurrente !== false}
+                        onChange={(e) => updateProducto(pIdx, 'esRecurrente', e.target.checked)}
+                        className="rounded border-gray-300 text-[#173865] focus:ring-[#173865] w-4 h-4 cursor-pointer"
+                      />
+                      <span className="text-xs font-bold text-gray-700 dark:text-gray-300 group-hover:text-[#173865] transition-colors">
+                        ¿Guardar este producto como recurrente para {clienteNombre ? <strong className="text-[#173865]">{clienteNombre}</strong> : 'este cliente'}?
+                      </span>
+                    </label>
+                  </div>
                 </div>
               );
             })}
           </div>
 
           {/* Términos y Condiciones (Opcional) */}
-          <div className="bg-white p-5 rounded-3xl border border-gray-100 shadow-sm space-y-3">
+          <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-gray-500 block">
@@ -1312,7 +1471,6 @@ export default function ModalNuevoPedido({
                         next[tIdx] = e.target.value;
                         setTerminos(next);
                       }}
-                      placeholder={`Escribe el término o condición #${tIdx + 1}...`}
                       className="w-full bg-gray-50 text-gray-800 px-4 py-2 rounded-full border border-gray-200 text-xs font-medium focus:bg-white focus:ring-2 focus:ring-[#173865] focus:outline-none transition"
                     />
                     <button
@@ -1331,7 +1489,7 @@ export default function ModalNuevoPedido({
         </form>
 
         {/* 3. RESUMEN FINANCIERO Y BOTONES FIJOS */}
-        <div className="sticky bottom-0 bg-gradient-to-r from-blue-50/95 via-indigo-50/95 to-blue-50/95 backdrop-blur-md border-t border-blue-200 p-4 sm:p-5 z-30 shadow-2xl space-y-3 shrink-0">
+        <div className="sticky bottom-0 bg-gradient-to-r from-blue-50/95 via-indigo-50/95 to-blue-50/95 backdrop-blur-md border-t border-blue-200 p-3 sm:p-5 z-30 shadow-2xl space-y-2 sm:space-y-3 shrink-0">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#173865] flex items-center gap-1.5">
               <DollarSign className="w-3.5 h-3.5" />
@@ -1342,53 +1500,53 @@ export default function ModalNuevoPedido({
             </span>
           </div>
 
-          <div className={`grid gap-2.5 text-center ${
+          <div className={`grid gap-2 sm:gap-2.5 text-center ${
             !requiereFactura 
               ? 'grid-cols-2 sm:grid-cols-4' 
               : tipoPersona === 'Moral' 
                 ? 'grid-cols-2 sm:grid-cols-6' 
                 : 'grid-cols-2 sm:grid-cols-5'
           }`}>
-            <div className="bg-white/95 p-2.5 rounded-2xl border border-blue-100 shadow-sm">
+            <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-100 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Subtotal Venta</span>
               <span className="font-black text-gray-800 text-xs sm:text-sm">${subtotal.toFixed(2)}</span>
             </div>
 
             {requiereFactura && (
-              <div className="p-2.5 rounded-2xl border text-center bg-blue-100/70 border-blue-200 text-[#173865] shadow-sm">
+              <div className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border text-center bg-blue-100/70 border-blue-200 text-[#173865] shadow-sm">
                 <span className="text-[10px] uppercase block font-bold">IVA (+16%)</span>
                 <span className="font-black text-xs sm:text-sm">+${iva.toFixed(2)}</span>
               </div>
             )}
 
             {requiereFactura && tipoPersona === 'Moral' && (
-              <div className="p-2.5 rounded-2xl border text-center bg-red-50 border-red-200 text-red-700 shadow-sm">
+              <div className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border text-center bg-red-50 border-red-200 text-red-700 shadow-sm">
                 <span className="text-[10px] uppercase block font-bold">Retención ISR (-1.25%)</span>
                 <span className="font-black text-xs sm:text-sm">-${retencionIsr.toFixed(2)}</span>
               </div>
             )}
 
-            <div className="bg-white/95 p-2.5 rounded-2xl border border-blue-200 shadow-sm">
+            <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-200 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Total a Cobrar</span>
               <span className="font-black text-[#173865] text-sm sm:text-base">${total.toFixed(2)}</span>
             </div>
 
-            <div className="bg-white/95 p-2.5 rounded-2xl border border-blue-100 shadow-sm">
+            <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-100 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Costo Prod. Total</span>
               <span className="font-black text-gray-700 text-xs sm:text-sm">${costoTotal.toFixed(2)}</span>
             </div>
 
-            <div className="bg-white/95 p-2.5 rounded-2xl border border-green-200 shadow-sm">
+            <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-green-200 shadow-sm">
               <span className="text-[10px] text-green-700 uppercase block font-bold">Ganancia Neta</span>
               <span className="font-black text-green-600 text-xs sm:text-sm">${ganancia.toFixed(2)}</span>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-blue-200/70">
-            <div className="flex flex-wrap items-center gap-3.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-blue-200/70">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5">
               <div>
                 <span className="text-[11px] text-gray-600 block font-bold mb-0.5 pl-2">Anticipo / Cobrado:</span>
-                <div className="flex items-center bg-white rounded-full border border-green-200 px-3.5 py-1.5 shadow-sm w-36">
+                <div className="flex items-center bg-white rounded-full border border-green-200 px-3 py-1 sm:px-3.5 sm:py-1.5 shadow-sm w-32 sm:w-36">
                   <span className="text-green-600 font-bold text-xs mr-1 select-none">$</span>
                   <input
                     type="number"
@@ -1409,7 +1567,7 @@ export default function ModalNuevoPedido({
                     onChange={setMetodoPagoAnticipo}
                     options={METODOS_PAGO.filter(m => m !== 'STOCK')}
                     menuMinWidth={165}
-                    className="px-4 py-1.5 text-xs"
+                    className="px-3 py-1 sm:px-4 sm:py-1.5 text-xs"
                   />
                 </div>
               )}
@@ -1422,11 +1580,11 @@ export default function ModalNuevoPedido({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 justify-end">
+            <div className="flex items-center gap-2 sm:gap-2.5 justify-end">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-full text-xs font-bold text-gray-600 bg-white border border-gray-200 hover:bg-gray-100 shadow-sm transition-colors"
+                className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs font-bold text-gray-600 bg-white border border-gray-200 hover:bg-gray-100 shadow-sm transition-colors"
               >
                 Cancelar
               </button>
@@ -1434,7 +1592,7 @@ export default function ModalNuevoPedido({
                 type="button"
                 onClick={handleSubmit}
                 disabled={loading}
-                className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50"
+                className="px-5 sm:px-6 py-2 sm:py-2.5 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{loading ? 'Guardando...' : `${isEditing ? 'Actualizar' : 'Crear'} ${pedidoTipo === 'COTIZACION' ? 'Cotización' : 'Pedido'}`}</span>

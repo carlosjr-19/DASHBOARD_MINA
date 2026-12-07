@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   Package, 
   Search, 
@@ -7,6 +7,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import MobileOrderCard from '../components/MobileOrderCard';
+import ModalNuevoPendientePedido from '../components/ModalNuevoPendientePedido';
 
 export default function PedidosView({ 
   pedidos = [], 
@@ -15,10 +16,12 @@ export default function PedidosView({
   onPdfClick, 
   onOpenNuevoPedido,
   onEdit,
-  onDelete
+  onDelete,
+  onSavePendiente
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('TODOS');
+  const [selectedOrderForPendiente, setSelectedOrderForPendiente] = useState(null);
 
   // Filter only PEDIDO type
   const listPedidos = pedidos.filter(p => p.tipo !== 'COTIZACION');
@@ -49,7 +52,7 @@ export default function PedidosView({
     <div className="space-y-5">
       {/* Metrics Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Total Pedidos</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-xl sm:text-2xl font-black text-gray-900 dark:text-gray-100">{listPedidos.length}</span>
@@ -59,7 +62,7 @@ export default function PedidosView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">En Producción / Activos</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-xl sm:text-2xl font-black text-[#173865] dark:text-blue-400">{activosCount}</span>
@@ -69,20 +72,20 @@ export default function PedidosView({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Total Cobrado</span>
-          <div className="flex items-center justify-between mt-1.5">
-            <span className="text-base sm:text-xl font-black text-green-700 dark:text-green-400 truncate">{formatMoney(totalCobrado)}</span>
+          <div className="flex items-center justify-between mt-1.5 gap-2">
+            <span className="text-sm sm:text-base xl:text-xl font-black text-green-700 dark:text-green-400 truncate" title={formatMoney(totalCobrado)}>{formatMoney(totalCobrado)}</span>
             <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-3xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
+        <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
           <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Ganancia Real</span>
-          <div className="flex items-center justify-between mt-1.5">
-            <span className="text-base sm:text-xl font-black text-green-700 dark:text-green-400 truncate">{formatMoney(totalGanancia)}</span>
+          <div className="flex items-center justify-between mt-1.5 gap-2">
+            <span className="text-sm sm:text-base xl:text-xl font-black text-green-700 dark:text-green-400 truncate" title={formatMoney(totalGanancia)}>{formatMoney(totalGanancia)}</span>
             <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -91,20 +94,20 @@ export default function PedidosView({
       </div>
 
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
-        {/* Buscador compacto en pastilla */}
-        <div className="relative w-full sm:w-52 xl:w-64 shrink-0">
-          <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400 pointer-events-none" />
+      <div className="flex flex-col gap-3 bg-white dark:bg-gray-900 p-3.5 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm w-full">
+        {/* Buscador a todo el ancho */}
+        <div className="relative w-full">
+          <Search className="w-4 h-4 absolute left-3.5 top-3 text-gray-400 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-9 pr-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
+            className="w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white transition"
           />
         </div>
 
-        {/* Status filters */}
-        <div className="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap no-scrollbar py-0.5">
+        {/* Status filters uno al lado del otro abarcando todo el espacio */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 w-full">
           {[
             { id: 'TODOS', label: 'Todos' },
             { id: 'Pendiente', label: 'Pendientes' },
@@ -122,15 +125,15 @@ export default function PedidosView({
               <button
                 key={st.id}
                 onClick={() => setStatusFilter(st.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
                   isSelected
                     ? 'bg-[#173865] text-white shadow-md'
                     : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-gray-700'
                 }`}
               >
-                <span>{st.label}</span>
+                <span className="truncate">{st.label}</span>
                 <span
-                  className={`min-w-[18px] h-4 px-1 rounded-full text-[11px] font-bold flex items-center justify-center leading-none ${
+                  className={`min-w-[18px] h-4 px-1 rounded-md text-[11px] font-bold flex items-center justify-center leading-none shrink-0 ${
                     isSelected
                       ? 'bg-white text-[#173865]'
                       : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
@@ -144,10 +147,10 @@ export default function PedidosView({
         </div>
       </div>
 
-      {/* Orders Table Container */}
-      <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm p-2 sm:p-3 lg:p-4 overflow-hidden">
-        <div className="overflow-x-auto lg:overflow-x-visible">
-          <table className="w-full text-left border-collapse text-sm">
+      {/* Orders Table Container con scroll horizontal garantizado en iPad y tabletas */}
+      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm p-2 sm:p-3 lg:p-4 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[920px] text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400">
                 <th className="py-3 px-1.5 w-7"></th>
@@ -174,6 +177,7 @@ export default function PedidosView({
                     onPdfClick={onPdfClick}
                     onEdit={onEdit}
                     onDelete={onDelete}
+                    onAddPendiente={(order) => setSelectedOrderForPendiente(order)}
                   />
                 ))
               ) : (
@@ -189,6 +193,16 @@ export default function PedidosView({
           </table>
         </div>
       </div>
+
+      {/* Modal para agregar un nuevo pendiente ligado a este pedido */}
+      {selectedOrderForPendiente && (
+        <ModalNuevoPendientePedido
+          isOpen={!!selectedOrderForPendiente}
+          order={selectedOrderForPendiente}
+          onClose={() => setSelectedOrderForPendiente(null)}
+          onSave={onSavePendiente}
+        />
+      )}
     </div>
   );
 }

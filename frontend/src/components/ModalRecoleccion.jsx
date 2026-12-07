@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { 
   X, 
   Truck, 
@@ -238,7 +238,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-gray-900/60 backdrop-blur-sm overflow-y-auto animate-backdrop-in cursor-pointer" onClick={onClose}>
-      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-xl rounded-3xl shadow-2xl overflow-hidden my-auto animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white dark:bg-gray-900 border border-gray-100 w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden my-auto animate-modal-in cursor-default" onClick={(e) => e.stopPropagation()}>
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-gray-100 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -264,12 +264,12 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
               required
               value={fecha}
               onChange={setFecha}
-              className="bg-white text-gray-800 px-4 py-2 rounded-full border border-gray-200 font-bold shadow-sm text-xs"
+              className="bg-white text-gray-800 px-4 py-2 rounded-xl border border-gray-200 font-bold shadow-sm text-xs"
             />
           </div>
 
           {/* Desglose de Gastos */}
-          <div className="bg-gray-50 p-4 rounded-3xl border border-gray-100 space-y-3">
+          <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-3">
             <span className="text-xs uppercase font-bold text-gray-600 block tracking-wider flex items-center gap-1.5 pl-1">
               <CreditCard className="w-4 h-4 text-[#173865]" />
               Gastos del Viaje y Métodos de Pago
@@ -287,7 +287,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
                   step="any"
                   value={gastoGasolina}
                   onChange={(e) => setGastoGasolina(e.target.value)}
-                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
+                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
                 />
               </div>
               <div className="sm:col-span-4">
@@ -312,7 +312,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
                   step="any"
                   value={gastoDesayuno}
                   onChange={(e) => setGastoDesayuno(e.target.value)}
-                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
+                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
                 />
               </div>
               <div className="sm:col-span-4">
@@ -337,7 +337,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
                   step="any"
                   value={gastoOtros}
                   onChange={(e) => setGastoOtros(e.target.value)}
-                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-full border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
+                  className="w-full bg-gray-50 text-gray-900 font-bold px-3 py-1.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white text-center"
                 />
               </div>
               <div className="sm:col-span-4">
@@ -356,21 +356,21 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
                 type="text"
                 value={nota}
                 onChange={(e) => setNota(e.target.value)}
-                className="w-full bg-white text-gray-800 px-4 py-2 rounded-full border border-gray-200 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#173865]"
+                className="w-full bg-white text-gray-800 px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-[#173865]"
               />
             </div>
           </div>
 
           {/* Modo de Reparto */}
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-full border border-gray-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
             <span className="text-[11px] font-bold uppercase text-gray-500 pl-3">
               Método de Prorrateo:
             </span>
-            <div className="flex items-center gap-1 bg-white p-1 rounded-full border border-gray-100 shadow-sm">
+            <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-gray-100 shadow-sm">
               <button
                 type="button"
                 onClick={() => setModoReparto('PROPORCIONAL')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
                   modoReparto === 'PROPORCIONAL'
                     ? 'bg-[#173865] text-white shadow'
                     : 'text-gray-500 hover:text-gray-800'
@@ -383,7 +383,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
               <button
                 type="button"
                 onClick={() => setModoReparto('EQUITATIVO')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all ${
                   modoReparto === 'EQUITATIVO'
                     ? 'bg-[#173865] text-white shadow'
                     : 'text-gray-500 hover:text-gray-800'
@@ -449,7 +449,7 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
 
                         <div className="flex items-center gap-2 shrink-0">
                           {isChecked && totalGasto > 0 && (
-                            <span className="font-black text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 text-xs">
+                            <span className="font-black text-[#173865] bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200 text-xs">
                               +{formatMoney(porcionAsignada)}
                             </span>
                           )}
@@ -533,14 +533,14 @@ export default function ModalRecoleccion({ pedidos = [], onClose, onSave }) {
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 rounded-full text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
+              className="flex-1 py-3 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-200 bg-gray-100 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading || totalGasto <= 0 || activeSelectedOrders.length === 0}
-              className="flex-1 py-3 rounded-full text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-95"
+              className="flex-1 py-3 rounded-xl text-xs font-bold text-white bg-[#173865] hover:bg-blue-900 disabled:opacity-50 flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-95"
             >
               <Truck className="w-4 h-4" />
               <span>{loading ? 'Guardando...' : 'Registrar y Prorratear'}</span>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { 
   ListTodo, 
   Plus, 
@@ -14,7 +14,9 @@ import {
   Check,
   Tag as TagIcon,
   History,
-  Hourglass
+  Hourglass,
+  Ban,
+  RotateCcw
 } from 'lucide-react';
 import PillSelect from '../components/PillSelect';
 import PillDatePicker from '../components/PillDatePicker';
@@ -60,6 +62,7 @@ export default function PendientesView({
   onDeletePendiente,
   onUpdateEstatus,
   onAddComentario,
+  onToggleCancelarComentario,
   user
 }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -83,10 +86,21 @@ export default function PendientesView({
 
   // Modal Bitácora / Seguimiento
   const [bitacoraItem, setBitacoraItem] = useState(null);
+  const [expandedBitacoraTags, setExpandedBitacoraTags] = useState(false);
   const [nuevoComentarioTexto, setNuevoComentarioTexto] = useState('');
   const [comentarioNuevoEstatus, setComentarioNuevoEstatus] = useState('');
   const [comentarioAutor, setComentarioAutor] = useState('Nathy');
   const [savingComentario, setSavingComentario] = useState(false);
+
+  // Estado para expandir tags en tarjetas
+  const [expandedTagsItemIds, setExpandedTagsItemIds] = useState({});
+
+  const toggleExpandedTags = (id) => {
+    setExpandedTagsItemIds(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
 
   // Normalizar estatus para filtros
   const normalizeStatus = (st) => {
@@ -235,6 +249,7 @@ export default function PendientesView({
   // Bitácora Handlers
   const handleOpenBitacora = (item) => {
     setBitacoraItem(item);
+    setExpandedBitacoraTags(false);
     setNuevoComentarioTexto('');
     setComentarioNuevoEstatus(normalizeStatus(item.estatus));
     setComentarioAutor('Nathy');
@@ -273,36 +288,59 @@ export default function PendientesView({
     }
   };
 
+  const handleToggleCancelComment = async (commentId, idx) => {
+    if (!bitacoraItem) return;
+    const targetKey = commentId !== undefined && commentId !== null ? commentId : idx;
+    
+    const updatedComentarios = (bitacoraItem.comentarios || []).map((c, i) => {
+      const match = (commentId && c.id === commentId) || i === idx || (c.id === targetKey);
+      if (match) {
+        return {
+          ...c,
+          cancelado: !c.cancelado
+        };
+      }
+      return c;
+    });
+
+    const updatedItem = {
+      ...bitacoraItem,
+      comentarios: updatedComentarios
+    };
+
+    setBitacoraItem(updatedItem);
+
+    try {
+      if (onToggleCancelarComentario && (commentId || idx !== undefined)) {
+        await onToggleCancelarComentario(bitacoraItem.id, commentId || idx);
+      } else if (onSavePendiente) {
+        await onSavePendiente(updatedItem);
+      }
+    } catch (err) {
+      console.error('Error al cambiar cancelación de comentario:', err);
+      if (onSavePendiente) {
+        try {
+          await onSavePendiente(updatedItem);
+        } catch (e2) {
+          console.error('Fallback onSavePendiente también falló:', e2);
+        }
+      }
+    }
+  };
+
   return (
     <div className="w-full space-y-5">
-      {/* Tarjetas de Resumen de Métricas */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      {/* Tarjetas de Resumen de Métricas (4 Estados Clave) */}
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div 
-          onClick={() => setStatusFilter('Todos')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
-            statusFilter === 'Todos' ? 'border-[#173865] ring-2 ring-[#173865]/20 scale-[1.02]' : 'border-gray-100 hover:border-blue-200'
-          }`}
-        >
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 block mb-1">
-              Total Pendientes
-            </span>
-            <span className="text-2xl font-black text-gray-900 dark:text-gray-100">{totalCount}</span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
-            <ListTodo className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div 
-          onClick={() => setStatusFilter('Pendiente')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          onClick={() => setStatusFilter(statusFilter === 'Pendiente' ? 'Todos' : 'Pendiente')}
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Pendiente' ? 'border-amber-400 ring-2 ring-amber-400/25 scale-[1.02]' : 'border-gray-100 hover:border-amber-200'
           }`}
         >
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 block mb-1">
-              Pendientes
+              Activos
             </span>
             <span className="text-2xl font-black text-amber-600">{pendientesCount}</span>
           </div>
@@ -312,14 +350,14 @@ export default function PendientesView({
         </div>
 
         <div 
-          onClick={() => setStatusFilter('En espera')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          onClick={() => setStatusFilter(statusFilter === 'En espera' ? 'Todos' : 'En espera')}
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'En espera' ? 'border-blue-500 ring-2 ring-blue-500/20 scale-[1.02]' : 'border-gray-100 hover:border-blue-200'
           }`}
         >
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 block mb-1">
-              En Espera
+              En proceso
             </span>
             <span className="text-2xl font-black text-blue-600">{enEsperaCount}</span>
           </div>
@@ -329,8 +367,8 @@ export default function PendientesView({
         </div>
 
         <div 
-          onClick={() => setStatusFilter('Atendido')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          onClick={() => setStatusFilter(statusFilter === 'Atendido' ? 'Todos' : 'Atendido')}
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Atendido' ? 'border-cyan-500 ring-2 ring-cyan-500/20 scale-[1.02]' : 'border-gray-100 hover:border-cyan-200'
           }`}
         >
@@ -346,8 +384,8 @@ export default function PendientesView({
         </div>
 
         <div 
-          onClick={() => setStatusFilter('Culminado')}
-          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-3xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
+          onClick={() => setStatusFilter(statusFilter === 'Culminado' ? 'Todos' : 'Culminado')}
+          className={`cursor-pointer bg-white dark:bg-gray-900 border rounded-2xl p-4 transition-all flex items-center justify-between shadow-sm hover:shadow-md ${
             statusFilter === 'Culminado' ? 'border-green-500 ring-2 ring-green-500/20 scale-[1.02]' : 'border-gray-100 hover:border-green-200'
           }`}
         >
@@ -364,7 +402,7 @@ export default function PendientesView({
       </div>
 
       {/* Barra de Búsqueda Compacta y Botón Nuevo Pendiente */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm text-xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-gray-900 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm text-xs">
         <div className="relative flex items-center w-full sm:w-80">
           <Search className="w-4 h-4 text-gray-400 absolute left-3.5 pointer-events-none" />
           <input
@@ -385,25 +423,26 @@ export default function PendientesView({
 
         <button
           onClick={handleOpenNew}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-full text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           Nuevo Pendiente
         </button>
       </div>
 
-      {/* Tabla / Lista de Pendientes */}
-      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-3xl overflow-hidden shadow-sm">
-        {/* Cabecera */}
-        <div className="hidden md:flex items-center gap-3 px-5 py-3.5 bg-white border-b border-gray-100 text-xs font-bold text-gray-400 uppercase tracking-wider">
-          <div className="w-8 text-center">✓</div>
-          <div className="flex-1 min-w-0">Título & Descripción</div>
-          <div className="w-52 text-center">Tags</div>
-          <div className="w-28 text-center">Fecha Límite</div>
-          <div className="w-36 text-center">Status</div>
-          <div className="w-24 text-center">Bitácora</div>
-          <div className="w-20 text-right pr-2">Acciones</div>
-        </div>
+      {/* Lista de Cuadros de Pendientes */}
+      <div className="w-full bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl overflow-x-auto shadow-sm">
+        {/* Cabecera de columnas para versión web / escritorio */}
+        {filtered.length > 0 && (
+          <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(100px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 px-5 py-3 border-b border-gray-100 dark:border-gray-800 text-[11px] font-bold uppercase tracking-wider text-gray-400 bg-gray-50/50 dark:bg-gray-800/40 min-w-[650px] sm:min-w-0">
+            <div className="text-center"></div>
+            <div className="pl-1">Título</div>
+            <div className="text-center">Fecha máxima</div>
+            <div className="text-center">Tags</div>
+            <div className="text-center">Estatus</div>
+            <div className="text-center">Acciones</div>
+          </div>
+        )}
 
         {/* Contenido de filas */}
         {filtered.length === 0 ? (
@@ -412,7 +451,7 @@ export default function PendientesView({
             <p className="text-sm font-bold text-gray-500">No hay pendientes que coincidan con la búsqueda.</p>
             <button
               onClick={handleOpenNew}
-              className="mt-3 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#173865] rounded-full text-xs font-bold transition-all"
+              className="mt-3 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#173865] rounded-xl text-xs font-bold transition-all"
             >
               Registrar nuevo pendiente
             </button>
@@ -430,150 +469,369 @@ export default function PendientesView({
                 ? item.tags 
                 : (item.deQuienDepende ? item.deQuienDepende.split(',').map(s => s.trim()).filter(Boolean) : []);
 
-              const visibleTags = itemTags.slice(0, 2);
-              const extraTagsCount = itemTags.length - 2;
+              // Detectar número / código de pedido si existe
+              let pedidoCode = item.pedido || item.idPedido || item.id_pedido || null;
+              if (!pedidoCode) {
+                const matchTag = itemTags.find(t => /^(PMD|CMD|COT)-\d+/i.test(t));
+                if (matchTag) {
+                  pedidoCode = matchTag.toUpperCase();
+                } else {
+                  const textMatch = ((item.titulo || '') + ' ' + (item.descripcion || '')).match(/\b((?:PMD|CMD|COT)-\d+)\b/i);
+                  if (textMatch) pedidoCode = textMatch[1].toUpperCase();
+                }
+              }
+
+              // Tags excluyendo el código de pedido para no duplicar
+              const displayTags = itemTags.filter(t => t.toUpperCase() !== pedidoCode?.toUpperCase());
+              const isTagsExpanded = !!expandedTagsItemIds[item.id];
+
+              // Lista unificada de tags: Si hay código de pedido va primero, luego el resto
+              const unifiedTags = [];
+              if (pedidoCode) {
+                unifiedTags.push({ name: pedidoCode, isOrder: true });
+              }
+              displayTags.forEach(t => {
+                if (!unifiedTags.some(u => u.name.toUpperCase() === t.toUpperCase())) {
+                  unifiedTags.push({ name: t, isOrder: false });
+                }
+              });
 
               return (
                 <div 
                   key={item.id}
-                  className={`flex flex-col md:flex-row md:items-center gap-2 md:gap-3 px-5 py-3 transition-colors group ${
+                  className={`p-3.5 sm:py-3 sm:px-5 transition-colors group ${
                     isCulminado 
-                      ? 'bg-gray-50/60 opacity-65 hover:opacity-100' 
-                      : 'hover:bg-gray-50/70 bg-white'
+                      ? 'bg-gray-50/60 opacity-70 hover:opacity-100' 
+                      : 'hover:bg-blue-50/20 bg-white dark:bg-gray-900'
                   }`}
                 >
-                  {/* Checkbox */}
-                  <div className="flex items-center justify-between md:justify-center md:w-8">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleCheck(item)}
-                      title={isCulminado ? "Desmarcar culminado (pasar a pendiente)" : "Marcar como culminado"}
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${
-                        isCulminado 
-                          ? 'bg-green-500 border-green-500 text-white shadow-sm' 
-                          : 'border-gray-300 bg-white hover:border-[#173865]'
-                      }`}
-                    >
-                      {isCulminado && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </button>
-
-                    <div className="md:hidden">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cfg.badge}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`}></span>
-                        {normStatus}
-                      </span>
+                  {/* ========================================================= */}
+                  {/* VERSIÓN ESCRITORIO / WEB (hidden sm:grid): 6 COLUMNAS */}
+                  {/* ========================================================= */}
+                  <div className="hidden sm:grid grid-cols-[36px_minmax(0,6fr)_minmax(100px,1fr)_minmax(105px,1fr)_minmax(120px,1fr)_minmax(110px,1fr)] items-center gap-3 w-full min-w-[650px] sm:min-w-0">
+                    {/* 1. Columna: Checklist */}
+                    <div className="flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCheck(item)}
+                        title={isCulminado ? "Desmarcar culminado" : "Marcar como culminado"}
+                        className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all shrink-0 ${
+                          isCulminado 
+                            ? 'bg-green-500 border-green-500 text-white shadow-xs' 
+                            : 'border-gray-300 bg-white hover:border-[#173865]'
+                        }`}
+                      >
+                        {isCulminado && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                      </button>
                     </div>
-                  </div>
 
-                  {/* Título & Descripción */}
-                  <div className="flex-1 min-w-0 pr-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-sm font-bold tracking-tight transition-colors ${
+                    {/* 2. Columna: Título (con descripción abajo hasta en 2 líneas) */}
+                    <div 
+                      onClick={() => handleOpenBitacora(item)}
+                      className="flex flex-col min-w-0 cursor-pointer group/title pr-2"
+                      title="Clic para ver detalle y bitácora"
+                    >
+                      <h4 className={`text-sm font-bold tracking-tight line-clamp-2 leading-snug transition-colors ${
                         isCulminado 
                           ? 'line-through text-gray-400' 
-                          : 'text-gray-800 group-hover:text-[#173865]'
+                          : 'text-gray-900 dark:text-gray-100 group-hover/title:text-[#173865]'
                       }`}>
                         {item.titulo || item.descripcion}
-                      </span>
+                      </h4>
+                      {item.descripcion && item.descripcion !== item.titulo && (
+                        <p className={`text-xs font-normal line-clamp-2 mt-0.5 leading-snug break-words ${
+                          isCulminado ? 'line-through text-gray-400' : 'text-gray-500 dark:text-gray-400'
+                        }`}>
+                          {item.descripcion}
+                        </p>
+                      )}
                     </div>
 
-                    {item.descripcion && item.descripcion !== item.titulo && (
-                      <p className={`text-xs mt-0.5 font-normal break-words whitespace-normal leading-relaxed ${
-                        isCulminado ? 'line-through text-gray-400' : 'text-gray-500'
-                      }`}>
-                        {item.descripcion}
-                      </p>
-                    )}
+                    {/* 3. Columna: Fecha máxima (sin icono para garantizar una sola línea) */}
+                    <div className="flex items-center justify-center text-center">
+                      {item.fechaEntrega ? (
+                        <span className={`inline-block whitespace-nowrap font-mono text-[11px] sm:text-xs font-bold px-2 py-0.5 rounded-lg border ${
+                          isOverdue 
+                            ? 'text-red-600 bg-red-50 border-red-200' 
+                            : 'text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 border-gray-200/70 dark:border-gray-700/70'
+                        }`}>
+                          {item.fechaEntrega}
+                        </span>
+                      ) : (
+                        <span className="text-gray-300 dark:text-gray-600 text-xs font-medium">-</span>
+                      )}
+                    </div>
+
+                    {/* 4. Columna: Tags (solo un tag y si tiene más el + y la cantidad) */}
+                    <div className="flex items-center justify-center gap-1.5 min-w-0">
+                      {unifiedTags.length > 0 ? (
+                        !isTagsExpanded ? (
+                          <div className="flex items-center justify-center gap-1.5 min-w-0">
+                            <span 
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-bold truncate max-w-[95px] border shadow-2xs ${
+                                unifiedTags[0].isOrder
+                                  ? 'bg-[#173865] text-white border-[#173865]'
+                                  : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                              }`}
+                              title={unifiedTags[0].name}
+                            >
+                              {unifiedTags[0].name}
+                            </span>
+                            {unifiedTags.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleExpandedTags(item.id);
+                                }}
+                                className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black bg-blue-50 text-[#173865] border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer shrink-0"
+                                title="Ver todos los tags"
+                              >
+                                +{unifiedTags.length - 1}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center gap-1 flex-wrap">
+                            {unifiedTags.map((tagObj, idx) => (
+                              <span 
+                                key={idx}
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                  tagObj.isOrder
+                                    ? 'bg-[#173865] text-white border-[#173865]'
+                                    : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700'
+                                }`}
+                              >
+                                {tagObj.name}
+                              </span>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpandedTags(item.id);
+                              }}
+                              className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-black bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 transition-colors cursor-pointer shrink-0"
+                              title="Contraer tags"
+                            >
+                              −
+                            </button>
+                          </div>
+                        )
+                      ) : (
+                        <span className="text-gray-300 dark:text-gray-600 text-xs font-medium">-</span>
+                      )}
+                    </div>
+
+                    {/* 5. Columna: Estatus */}
+                    <div className="flex items-center justify-center">
+                      <PillSelect
+                        value={normStatus}
+                        onChange={(val) => handleStatusChange(item, val)}
+                        options={ESTATUS_OPTIONS}
+                        hasCustomColors
+                        menuMinWidth={130}
+                        className={`text-[11px] font-bold rounded-lg px-2.5 py-1 border shadow-xs transition-all whitespace-nowrap ${cfg.badge}`}
+                      />
+                    </div>
+
+                    {/* 6. Columna: Acciones (comentarios, editar y borrar) centradas */}
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBitacora(item)}
+                        title="Abrir bitácora y comentarios"
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold border transition-all ${
+                          comentariosCount > 0 
+                            ? 'bg-blue-50 text-[#173865] border-blue-200 hover:bg-blue-100' 
+                            : 'bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100'
+                        }`}
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>{comentariosCount}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Editar pendiente"
+                        className="w-7 h-7 rounded-lg bg-blue-50 text-[#173865] hover:bg-blue-100 flex items-center justify-center transition-colors shadow-2xs"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        title="Eliminar pendiente"
+                        className="w-7 h-7 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition-colors shadow-2xs"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* TAGS */}
-                  <div className="md:w-52 text-xs flex items-center justify-center text-center">
-                    {itemTags.length > 0 ? (
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                        {visibleTags.map((tag, idx) => (
-                          <span 
-                            key={idx} 
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-700 border border-gray-200 max-w-[100px] truncate"
-                            title={tag}
-                          >
-                            {tag}
-                          </span>
-                        ))}
-                        {extraTagsCount > 0 && (
-                          <span 
-                            title={itemTags.slice(2).join(', ')}
-                            className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200 cursor-help"
-                          >
-                            +{extraTagsCount}
+                  {/* ========================================================= */}
+                  {/* VERSIÓN MÓVIL (sm:hidden): INTOCADA COMO ESTABA */}
+                  {/* ========================================================= */}
+                  <div className="sm:hidden flex flex-col gap-2.5 w-full">
+                    {/* Parte Superior: Checkbox + Pedido + Tags (1 tag o +X) + Status */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap min-w-0">
+                        {/* Checkbox para culminar */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCheck(item)}
+                          title={isCulminado ? "Desmarcar culminado" : "Marcar como culminado"}
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all shrink-0 ${
+                            isCulminado 
+                              ? 'bg-green-500 border-green-500 text-white shadow-xs' 
+                              : 'border-gray-300 bg-white hover:border-[#173865]'
+                          }`}
+                        >
+                          {isCulminado && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </button>
+
+                        {/* Número de pedido */}
+                        {pedidoCode && (
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#173865] text-white text-[11px] font-black shrink-0 shadow-xs tracking-wide">
+                            {pedidoCode}
                           </span>
                         )}
+
+                        {/* Tags con opción +X expandible al dar clic */}
+                        {displayTags.length > 0 && (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {!isTagsExpanded ? (
+                              <>
+                                <span 
+                                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 truncate max-w-[130px]"
+                                  title={displayTags[0]}
+                                >
+                                  {displayTags[0]}
+                                </span>
+                                {displayTags.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleExpandedTags(item.id);
+                                    }}
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-[#173865] border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+                                    title="Ver todos los tags"
+                                  >
+                                    +{displayTags.length - 1}
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {displayTags.map((tag, idx) => (
+                                  <span 
+                                    key={idx}
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleExpandedTags(item.id);
+                                  }}
+                                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-300 transition-colors cursor-pointer"
+                                  title="Ocultar tags adicionales"
+                                >
+                                  −
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <span className="text-gray-300 text-xs">—</span>
-                    )}
-                  </div>
 
-                  {/* Fecha Límite */}
-                  <div className="md:w-28 text-center text-xs">
-                    {item.fechaEntrega ? (
-                      <div className={`inline-flex items-center gap-1 font-mono text-[11px] ${
-                        isOverdue ? 'text-red-600 font-bold' : 'text-gray-500 font-medium'
-                      }`}>
-                        <Calendar className="w-3 h-3 flex-shrink-0 text-gray-400" />
-                        <span>{item.fechaEntrega}</span>
+                      {/* Status Pill Badge / Select */}
+                      <div className="shrink-0 flex items-center gap-1.5">
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold border ${cfg.badge}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`}></span>
+                          {normStatus}
+                        </span>
                       </div>
-                    ) : (
-                      <span className="text-gray-300 text-[11px]">—</span>
-                    )}
-                  </div>
+                    </div>
 
-                  {/* Status Dropdown Pastilla */}
-                  <div className="hidden md:flex md:w-36 justify-center">
-                    <PillSelect
-                      value={normStatus}
-                      onChange={(val) => handleStatusChange(item, val)}
-                      options={ESTATUS_OPTIONS}
-                      hasCustomColors
-                      menuMinWidth={150}
-                      className={`text-[11px] font-bold rounded-full px-3.5 py-1.5 border shadow-sm transition-all ${cfg.badge}`}
-                    />
-                  </div>
-
-                  {/* Botón Bitácora */}
-                  <div className="md:w-24 flex items-center justify-start md:justify-center gap-1">
-                    <button
-                      type="button"
+                    {/* Cuerpo: Título & Texto Descripción (máximo 3 líneas de texto) */}
+                    <div 
                       onClick={() => handleOpenBitacora(item)}
-                      title="Abrir bitácora y agregar comentarios"
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                        comentariosCount > 0 
-                          ? 'bg-blue-50 text-[#173865] border-blue-200 hover:bg-blue-100' 
-                          : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'
-                      }`}
+                      className="cursor-pointer group/card space-y-1"
+                      title="Clic para ver detalle completo y bitácora"
                     >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>{comentariosCount}</span>
-                    </button>
-                  </div>
+                      <h4 className={`text-sm font-bold tracking-tight transition-colors ${
+                        isCulminado 
+                          ? 'line-through text-gray-400' 
+                          : 'text-gray-900 dark:text-gray-100 group-hover/card:text-[#173865]'
+                      }`}>
+                        {item.titulo || item.descripcion}
+                      </h4>
 
-                  {/* Acciones */}
-                  <div className="md:w-20 flex items-center justify-end gap-1.5 pr-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(item)}
-                      title="Editar pendiente completo"
-                      className="w-8 h-8 rounded-full bg-blue-50 text-[#173865] hover:bg-blue-100 flex items-center justify-center transition-colors"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item)}
-                      title="Eliminar pendiente"
-                      className="w-8 h-8 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      {item.descripcion && item.descripcion !== item.titulo && (
+                        <p className={`text-xs font-normal leading-relaxed line-clamp-3 ${
+                          isCulminado ? 'line-through text-gray-400' : 'text-gray-600 dark:text-gray-400'
+                        }`}>
+                          {item.descripcion}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Pie de Tarjeta: Comentarios, Fecha y Acciones (Editar/Eliminar) */}
+                    <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-gray-800 gap-2">
+                      <div className="flex items-center gap-3">
+                        {/* Botón Comentarios / Bitácora */}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenBitacora(item)}
+                          title="Abrir bitácora y comentarios"
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${
+                            comentariosCount > 0 
+                              ? 'bg-blue-50 text-[#173865] border-blue-200 hover:bg-blue-100' 
+                              : 'bg-gray-100 text-gray-600 border-gray-200 hover:bg-gray-200'
+                          }`}
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>{comentariosCount}</span>
+                        </button>
+
+                        {/* Fecha Límite si existe */}
+                        {item.fechaEntrega && (
+                          <div className={`inline-flex items-center gap-1 text-[11px] font-mono ${
+                            isOverdue ? 'text-red-600 font-bold' : 'text-gray-500'
+                          }`}>
+                            <Calendar className="w-3 h-3 text-gray-400" />
+                            <span>{item.fechaEntrega}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Botones de Acción */}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(item)}
+                          title="Editar pendiente"
+                          className="w-7 h-7 rounded-full bg-blue-50 text-[#173865] hover:bg-blue-100 flex items-center justify-center transition-colors shadow-xs"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(item)}
+                          title="Eliminar pendiente"
+                          className="w-7 h-7 rounded-full bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center transition-colors shadow-xs"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               );
@@ -585,7 +843,7 @@ export default function PendientesView({
       {/* MODAL: BITÁCORA Y SEGUIMIENTO */}
       {bitacoraItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setBitacoraItem(null)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-2xl sm:max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90dvh] cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -609,27 +867,60 @@ export default function PendientesView({
               </button>
             </div>
 
-            {/* Tags e Info Actual */}
-            <div className="px-6 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-1.5 truncate max-w-md">
-                <span className="text-gray-400 font-bold uppercase">Tags:</span>
+            {/* Tags e Info Actual - siempre en una sola línea protegida */}
+            <div className="px-4 sm:px-6 py-2.5 bg-gray-50 border-b border-gray-100 flex items-center justify-between text-xs gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                <span className="text-gray-400 font-bold uppercase text-[10px] shrink-0">Tags:</span>
                 {(bitacoraItem.tags || []).length > 0 ? (
-                  bitacoraItem.tags.map((t, idx) => (
-                    <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-full text-[11px] font-semibold border border-gray-200">
-                      {t}
-                    </span>
-                  ))
+                  expandedBitacoraTags ? (
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0 py-0.5">
+                      {bitacoraItem.tags.map((t, idx) => (
+                        <span key={idx} className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200 shrink-0">
+                          {t}
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedBitacoraTags(false)}
+                        className="px-1.5 py-0.5 text-[10px] font-bold text-gray-400 hover:text-gray-600 underline shrink-0 cursor-pointer"
+                        title="Contraer tags"
+                      >
+                        Menos
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5 min-w-0 truncate">
+                      {/* Mostrar solo el primer tag */}
+                      <span className="px-2 py-0.5 bg-white text-gray-700 rounded-lg text-[11px] font-semibold border border-gray-200 shrink-0 truncate max-w-[130px]">
+                        {bitacoraItem.tags[0]}
+                      </span>
+
+                      {/* Contador de tags restantes (+N) */}
+                      {bitacoraItem.tags.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedBitacoraTags(true)}
+                          className="px-2 py-0.5 bg-blue-50 text-[#173865] hover:bg-blue-100 rounded-lg text-[10px] font-black border border-blue-200 shrink-0 cursor-pointer transition active:scale-95 shadow-2xs"
+                          title="Tocar para ver todos los tags"
+                        >
+                          +{bitacoraItem.tags.length - 1}
+                        </button>
+                      )}
+                    </div>
+                  )
                 ) : (
-                  <span className="text-gray-400 italic">Sin tags</span>
+                  <span className="text-gray-400 italic text-[11px]">Sin tags</span>
                 )}
               </div>
-              <span className={`px-3 py-0.5 rounded-full border text-[11px] font-bold ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
+
+              {/* Botón de estatus protegido para que NUNCA se deforme ni haga salto de línea */}
+              <span className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 ${ESTATUS_CONFIG[normalizeStatus(bitacoraItem.estatus)]?.badge || ''}`}>
                 ● {normalizeStatus(bitacoraItem.estatus)}
               </span>
             </div>
 
             {/* Historial de Comentarios */}
-            <div className="p-5 overflow-y-auto space-y-2 h-[195px] max-h-[195px]">
+            <div className="p-5 overflow-y-auto space-y-2 h-[220px] sm:h-[300px] max-h-[45vh]">
               {(!bitacoraItem.comentarios || bitacoraItem.comentarios.length === 0) ? (
                 <div className="text-center py-8 text-gray-400 text-xs">
                   <MessageSquare className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -638,28 +929,85 @@ export default function PendientesView({
               ) : (
                 bitacoraItem.comentarios.map((c, idx) => {
                   const isNathy = (c.autor || '').toLowerCase().includes('nathy');
+                  const isCancelado = !!c.cancelado;
                   return (
                     <div 
                       key={c.id || idx} 
-                      className="flex items-start gap-2.5 px-3.5 py-2.5 bg-gray-50 border border-gray-100 rounded-2xl text-xs hover:border-blue-200 transition-colors"
+                      className={`flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs transition-all ${
+                        isCancelado 
+                          ? 'bg-gray-100/70 dark:bg-gray-800/40 border border-dashed border-gray-300 dark:border-gray-700 opacity-75' 
+                          : 'bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700/60 hover:border-blue-200'
+                      }`}
                     >
-                      <span className={`w-14 text-center px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide border flex-shrink-0 mt-0.5 ${
-                        isNathy 
-                          ? 'bg-rose-100 text-rose-700 border-rose-200' 
-                          : 'bg-blue-100 text-[#173865] border-blue-200'
+                      {/* Cabecera de Autor y Fecha (en móvil arriba con botón acción a la derecha; en iPad/web primera columna) */}
+                      <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto flex-shrink-0">
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {/* Columna 1: Autor - Ancho fijo w-14 idéntico para Nathy o Emi */}
+                          <div className="w-14 flex-shrink-0 flex items-center justify-center">
+                            <span className={`w-full py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wide border text-center ${
+                              isCancelado
+                                ? 'bg-gray-200 text-gray-500 border-gray-300 dark:bg-gray-700 dark:text-gray-400 dark:border-gray-600'
+                                : isNathy 
+                                  ? 'bg-rose-100 text-rose-700 border-rose-200' 
+                                  : 'bg-blue-100 text-[#173865] border-blue-200'
+                            }`}>
+                              {c.autor || 'Nathy'}
+                            </span>
+                          </div>
+
+                          {/* Columna 2: Fecha - Ancho fijo w-28 en tablets/desktop */}
+                          <div className="w-auto sm:w-28 flex-shrink-0 text-[11px] font-mono text-gray-400">
+                            {c.fecha || ''}
+                          </div>
+                        </div>
+
+                        {/* Botón Acción en móvil (arriba a la derecha) */}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCancelComment(c.id, idx)}
+                          className={`sm:hidden w-7 h-7 rounded-full flex items-center justify-center transition-all flex-shrink-0 ml-auto ${
+                            isCancelado
+                              ? 'text-blue-600 hover:bg-blue-100/80 bg-blue-50 border border-blue-200 shadow-xs'
+                              : 'text-red-500 hover:text-red-700 hover:bg-red-50'
+                          }`}
+                          title={isCancelado ? "Revertir cancelación" : "Cancelar comentario"}
+                        >
+                          {isCancelado ? (
+                            <RotateCcw className="w-3.5 h-3.5" />
+                          ) : (
+                            <X className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      <span className="hidden sm:inline text-gray-300 font-bold flex-shrink-0 pt-0.5">:</span>
+
+                      {/* Columna 3: Comentario (abajo en móvil para máximo ancho, alineado a la izquierda en iPad/compu) */}
+                      <div className={`w-full sm:flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed pt-0.5 sm:pt-0.5 ${
+                        isCancelado
+                          ? 'line-through text-gray-400 italic'
+                          : 'text-gray-800 dark:text-gray-200'
                       }`}>
-                        {c.autor || 'Nathy'}
-                      </span>
-
-                      <span className="w-28 text-[11px] font-mono text-gray-400 flex-shrink-0 mt-0.5">
-                        {c.fecha || ''}
-                      </span>
-
-                      <span className="text-gray-300 font-bold flex-shrink-0 mt-0.5">:</span>
-
-                      <div className="text-gray-800 flex-1 min-w-0 font-medium break-words whitespace-normal leading-relaxed">
                         {c.texto}
                       </div>
+
+                      {/* Botón Acción en iPad/Escritorio (a la derecha de la fila) */}
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCancelComment(c.id, idx)}
+                        className={`hidden sm:flex w-7 h-7 rounded-full items-center justify-center transition-all flex-shrink-0 ${
+                          isCancelado
+                            ? 'text-blue-600 hover:bg-blue-100/80 bg-blue-50 border border-blue-200 shadow-xs'
+                            : 'text-red-500 hover:text-red-700 hover:bg-red-50'
+                        }`}
+                        title={isCancelado ? "Revertir cancelación" : "Cancelar comentario"}
+                      >
+                        {isCancelado ? (
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        ) : (
+                          <X className="w-3.5 h-3.5" />
+                        )}
+                      </button>
                     </div>
                   );
                 })
@@ -677,7 +1025,7 @@ export default function PendientesView({
                   required
                   value={nuevoComentarioTexto}
                   onChange={(e) => setNuevoComentarioTexto(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-full px-4 py-2 text-xs font-medium text-gray-800 focus:outline-none shadow-sm"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl px-4 py-2 text-xs font-medium text-gray-800 focus:outline-none shadow-sm"
                 />
               </div>
 
@@ -690,7 +1038,7 @@ export default function PendientesView({
                     <button
                       type="button"
                       onClick={() => setComentarioAutor('Nathy')}
-                      className={`h-[38px] px-3 rounded-full text-xs font-bold border transition-all flex items-center justify-center ${
+                      className={`h-[38px] px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                         comentarioAutor === 'Nathy'
                           ? 'bg-rose-600 text-white border-rose-600 shadow-md'
                           : 'bg-white text-rose-600 border-gray-200 hover:border-rose-300'
@@ -701,7 +1049,7 @@ export default function PendientesView({
                     <button
                       type="button"
                       onClick={() => setComentarioAutor('Emi')}
-                      className={`h-[38px] px-3 rounded-full text-xs font-bold border transition-all flex items-center justify-center ${
+                      className={`h-[38px] px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center ${
                         comentarioAutor === 'Emi'
                           ? 'bg-[#173865] text-white border-[#173865] shadow-md'
                           : 'bg-white text-[#173865] border-gray-200 hover:border-blue-300'
@@ -729,14 +1077,14 @@ export default function PendientesView({
                 <button
                   type="button"
                   onClick={() => setBitacoraItem(null)}
-                  className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-full text-xs font-bold transition-colors"
+                  className="px-5 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl text-xs font-bold transition-colors"
                 >
                   Cerrar
                 </button>
                 <button
                   type="submit"
                   disabled={savingComentario || !nuevoComentarioTexto.trim()}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all"
+                  className="flex items-center gap-1.5 px-5 py-2.5 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition-all"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {savingComentario ? 'Guardando...' : 'Agregar a Bitácora'}
@@ -750,7 +1098,7 @@ export default function PendientesView({
       {/* MODAL: CREAR / EDITAR PENDIENTE */}
       {isFormModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-backdrop-in cursor-pointer" onClick={() => setIsFormModalOpen(false)}>
-          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-gray-900 border border-gray-100 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col cursor-default animate-modal-in" onClick={(e) => e.stopPropagation()}>
             {/* Modal Header */}
             <div className="p-5 sm:p-6 bg-white border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -785,7 +1133,7 @@ export default function PendientesView({
                   required
                   value={formTitulo}
                   onChange={(e) => setFormTitulo(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-full px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm focus:outline-none"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl px-4 py-2.5 text-xs font-bold text-gray-800 shadow-sm focus:outline-none"
                 />
               </div>
 
@@ -797,7 +1145,7 @@ export default function PendientesView({
                   rows={2}
                   value={formDescripcion}
                   onChange={(e) => setFormDescripcion(e.target.value)}
-                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-2xl p-3 text-xs font-medium text-gray-800 shadow-sm focus:outline-none"
+                  className="w-full bg-white border border-gray-200 focus:ring-2 focus:ring-[#173865] rounded-xl p-3 text-xs font-medium text-gray-800 shadow-sm focus:outline-none"
                 />
               </div>
 
@@ -808,11 +1156,11 @@ export default function PendientesView({
                   TAGS:
                 </label>
 
-                <div className="w-full bg-white border border-gray-200 focus-within:ring-2 focus-within:ring-[#173865] rounded-2xl p-2 flex flex-wrap items-center gap-1.5 min-h-[44px] shadow-sm transition">
+                <div className="w-full bg-white border border-gray-200 focus-within:ring-2 focus-within:ring-[#173865] rounded-xl p-2 flex flex-wrap items-center gap-1.5 min-h-[44px] shadow-sm transition">
                   {formTags.map((tag, idx) => (
                     <span 
                       key={idx}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-[#173865] border border-blue-200 text-xs font-bold"
                     >
                       {tag}
                       <button
@@ -844,8 +1192,7 @@ export default function PendientesView({
                   <PillDatePicker
                     value={formFechaEntrega}
                     onChange={setFormFechaEntrega}
-                    placeholder="Sin fecha"
-                    className="bg-white border border-gray-200 rounded-full px-4 py-2 text-xs font-bold text-gray-800 shadow-sm"
+                    className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs font-bold text-gray-800 shadow-sm"
                   />
                 </div>
 
@@ -866,14 +1213,14 @@ export default function PendientesView({
                 <button
                   type="button"
                   onClick={() => setIsFormModalOpen(false)}
-                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-full text-xs font-bold transition-colors"
+                  className="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-full text-xs font-bold shadow-md transition-all"
+                  className="flex-1 py-3 bg-[#173865] hover:bg-blue-900 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-md transition-all"
                 >
                   {saving ? 'Guardando...' : (editingItem ? 'Guardar Cambios' : 'Crear Pendiente')}
                 </button>
