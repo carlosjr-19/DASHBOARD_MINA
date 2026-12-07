@@ -641,3 +641,85 @@ def eliminar_pedido(pedido_id: str, db: Session = Depends(get_db)):
     db.commit()
     return {"status": "success", "id": pedido_id}
 
+
+@router.post("/cotizacion-catalogo")
+def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)):
+    """
+    Endpoint público para recibir cotizaciones desde el Catálogo de Navidad (u otros catálogos web).
+    Genera el folio consecutivo CMD-XXX real, guarda la cotización en el Dashboard y devuelve el folio.
+    """
+    import re
+    productos_in = payload.get("productos") or []
+    if not productos_in:
+        raise HTTPException(status_code=400, detail="La cotización debe incluir al menos un producto")
+
+    # Calcular siguiente consecutivo CMD-XXX
+    existentes = db.query(models.Pedido.id).filter(models.Pedido.id.like("CMD-%")).all()
+    max_num = 0
+    for (pid,) in existentes:
+        m = re.match(r"^CMD-(\d+)$", str(pid or "").strip())
+        if m:
+            num = int(m.group(1))
+            if num > max_num:
+                max_num = num
+    nuevo_cmd_id = f"CMD-{max_num + 1:03d}"
+
+    cliente_nom = (payload.get("cliente") or "").strip() or "Cliente Catálogo Navidad"
+    notas_in = (payload.get("notas") or "").strip()
+    envio_val = float(payload.get("envio") or 0.0)
+    hoy_iso = datetime.date.today().isoformat()
+
+    total_venta = 0.0
+    productos_db = []
+    for p in productos_in:
+        cant = float(p.get("cantidad") or 1.0)
+        p_unit = 0.0 if p.get("porCotizar") else float(p.get("precioUnitario") or 0.0)
+        sub = round(cant * p_unit, 2)
+        total_venta += sub
+
+        nombre_p = (p.get("nombre") or "Producto").strip()
+        detalle_p = (p.get("detalle") or "").strip()
+        if p.get("porCotizar"):
+            detalle_p = f"[Por cotizar] {detalle_p}".strip()
+
+        productos_db.append(
+            models.PedidoProducto(
+                pedido_id=nuevo_cmd_id,
+                nombre=nombre_p,
+                cant=cant,
+                p_unit=p_unit,
+                subtotal_venta=sub,
+                costo_total=0.0,
+                notas_produccion=detalle_p,
+                proveedor="Catálogo Navidad"
+            )
+        )
+
+    total_venta = round(total_venta + envio_val, 2)
+
+    nuevo_pedido = models.Pedido(
+        id=nuevo_cmd_id,
+        tipo="COTIZACION",
+        cliente=cliente_nom,
+        fecha=hoy_iso,
+        fecha_solicitud=hoy_iso,
+        estatus="Cotización",
+        total=total_venta,
+        pagado=0.0,
+        costo_total=0.0,
+        ganancia_neta=total_venta,
+        recoleccion_total=envio_val,
+        notas=notas_in or "Cotización generada desde Catálogo Navideño",
+        convertida_a_pedido=None
+    )
+    db.add(nuevo_pedido)
+    for prod in productos_db:
+        db.add(prod)
+
+    db.commit()
+    return {
+        "status": "success",
+        "folio": nuevo_cmd_id,
+        "total": total_venta
+    }
+
