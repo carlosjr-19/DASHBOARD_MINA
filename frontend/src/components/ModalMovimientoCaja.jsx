@@ -39,8 +39,8 @@ export default function ModalMovimientoCaja({
 }) {
   const isIngreso = tipo === 'INGRESO';
 
-  // Modo de Egreso: 'SIMPLE' (1 concepto tradicional) o 'TICKET' (Multidestino)
-  const [modoEgreso, setModoEgreso] = useState('SIMPLE');
+  // Modo de Egreso: siempre Ticket de compra
+  const [modoEgreso] = useState('TICKET');
 
   // --- STATE DE GASTO SIMPLE O INGRESO ---
   const [cuenta, setCuenta] = useState('NU MINA');
@@ -337,38 +337,6 @@ export default function ModalMovimientoCaja({
           </button>
         </div>
 
-        {/* Pestañas de Modo para Egresos: Gasto Simple vs Ticket Multidestino */}
-        {!isIngreso && (
-          <div className="px-5 pt-3.5 pb-1">
-            <div className="grid grid-cols-2 p-1 bg-gray-100 dark:bg-gray-800 rounded-2xl text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setModoEgreso('SIMPLE')}
-                className={`py-2 px-3 rounded-xl transition-all text-center flex items-center justify-center gap-1.5 ${
-                  modoEgreso === 'SIMPLE'
-                    ? 'bg-white dark:bg-gray-900 text-[#173865] shadow-xs'
-                    : 'text-gray-500 hover:text-gray-800'
-                }`}
-              >
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>Gasto simple</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setModoEgreso('TICKET')}
-                className={`py-2 px-3 rounded-xl transition-all text-center flex items-center justify-center gap-1.5 ${
-                  modoEgreso === 'TICKET'
-                    ? 'bg-[#173865] text-white shadow-xs'
-                    : 'text-gray-500 hover:text-gray-800'
-                }`}
-              >
-                <Receipt className="w-3.5 h-3.5" />
-                <span>Ticket multidestino</span>
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* CUERPO DEL MODAL */}
         <div className="p-5 overflow-y-auto flex-1 space-y-4 text-xs">
           
@@ -458,7 +426,7 @@ export default function ModalMovimientoCaja({
                     <PillDatePicker
                       value={ticketFecha}
                       onChange={setTicketFecha}
-                      className="h-10 w-full"
+                      className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 shadow-sm"
                     />
                   </div>
                 </div>

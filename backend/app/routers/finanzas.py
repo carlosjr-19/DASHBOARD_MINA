@@ -551,7 +551,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
         socio_reemb = ""
 
     lugar = (payload.establecimiento or "Compra").strip()
-    detalle_ticket = f"TICKET MULTIDESTINO: {lugar} ({len(payload.partidas)} partidas)"
+    detalle_ticket = f"TICKET MULTIDESTINO | {len(payload.partidas)} PARTIDAS"
 
     desglose_lista = []
 
@@ -701,7 +701,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
         monto=monto_total,
         detalle=detalle_ticket,
         categoria="Ticket Multidestino",
-        nota=json.dumps(desglose_lista),
+        nota="",
         desglose_tdc=json.dumps(desglose_lista),
         socio_reembolso=socio_reemb,
         reembolsado=False

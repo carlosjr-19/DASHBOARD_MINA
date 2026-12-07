@@ -1058,7 +1058,7 @@ export default function FinanzasView({
                                     {mov.reembolsado ? `Reembolsado a ${mov.socioReembolso}` : `Reembolso pendiente: ${mov.socioReembolso}`}
                                   </span>
                                 )}
-                                {mov.nota && !((mov.categoria || '').toLowerCase().includes('tdc') || (mov.categoria || '').toLowerCase().includes('tarjeta') || (mov.detalle || '').toLowerCase().startsWith('pago tarjeta')) && (
+                                {mov.nota && !String(mov.nota).trim().startsWith('[') && mov.categoria !== 'Ticket Multidestino' && !((mov.categoria || '').toLowerCase().includes('tdc') || (mov.categoria || '').toLowerCase().includes('tarjeta') || (mov.detalle || '').toLowerCase().startsWith('pago tarjeta')) && (
                                   <span className={`text-xs italic ${isCancelado ? 'line-through text-gray-400' : 'text-amber-700'}`}>
                                     ({mov.nota})
                                   </span>
@@ -1182,17 +1182,6 @@ export default function FinanzasView({
                           <tr className="bg-purple-50/20 border-b border-gray-100">
                             <td colSpan={8} className="p-3 pl-8 pr-4">
                               <div className="rounded-2xl border border-purple-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
-                                <div className="px-4 py-2.5 bg-gradient-to-r from-purple-50 via-indigo-50 to-blue-50/40 border-b border-purple-100 flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
-                                    <Receipt className="w-4 h-4 text-purple-700" />
-                                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">
-                                      Desglose de compras del ticket ({mov.desgloseTdc.length} partidas distribuidas)
-                                    </span>
-                                  </div>
-                                  <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full">
-                                    1 solo cargo bancario
-                                  </span>
-                                </div>
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-left text-xs">
                                     <thead>

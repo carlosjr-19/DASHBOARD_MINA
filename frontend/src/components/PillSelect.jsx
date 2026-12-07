@@ -155,14 +155,11 @@ export default function PillSelect({
                   }`}
                 >
                   <span className="whitespace-normal leading-snug">{opt.label}</span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {opt.rightLabel && (
-                      <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-400">
-                        {opt.rightLabel}
-                      </span>
-                    )}
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#173865] dark:text-blue-400 shrink-0" />}
-                  </div>
+                  {opt.rightLabel && (
+                    <span className="text-[11px] font-bold text-[#173865] dark:text-blue-400 shrink-0 ml-2">
+                      {opt.rightLabel}
+                    </span>
+                  )}
                 </button>
               );
             })}
