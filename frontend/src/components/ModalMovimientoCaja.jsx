@@ -136,9 +136,6 @@ export default function ModalMovimientoCaja({
 
   const addPartida = () => {
     const nueva = createEmptyPartida();
-    if (restante > 0) {
-      nueva.monto = restante.toFixed(2);
-    }
     setPartidas(prev => [...prev, nueva]);
   };
 
@@ -936,7 +933,13 @@ export default function ModalMovimientoCaja({
                   <span>
                     {ticketLoading 
                       ? 'Procesando ticket...' 
-                      : (isConciliado ? `Guardar y Distribuir (${formatMoney(ticketTotalNum)})` : 'Suma de partidas debe coincidir')}
+                      : isConciliado 
+                        ? 'Guardar ticket' 
+                        : ticketTotalNum <= 0 
+                          ? 'Ingresa el monto total' 
+                          : restante > 0 
+                            ? `Restan ${formatMoney(restante)}` 
+                            : `Excede por ${formatMoney(Math.abs(restante))}`}
                   </span>
                 </button>
               </div>
