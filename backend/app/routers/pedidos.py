@@ -686,31 +686,31 @@ def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)
             models.PedidoProducto(
                 pedido_id=nuevo_cmd_id,
                 nombre=nombre_p,
+                proveedor="Catálogo Navidad",
                 cant=cant,
-                p_unit=p_unit,
-                subtotal_venta=sub,
-                costo_total=0.0,
-                notas_produccion=detalle_p,
-                proveedor="Catálogo Navidad"
+                precio_unitario=p_unit,
+                costo_unitario=0.0,
+                nota=detalle_p
             )
         )
 
+    subtotal_val = round(total_venta, 2)
     total_venta = round(total_venta + envio_val, 2)
 
     nuevo_pedido = models.Pedido(
         id=nuevo_cmd_id,
         tipo="COTIZACION",
-        cliente=cliente_nom,
         fecha=hoy_iso,
-        fecha_solicitud=hoy_iso,
-        estatus="Cotización",
+        cliente=cliente_nom,
+        subtotal=subtotal_val,
         total=total_venta,
         pagado=0.0,
-        costo_total=0.0,
+        costo_insumos=0.0,
+        costo_mermas=0.0,
         ganancia_neta=total_venta,
-        recoleccion_total=envio_val,
-        notas=notas_in or "Cotización generada desde Catálogo Navideño",
-        convertida_a_pedido=None
+        estatus="Cotización",
+        convertida_a_pedido=None,
+        terminos=notas_in or "Cotización generada desde Catálogo Navideño"
     )
     db.add(nuevo_pedido)
     for prod in productos_db:
