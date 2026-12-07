@@ -550,8 +550,11 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     if socio_reemb in ["MINA", "NINGUNO"]:
         socio_reemb = ""
 
-    lugar = (payload.establecimiento or "Compra").strip()
-    detalle_ticket = f"TICKET MULTIDESTINO | {len(payload.partidas)} PARTIDAS"
+    lugar = (payload.establecimiento or "").strip()
+    if lugar and lugar.lower() != "ticket de compra":
+        detalle_ticket = f"TICKET MULTIDESTINO {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+    else:
+        detalle_ticket = f"TICKET MULTIDESTINO | {len(payload.partidas)} PARTIDAS"
 
     desglose_lista = []
 
