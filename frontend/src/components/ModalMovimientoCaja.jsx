@@ -47,6 +47,7 @@ export default function ModalMovimientoCaja({
   const [detalle, setDetalle] = useState('');
   const [categoria, setCategoria] = useState(isIngreso ? 'Cobro Pedido' : 'Otros');
   const [nota, setNota] = useState('');
+  const [fechaSimple, setFechaSimple] = useState(new Date().toISOString().split('T')[0]);
   const [socioReembolso, setSocioReembolso] = useState(''); // '' (Mina), 'NATHY', 'EMI'
   const [selectedPedidoId, setSelectedPedidoId] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -78,6 +79,17 @@ export default function ModalMovimientoCaja({
   const formatMoney = (val) =>
     `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+  const cleanNumStr = (val) => String(val || '').replace(/,/g, '');
+  const formatInputMiles = (val) => {
+    const clean = cleanNumStr(val);
+    if (!clean) return '';
+    const num = parseFloat(clean);
+    if (isNaN(num)) return '';
+    const parts = clean.split('.');
+    const intFormatted = parseInt(parts[0] || '0', 10).toLocaleString('es-MX');
+    return parts.length > 1 ? `${intFormatted}.${parts[1]}` : intFormatted;
+  };
+
   const createEmptyPartida = () => ({
     id: Date.now() + Math.random(),
     tipoDestino: 'PEDIDO', // 'PEDIDO', 'INSUMO', 'COMPRA', 'HERRAMIENTA', 'OPERATIVO'
@@ -107,8 +119,8 @@ export default function ModalMovimientoCaja({
   const [partidas, setPartidas] = useState([createEmptyPartida()]);
 
   // Cálculo dinámico de conciliación
-  const sumaPartidas = partidas.reduce((acc, p) => acc + (parseFloat(p.monto) || 0), 0);
-  const ticketTotalNum = parseFloat(ticketTotal) || 0;
+  const sumaPartidas = partidas.reduce((acc, p) => acc + (parseFloat(cleanNumStr(p.monto)) || 0), 0);
+  const ticketTotalNum = parseFloat(cleanNumStr(ticketTotal)) || 0;
   const restante = Math.round((ticketTotalNum - sumaPartidas) * 100) / 100;
   const isConciliado = ticketTotalNum > 0 && Math.abs(restante) < 0.009 && partidas.length > 0;
 
@@ -154,7 +166,7 @@ export default function ModalMovimientoCaja({
   // Guardado de Gasto Simple o Ingreso
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const parsedMonto = parseFloat(monto);
+    const parsedMonto = parseFloat(cleanNumStr(monto));
     if (!parsedMonto || parsedMonto <= 0) {
       alert('Por favor ingresa un monto válido mayor a 0');
       return;
@@ -197,7 +209,7 @@ export default function ModalMovimientoCaja({
         nota: nota.trim(),
         socioReembolso: !isIngreso ? socioReembolso : '',
         pedidoId: finalPedidoId,
-        fecha: new Date().toISOString()
+        fecha: !isIngreso && fechaSimple ? new Date(fechaSimple + 'T12:00:00').toISOString() : new Date().toISOString()
       });
       onClose();
     } catch (err) {
@@ -218,7 +230,7 @@ export default function ModalMovimientoCaja({
     setTicketLoading(true);
     try {
       const payloadPartidas = partidas.map((p) => {
-        const montoNum = parseFloat(p.monto) || 0;
+        const montoNum = parseFloat(cleanNumStr(p.monto)) || 0;
         if (p.tipoDestino === 'PEDIDO') {
           return {
             tipoDestino: 'PEDIDO',
@@ -302,7 +314,7 @@ export default function ModalMovimientoCaja({
             </div>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
-                {isIngreso ? 'Registrar Ingreso' : (isTicketMode ? 'Ticket de Compra Multidestino' : 'Registrar Egreso')}
+                {isIngreso ? 'Registrar Ingreso' : (isTicketMode ? 'Ticket de compra' : 'Registrar Egreso')}
               </h3>
               <p className="text-xs text-gray-400">
                 {isIngreso 
@@ -337,7 +349,7 @@ export default function ModalMovimientoCaja({
                 }`}
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>Gasto Simple (1 concepto)</span>
+                <span>Gasto simple</span>
               </button>
               <button
                 type="button"
@@ -349,7 +361,7 @@ export default function ModalMovimientoCaja({
                 }`}
               >
                 <Receipt className="w-3.5 h-3.5" />
-                <span>Ticket Multidestino (Varios)</span>
+                <span>Ticket multidestino</span>
               </button>
             </div>
           </div>
@@ -363,42 +375,90 @@ export default function ModalMovimientoCaja({
           {/* ============================================================ */}
           {isTicketMode ? (
             <form onSubmit={handleSaveTicket} className="space-y-4">
-              {/* Bloque Superior: Datos del Cargo Bancario */}
+              {/* Bloque Superior: Ticket de compra */}
               <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 space-y-3">
                 <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wide block">
-                  1. Datos del Cargo Bancario / Ticket de Compra
+                  Ticket de compra
                 </span>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Primero: ¿Quién realizó este pago? */}
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    ¿Quién realizó este pago?
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setTicketSocio('')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
+                        !ticketSocio ? 'bg-[#173865] text-white shadow-xs' : 'text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      Mina
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTicketSocio('NATHY')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
+                        ticketSocio === 'NATHY' ? 'bg-pink-600 text-white shadow-xs' : 'text-pink-700 bg-pink-50/50 hover:bg-pink-100'
+                      }`}
+                    >
+                      Nathy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTicketSocio('EMI')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
+                        ticketSocio === 'EMI' ? 'bg-blue-600 text-white shadow-xs' : 'text-blue-700 bg-blue-50/50 hover:bg-blue-100'
+                      }`}
+                    >
+                      Emi
+                    </button>
+                  </div>
+                </div>
+
+                {ticketSocio && (
+                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
+                    Compromiso pendiente: Mina deberá reembolsar este ticket de compra a <strong>{ticketSocio === 'NATHY' ? 'Nathy' : 'Emi'}</strong>.
+                  </p>
+                )}
+
+                <div className={`grid grid-cols-1 ${!ticketSocio ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Monto total del cargo bancario ($) *
+                      Monto total *
                     </label>
-                    <div className="flex items-center bg-red-50 rounded-full border border-red-200 px-3.5 py-1.5 shadow-inner">
+                    <div className="flex items-center bg-red-50 rounded-full border border-red-200 px-3.5 py-1.5 shadow-inner h-10">
                       <span className="text-red-600 font-bold mr-1">$</span>
                       <input
-                        type="number"
-                        step="any"
-                        min="0.01"
+                        type="text"
+                        inputMode="decimal"
                         required
                         value={ticketTotal}
-                        onChange={(e) => setTicketTotal(e.target.value)}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^0-9.]/g, '');
+                          setTicketTotal(raw);
+                        }}
+                        onFocus={() => setTicketTotal(cleanNumStr(ticketTotal))}
+                        onBlur={() => setTicketTotal(formatInputMiles(ticketTotal))}
                         className="w-full bg-transparent border-none p-0 text-red-600 font-black font-comfortaa text-base outline-none"
                       />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Cuenta de pago (Salida de dinero)
-                    </label>
-                    <PillSelect
-                      value={ticketCuenta}
-                      onChange={setTicketCuenta}
-                      options={CUENTAS}
-                      className="w-full px-3.5 py-2 text-xs"
-                    />
-                  </div>
+                  {!ticketSocio && (
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                        Cuenta de pago
+                      </label>
+                      <PillSelect
+                        value={ticketCuenta}
+                        onChange={setTicketCuenta}
+                        options={CUENTAS}
+                        className="w-full px-3.5 py-2 text-xs h-10"
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
@@ -414,60 +474,17 @@ export default function ModalMovimientoCaja({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      Establecimiento, tienda o proveedor
-                    </label>
-                    <input
-                      type="text"
-                      value={ticketEstablecimiento}
-                      onChange={(e) => setTicketEstablecimiento(e.target.value)}
-                      className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#173865]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
-                      ¿Quién realizó este pago?
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5 p-1 bg-white dark:bg-gray-900 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setTicketSocio('')}
-                        className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
-                          !ticketSocio ? 'bg-[#173865] text-white shadow-xs' : 'text-gray-600 dark:text-gray-300'
-                        }`}
-                      >
-                        Mina
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTicketSocio('NATHY')}
-                        className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
-                          ticketSocio === 'NATHY' ? 'bg-pink-600 text-white shadow-xs' : 'text-pink-700 bg-pink-50/50 hover:bg-pink-100'
-                        }`}
-                      >
-                        Nathy
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTicketSocio('EMI')}
-                        className={`py-1.5 px-2 rounded-full transition-all text-center truncate ${
-                          ticketSocio === 'EMI' ? 'bg-blue-600 text-white shadow-xs' : 'text-blue-700 bg-blue-50/50 hover:bg-blue-100'
-                        }`}
-                      >
-                        Emi
-                      </button>
-                    </div>
-                  </div>
+                <div>
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    Establecimiento, tienda o proveedor
+                  </label>
+                  <input
+                    type="text"
+                    value={ticketEstablecimiento}
+                    onChange={(e) => setTicketEstablecimiento(e.target.value)}
+                    className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#173865]"
+                  />
                 </div>
-
-                {ticketSocio && (
-                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
-                    Compromiso pendiente: Mina deberá reembolsar este ticket de compra a <strong>{ticketSocio === 'NATHY' ? 'Nathy' : 'Emi'}</strong>.
-                  </p>
-                )}
               </div>
 
               {/* Barra de Conciliación Bancaria */}
@@ -623,35 +640,27 @@ export default function ModalMovimientoCaja({
                             <label className="text-[11px] font-bold text-gray-500 block mb-1">
                               Número de pedido
                             </label>
-                            <select
+                            <PillSelect
                               value={p.pedidoId}
-                              onChange={(e) => updatePartida(idx, 'pedidoId', e.target.value)}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100 outline-none"
-                            >
-                              {pedidos.map(o => (
-                                <option key={o.id} value={o.id}>
-                                  {o.id} — {o.cliente || 'Cliente'}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(val) => updatePartida(idx, 'pedidoId', val)}
+                              options={pedidos.map(o => ({ value: o.id, label: `${o.id} — ${o.cliente || 'Cliente'}` }))}
+                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
+                            />
                           </div>
 
                           <div>
                             <label className="text-[11px] font-bold text-gray-500 block mb-1">
                               Producto del pedido
                             </label>
-                            <select
+                            <PillSelect
                               value={p.productoNombre}
-                              onChange={(e) => updatePartida(idx, 'productoNombre', e.target.value)}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
-                            >
-                              <option value="">(Asignar al primer producto)</option>
-                              {productosDelPedido.map((prod, pIdx) => (
-                                <option key={pIdx} value={prod.nombre}>
-                                  {prod.nombre}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(val) => updatePartida(idx, 'productoNombre', val)}
+                              options={[
+                                { value: '', label: 'Asignar al primer producto' },
+                                ...productosDelPedido.map(prod => ({ value: prod.nombre, label: prod.nombre }))
+                              ]}
+                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100"
+                            />
                           </div>
 
                           <div>
@@ -718,17 +727,12 @@ export default function ModalMovimientoCaja({
                                 <label className="text-[11px] font-bold text-gray-500 block mb-1">
                                   Seleccionar insumo de almacén
                                 </label>
-                                <select
+                                <PillSelect
                                   value={p.insumoId}
-                                  onChange={(e) => updatePartida(idx, 'insumoId', e.target.value)}
-                                  className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100 outline-none"
-                                >
-                                  {insumosAlmacen.map(i => (
-                                    <option key={i.id} value={i.id}>
-                                      {i.nombre} (Stock actual: {i.stock})
-                                    </option>
-                                  ))}
-                                </select>
+                                  onChange={(val) => updatePartida(idx, 'insumoId', val)}
+                                  options={insumosAlmacen.map(i => ({ value: String(i.id), label: `${i.nombre} (Stock actual: ${i.stock})` }))}
+                                  className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
+                                />
                               </div>
                             ) : (
                               <div>
@@ -842,7 +846,7 @@ export default function ModalMovimientoCaja({
                         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                           <div>
                             <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                              Nombre de herramienta o equipo
+                              Herramienta o equipo
                             </label>
                             <input
                               type="text"
@@ -857,14 +861,12 @@ export default function ModalMovimientoCaja({
                             <label className="text-[11px] font-bold text-gray-500 block mb-1">
                               Categoría
                             </label>
-                            <select
+                            <PillSelect
                               value={p.herramientaCategoria}
-                              onChange={(e) => updatePartida(idx, 'herramientaCategoria', e.target.value)}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100 outline-none"
-                            >
-                              <option value="Herramienta">Herramienta</option>
-                              <option value="Equipo">Equipo</option>
-                            </select>
+                              onChange={(val) => updatePartida(idx, 'herramientaCategoria', val)}
+                              options={['Herramienta', 'Equipo']}
+                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
+                            />
                           </div>
 
                           <div>
@@ -905,16 +907,17 @@ export default function ModalMovimientoCaja({
                             <label className="text-[11px] font-bold text-gray-500 block mb-1">
                               Categoría operativa
                             </label>
-                            <select
+                            <PillSelect
                               value={p.categoriaOperativa}
-                              onChange={(e) => updatePartida(idx, 'categoriaOperativa', e.target.value)}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100 outline-none"
-                            >
-                              <option value="Gasolina">Gasolina</option>
-                              <option value="Alimentos">Alimentos</option>
-                              <option value="Recolección">Recolección / Envío</option>
-                              <option value="Otros">Otros</option>
-                            </select>
+                              onChange={(val) => updatePartida(idx, 'categoriaOperativa', val)}
+                              options={[
+                                { value: 'Gasolina', label: 'Gasolina' },
+                                { value: 'Alimentos', label: 'Alimentos' },
+                                { value: 'Recolección', label: 'Recolección / Envío' },
+                                { value: 'Otros', label: 'Otros' }
+                              ]}
+                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
+                            />
                           </div>
 
                           <div>
@@ -1147,7 +1150,7 @@ export default function ModalMovimientoCaja({
                             : 'text-gray-600 hover:bg-gray-100'
                         }`}
                       >
-                        Mina (Empresa)
+                        Mina
                       </button>
                       <button
                         type="button"
@@ -1158,7 +1161,7 @@ export default function ModalMovimientoCaja({
                             : 'text-pink-700 bg-pink-50/60 hover:bg-pink-100/70 border border-pink-200'
                         }`}
                       >
-                        Nathy (Reembolsar)
+                        Nathy
                       </button>
                       <button
                         type="button"
@@ -1169,7 +1172,7 @@ export default function ModalMovimientoCaja({
                             : 'text-blue-700 bg-blue-50/60 hover:bg-blue-100/70 border border-blue-200'
                         }`}
                       >
-                        Emi (Reembolsar)
+                        Emi
                       </button>
                     </div>
                     {socioReembolso && (
@@ -1197,32 +1200,66 @@ export default function ModalMovimientoCaja({
                       <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                         Monto *
                       </label>
-                      <div className="flex items-center bg-red-50 rounded-xl border border-red-200 px-3.5 py-2 shadow-inner">
+                      <div className="flex items-center bg-red-50 rounded-xl border border-red-200 px-3.5 py-2 shadow-inner h-10">
                         <span className="text-red-600 font-bold mr-1">$</span>
                         <input
-                          type="number"
-                          step="any"
-                          min="0.01"
+                          type="text"
+                          inputMode="decimal"
                           required
                           value={monto}
-                          onChange={(e) => setMonto(e.target.value)}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/[^0-9.]/g, '');
+                            setMonto(raw);
+                          }}
+                          onFocus={() => setMonto(cleanNumStr(monto))}
+                          onBlur={() => setMonto(formatInputMiles(monto))}
                           className="w-full bg-transparent border-none p-0 text-red-600 font-black font-comfortaa text-base outline-none"
                         />
                       </div>
                     </div>
 
+                    {!socioReembolso ? (
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
+                          Cuenta Origen
+                        </label>
+                        <PillSelect
+                          value={cuenta}
+                          onChange={setCuenta}
+                          options={CUENTAS}
+                          className="w-full px-4 py-2.5 text-xs h-10"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
+                          Fecha *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={fechaSimple}
+                          onChange={(e) => setFechaSimple(e.target.value)}
+                          className="h-10 w-full bg-white border border-gray-200 rounded-xl px-4 text-xs font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {!socioReembolso && (
                     <div>
                       <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
-                        Cuenta Origen
+                        Fecha *
                       </label>
-                      <PillSelect
-                        value={cuenta}
-                        onChange={setCuenta}
-                        options={CUENTAS}
-                        className="w-full px-4 py-2.5 text-xs"
+                      <input
+                        type="date"
+                        required
+                        value={fechaSimple}
+                        onChange={(e) => setFechaSimple(e.target.value)}
+                        className="h-10 w-full bg-white border border-gray-200 rounded-xl px-4 text-xs font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
                       />
                     </div>
-                  </div>
+                  )}
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
