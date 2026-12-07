@@ -546,15 +546,21 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     now_str = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
     mov_id = f"ticket-{now_str}"
 
+    # Generar número consecutivo de ticket (001, 002, ...)
+    tickets_existentes = db.query(models.MovimientoCaja).filter(
+        models.MovimientoCaja.categoria == "Ticket Multidestino"
+    ).count()
+    ticket_num_str = f"{tickets_existentes + 1:03d}"
+
     socio_reemb = (payload.socioReembolso or "").strip().upper()
     if socio_reemb in ["MINA", "NINGUNO"]:
         socio_reemb = ""
 
     lugar = (payload.establecimiento or "").strip()
     if lugar and lugar.lower() != "ticket de compra":
-        detalle_ticket = f"TICKET MULTIDESTINO {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+        detalle_ticket = f"TICKET {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
     else:
-        detalle_ticket = f"TICKET MULTIDESTINO | {len(payload.partidas)} PARTIDAS"
+        detalle_ticket = f"TICKET {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
 
     desglose_lista = []
 
@@ -588,8 +594,8 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                     pedido_id=ped.id,
                     producto_id=prod_id,
                     nombre=nombre_ins,
-                    detalle=f"Comprado en ticket {lugar}",
-                    proveedor=lugar,
+                    detalle=f"Comprado en ticket {ticket_num_str}",
+                    proveedor=lugar or "General",
                     metodo_pago="TICKET",
                     cant=1.0,
                     costo_unitario=monto_p,
