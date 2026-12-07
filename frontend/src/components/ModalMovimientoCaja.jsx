@@ -17,6 +17,7 @@ import {
   CheckCircle2 
 } from 'lucide-react';
 import PillSelect from './PillSelect';
+import PillDatePicker from './PillDatePicker';
 import { api } from '../api';
 
 const CUENTAS = [
@@ -81,13 +82,14 @@ export default function ModalMovimientoCaja({
 
   const cleanNumStr = (val) => String(val || '').replace(/,/g, '');
   const formatInputMiles = (val) => {
-    const clean = cleanNumStr(val);
+    const clean = cleanNumStr(val).replace(/[^0-9.]/g, '');
     if (!clean) return '';
-    const num = parseFloat(clean);
-    if (isNaN(num)) return '';
     const parts = clean.split('.');
-    const intFormatted = parseInt(parts[0] || '0', 10).toLocaleString('es-MX');
-    return parts.length > 1 ? `${intFormatted}.${parts[1]}` : intFormatted;
+    const intPart = parts[0] ? parseInt(parts[0], 10).toLocaleString('es-MX') : '';
+    if (parts.length > 1) {
+      return `${intPart || '0'}.${parts[1].slice(0, 2)}`;
+    }
+    return intPart;
   };
 
   const createEmptyPartida = () => ({
@@ -417,12 +419,6 @@ export default function ModalMovimientoCaja({
                   </div>
                 </div>
 
-                {ticketSocio && (
-                  <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
-                    Compromiso pendiente: Mina deberá reembolsar este ticket de compra a <strong>{ticketSocio === 'NATHY' ? 'Nathy' : 'Emi'}</strong>.
-                  </p>
-                )}
-
                 <div className={`grid grid-cols-1 ${!ticketSocio ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
                   <div>
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
@@ -435,12 +431,7 @@ export default function ModalMovimientoCaja({
                         inputMode="decimal"
                         required
                         value={ticketTotal}
-                        onChange={(e) => {
-                          const raw = e.target.value.replace(/[^0-9.]/g, '');
-                          setTicketTotal(raw);
-                        }}
-                        onFocus={() => setTicketTotal(cleanNumStr(ticketTotal))}
-                        onBlur={() => setTicketTotal(formatInputMiles(ticketTotal))}
+                        onChange={(e) => setTicketTotal(formatInputMiles(e.target.value))}
                         className="w-full bg-transparent border-none p-0 text-red-600 font-black font-comfortaa text-base outline-none"
                       />
                     </div>
@@ -464,12 +455,10 @@ export default function ModalMovimientoCaja({
                     <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                       Fecha del pago
                     </label>
-                    <input
-                      type="date"
-                      required
+                    <PillDatePicker
                       value={ticketFecha}
-                      onChange={(e) => setTicketFecha(e.target.value)}
-                      className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none focus:ring-2 focus:ring-[#173865]"
+                      onChange={setTicketFecha}
+                      className="h-10 w-full"
                     />
                   </div>
                 </div>
@@ -681,12 +670,11 @@ export default function ModalMovimientoCaja({
                               Monto ($) *
                             </label>
                             <input
-                              type="number"
-                              step="any"
-                              min="0.01"
+                              type="text"
+                              inputMode="decimal"
                               required
                               value={p.monto}
-                              onChange={(e) => updatePartida(idx, 'monto', e.target.value)}
+                              onChange={(e) => updatePartida(idx, 'monto', formatInputMiles(e.target.value))}
                               className="h-9 w-full bg-red-50 dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-full px-3 text-xs font-bold font-comfortaa text-red-600 outline-none"
                             />
                           </div>
@@ -730,7 +718,7 @@ export default function ModalMovimientoCaja({
                                 <PillSelect
                                   value={p.insumoId}
                                   onChange={(val) => updatePartida(idx, 'insumoId', val)}
-                                  options={insumosAlmacen.map(i => ({ value: String(i.id), label: `${i.nombre} (Stock actual: ${i.stock})` }))}
+                                  options={insumosAlmacen.map(i => ({ value: String(i.id), label: i.nombre, rightLabel: `${i.stock} pzs` }))}
                                   className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
                                 />
                               </div>
@@ -769,12 +757,11 @@ export default function ModalMovimientoCaja({
                                 Costo total ($) *
                               </label>
                               <input
-                                type="number"
-                                step="any"
-                                min="0.01"
+                                type="text"
+                                inputMode="decimal"
                                 required
                                 value={p.monto}
-                                onChange={(e) => updatePartida(idx, 'monto', e.target.value)}
+                                onChange={(e) => updatePartida(idx, 'monto', formatInputMiles(e.target.value))}
                                 className="h-9 w-full bg-red-50 dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-full px-3 text-xs font-bold font-comfortaa text-red-600 outline-none"
                               />
                             </div>
@@ -938,12 +925,11 @@ export default function ModalMovimientoCaja({
                               Monto ($) *
                             </label>
                             <input
-                              type="number"
-                              step="any"
-                              min="0.01"
+                              type="text"
+                              inputMode="decimal"
                               required
                               value={p.monto}
-                              onChange={(e) => updatePartida(idx, 'monto', e.target.value)}
+                              onChange={(e) => updatePartida(idx, 'monto', formatInputMiles(e.target.value))}
                               className="h-9 w-full bg-red-50 dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-full px-3 text-xs font-bold font-comfortaa text-red-600 outline-none"
                             />
                           </div>
@@ -1175,11 +1161,17 @@ export default function ModalMovimientoCaja({
                         Emi
                       </button>
                     </div>
-                    {socioReembolso && (
-                      <p className="mt-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
-                        Compromiso pendiente: Mina deberá reembolsar este gasto a <strong>{socioReembolso === 'NATHY' ? 'Nathy' : 'Emi'}</strong>. No se descontará de los bancos de Mina hasta su liquidación.
-                      </p>
-                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
+                      Fecha *
+                    </label>
+                    <PillDatePicker
+                      value={fechaSimple}
+                      onChange={setFechaSimple}
+                      className="h-10 w-full"
+                    />
                   </div>
 
                   <div>
@@ -1195,7 +1187,7 @@ export default function ModalMovimientoCaja({
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className={`grid ${!socioReembolso ? 'grid-cols-2' : 'grid-cols-1'} gap-4`}>
                     <div>
                       <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                         Monto *
@@ -1207,18 +1199,13 @@ export default function ModalMovimientoCaja({
                           inputMode="decimal"
                           required
                           value={monto}
-                          onChange={(e) => {
-                            const raw = e.target.value.replace(/[^0-9.]/g, '');
-                            setMonto(raw);
-                          }}
-                          onFocus={() => setMonto(cleanNumStr(monto))}
-                          onBlur={() => setMonto(formatInputMiles(monto))}
+                          onChange={(e) => setMonto(formatInputMiles(e.target.value))}
                           className="w-full bg-transparent border-none p-0 text-red-600 font-black font-comfortaa text-base outline-none"
                         />
                       </div>
                     </div>
 
-                    {!socioReembolso ? (
+                    {!socioReembolso && (
                       <div>
                         <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                           Cuenta Origen
@@ -1230,36 +1217,8 @@ export default function ModalMovimientoCaja({
                           className="w-full px-4 py-2.5 text-xs h-10"
                         />
                       </div>
-                    ) : (
-                      <div>
-                        <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
-                          Fecha *
-                        </label>
-                        <input
-                          type="date"
-                          required
-                          value={fechaSimple}
-                          onChange={(e) => setFechaSimple(e.target.value)}
-                          className="h-10 w-full bg-white border border-gray-200 rounded-xl px-4 text-xs font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
-                        />
-                      </div>
                     )}
                   </div>
-
-                  {!socioReembolso && (
-                    <div>
-                      <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
-                        Fecha *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        value={fechaSimple}
-                        onChange={(e) => setFechaSimple(e.target.value)}
-                        className="h-10 w-full bg-white border border-gray-200 rounded-xl px-4 text-xs font-medium text-gray-700 shadow-sm outline-none focus:ring-2 focus:ring-[#173865]"
-                      />
-                    </div>
-                  )}
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>

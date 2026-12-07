@@ -24,8 +24,8 @@ export default function PillSelect({
 
   const normalizedOptions = options.map((opt) =>
     typeof opt === 'object' && opt !== null
-      ? { value: opt.value, label: opt.label ?? String(opt.value) }
-      : { value: opt, label: String(opt) }
+      ? { value: opt.value, label: opt.label ?? String(opt.value), rightLabel: opt.rightLabel || null }
+      : { value: opt, label: String(opt), rightLabel: null }
   );
 
   const selectedOption = normalizedOptions.find((o) => String(o.value) === String(value));
@@ -131,7 +131,9 @@ export default function PillSelect({
               top: coords.openUp ? 'auto' : `${coords.top}px`,
               bottom: coords.openUp ? `${window.innerHeight - coords.top}px` : 'auto',
               left: `${coords.left}px`,
-              width: `${coords.width}px`,
+              minWidth: `${coords.width}px`,
+              width: 'max-content',
+              maxWidth: 'min(92vw, 420px)',
               zIndex: 9999
             }}
             className="bg-white dark:bg-gray-900 rounded-2xl shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 dark:border-gray-800 p-1.5 max-h-60 overflow-y-auto animate-modal-in"
@@ -146,14 +148,21 @@ export default function PillSelect({
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  className={`w-full text-left px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#eff4ff] dark:bg-blue-950/70 text-[#173865] dark:text-blue-300'
                       : 'text-gray-700 dark:text-gray-200 hover:bg-[#eff4ff] dark:hover:bg-blue-950/40 hover:text-[#173865]'
                   }`}
                 >
-                  <span className="truncate">{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#173865] dark:text-blue-400 shrink-0" />}
+                  <span className="whitespace-normal leading-snug">{opt.label}</span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {opt.rightLabel && (
+                      <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-400">
+                        {opt.rightLabel}
+                      </span>
+                    )}
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#173865] dark:text-blue-400 shrink-0" />}
+                  </div>
                 </button>
               );
             })}
