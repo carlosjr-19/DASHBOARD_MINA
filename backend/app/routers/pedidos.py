@@ -736,6 +736,20 @@ def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)
     for prod in productos_db:
         db.add(prod)
 
+    # Guardar o actualizar el cliente en la tabla clientes para que el teléfono aparezca en Editar Cotización
+    if cliente_nom and cliente_nom != "Cliente Catálogo Navidad":
+        cl_existente = db.query(models.Cliente).filter(models.Cliente.nombre == cliente_nom).first()
+        if cl_existente:
+            if telefono_in and not cl_existente.telefono:
+                cl_existente.telefono = telefono_in
+        else:
+            nuevo_cl = models.Cliente(
+                nombre=cliente_nom,
+                telefono=telefono_in,
+                deuda=0.0
+            )
+            db.add(nuevo_cl)
+
     db.commit()
     return {
         "status": "success",
