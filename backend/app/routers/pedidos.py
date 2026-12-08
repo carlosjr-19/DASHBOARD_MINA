@@ -642,6 +642,21 @@ def eliminar_pedido(pedido_id: str, db: Session = Depends(get_db)):
     return {"status": "success", "id": pedido_id}
 
 
+@router.get("/siguiente-cotizacion")
+def obtener_siguiente_folio_cotizacion(db: Session = Depends(get_db)):
+    """Devuelve el siguiente folio consecutivo CMD-XXX disponible para el catálogo web."""
+    import re
+    existentes = db.query(models.Pedido.id).filter(models.Pedido.id.like("CMD-%")).all()
+    max_num = 0
+    for (pid,) in existentes:
+        m = re.match(r"^CMD-(\d+)$", str(pid or "").strip())
+        if m:
+            num = int(m.group(1))
+            if num > max_num:
+                max_num = num
+    return {"siguienteFolio": f"CMD-{max_num + 1:03d}"}
+
+
 @router.post("/cotizacion-catalogo")
 def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)):
     """
@@ -665,9 +680,14 @@ def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)
     nuevo_cmd_id = f"CMD-{max_num + 1:03d}"
 
     cliente_nom = (payload.get("cliente") or "").strip() or "Cliente Catálogo Navidad"
+    telefono_in = (payload.get("telefono") or "").strip()
     notas_in = (payload.get("notas") or "").strip()
     envio_val = float(payload.get("envio") or 0.0)
     hoy_iso = datetime.date.today().isoformat()
+
+    terminos_final = notas_in or "Cotización generada desde Catálogo Navideño"
+    if telefono_in:
+        terminos_final = f"Tel: {telefono_in} | {terminos_final}"
 
     total_venta = 0.0
     productos_db = []
@@ -710,7 +730,7 @@ def crear_cotizacion_desde_catalogo(payload: dict, db: Session = Depends(get_db)
         ganancia_neta=total_venta,
         estatus="Cotización",
         convertida_a_pedido=None,
-        terminos=notas_in or "Cotización generada desde Catálogo Navideño"
+        terminos=terminos_final
     )
     db.add(nuevo_pedido)
     for prod in productos_db:
