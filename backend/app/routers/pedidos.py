@@ -94,11 +94,18 @@ def listar_pedidos(db: Session = Depends(get_db)):
             except Exception:
                 terminos_list = [line.strip() for line in str(terminos_raw).splitlines() if line.strip()]
 
+        cl_tel = ""
+        if p.cliente:
+            cl_obj = db.query(models.Cliente).filter(models.Cliente.nombre == p.cliente).first()
+            if cl_obj and cl_obj.telefono:
+                cl_tel = cl_obj.telefono
+
         resultado.append({
             "id": p.id,
             "tipo": p.tipo,
             "fecha": p.fecha,
             "cliente": p.cliente,
+            "telefono": cl_tel,
             "requiereFactura": p.requiere_factura,
             "tipoPersona": p.tipo_persona,
             "subtotal": p.subtotal,
