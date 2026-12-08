@@ -53,6 +53,9 @@ export default function GeneralView({
     const list = [];
 
     (pedidos || []).forEach(p => {
+      const isCot = (p.tipo || '').toUpperCase() === 'COTIZACION' || String(p.id || '').toUpperCase().startsWith('CMD-');
+      if (isCot || p.estatus === 'Cancelado') return;
+
       const tot = parseFloat(p.total) || 0;
       const pag = parseFloat(p.pagado) || 0;
       const pendiente = Math.max(0, tot - pag);
