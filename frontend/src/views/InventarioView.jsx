@@ -126,6 +126,7 @@ export default function InventarioView({
   // Form State
   const [formTipo, setFormTipo] = useState('INSUMO');
   const [nombre, setNombre] = useState('');
+  const [detalle, setDetalle] = useState('');
   const [categoria, setCategoria] = useState('Insumos');
   const [proveedor, setProveedor] = useState('');
   const [precio, setPrecio] = useState('');
@@ -245,6 +246,8 @@ export default function InventarioView({
   const insumosStockMes = insumosFiltradosMes.reduce((acc, i) => acc + (parseFloat(i.stock) || 0), 0);
   const insumosTotalValue = (isMesSelected ? insumosFiltradosMes : insumosList)
     .reduce((acc, i) => acc + ((parseFloat(i.stock) || 0) * (parseFloat(i.precio) || 0)), 0);
+  const insumosValoracionTotal = (isMesSelected ? insumosFiltradosMes : insumosList)
+    .reduce((acc, i) => acc + (parseFloat(i.inversionHistorica) || ((parseFloat(i.stock) || 0) * (parseFloat(i.precio) || 0))), 0);
 
   const comprasCount = isMesSelected ? comprasFiltradasMes.length : comprasList.length;
   const comprasTotalStock = (isMesSelected ? comprasFiltradasMes : comprasList)
@@ -270,6 +273,7 @@ export default function InventarioView({
       const t = item.tipo ? item.tipo.toUpperCase() : 'INSUMO';
       setFormTipo(t);
       setNombre(item.nombre || '');
+      setDetalle(item.detalle || '');
       setCategoria(item.categoria || (t === 'MAQUINARIA' ? 'Herramienta' : t === 'COMPRA' ? 'Compras generales' : 'Insumos'));
       setProveedor(item.proveedor || '');
       const initTotal = (t === 'INSUMO' || t === 'COMPRA')
@@ -303,6 +307,7 @@ export default function InventarioView({
       setEditingItem(null);
       setFormTipo(targetTipo);
       setNombre('');
+      setDetalle('');
       setCategoria(targetTipo === 'MAQUINARIA' ? 'Herramienta' : targetTipo === 'COMPRA' ? 'Compras generales' : 'Insumos');
       setProveedor('');
       setPrecio('');
@@ -370,6 +375,7 @@ export default function InventarioView({
       await onSaveInsumo({
         id: editingItem ? editingItem.id : null,
         nombre: nombre.trim(),
+        detalle: detalle.trim(),
         tipo: formTipo,
         categoria: formTipo === 'INSUMO' ? 'Insumos' : formTipo === 'COMPRA' ? 'Compras generales' : (categoria.trim() || 'Herramienta'),
         proveedor: proveedor.trim() || 'Propio',
@@ -471,7 +477,7 @@ export default function InventarioView({
       </div>
 
       {/* Metrics Row Dinámica según Pestaña */}
-      <div className={`grid gap-3 sm:gap-4 ${activeTab === 'compras' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+      <div className={`grid gap-3 sm:gap-4 ${activeTab === 'compras' ? 'grid-cols-2' : activeTab === 'insumos' ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
         {activeTab === 'insumos' && (
           <>
             <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
@@ -500,13 +506,25 @@ export default function InventarioView({
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all col-span-2 sm:col-span-1">
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-green-200 transition-all">
               <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-                {isMesSelected ? `Valoración insumos (${nombreMesSeleccionado})` : 'Valoración insumos'}
+                {isMesSelected ? `Valoración activa (${nombreMesSeleccionado})` : 'Valoración activa'}
               </span>
               <div className="flex items-center justify-between mt-1.5">
                 <span className="text-base sm:text-xl font-black text-green-700 truncate">{formatMoney(insumosTotalValue)}</span>
                 <div className="w-9 h-9 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
+              <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
+                {isMesSelected ? `Valoración total (${nombreMesSeleccionado})` : 'Valoración total'}
+              </span>
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-base sm:text-xl font-black text-[#173865] dark:text-blue-400 truncate">{formatMoney(insumosValoracionTotal)}</span>
+                <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center shrink-0">
                   <DollarSign className="w-4 h-4" />
                 </div>
               </div>
@@ -638,7 +656,8 @@ export default function InventarioView({
                 {activeTab === 'insumos' && (
                   <>
                     <th className="py-3 px-1.5 text-center w-7"></th>
-                    <th className="py-3 px-2">Material / insumo</th>
+                    <th className="py-3 px-2">Insumo</th>
+                    <th className="py-3 px-2 text-center">Detalle</th>
                     <th className="py-3 px-2 text-center">Proveedor</th>
                     <th className="py-3 px-2 text-center">Costo unit.</th>
                     <th className="py-3 px-2 text-center">Stock</th>
@@ -703,32 +722,33 @@ export default function InventarioView({
                             </button>
                           </td>
 
-                          <td className="py-3 px-3">
+                          <td className="py-3 px-2">
                             <div className="font-bold text-gray-800 dark:text-gray-100 text-sm">
                               {item.nombre}
                             </div>
-                            {item.categoria && (
-                              <span className="text-[10px] text-gray-400 font-semibold">{item.categoria}</span>
-                            )}
                           </td>
 
-                          <td className="py-3 px-3 text-center">
-                            <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+                          <td className="py-3 px-2 text-center text-xs text-gray-500 dark:text-gray-400">
+                            {item.detalle || '-'}
+                          </td>
+
+                          <td className="py-3 px-2 text-center">
+                            <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
                               {item.proveedor || 'Propio'}
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 text-center font-bold text-gray-600 dark:text-gray-300 text-sm">
+                          <td className="py-3 px-2 text-center font-bold text-gray-600 dark:text-gray-300 text-sm">
                             {formatMoney(item.precio)}
                           </td>
 
-                          <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <td className="py-3 px-2 text-center whitespace-nowrap">
                             <span className={`font-black text-xs px-2.5 py-1 rounded-lg border whitespace-nowrap inline-block ${isLow ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-700 border-green-200'}`}>
                               {item.stock}
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 text-center">
+                          <td className="py-3 px-2 text-center">
                             {isLow ? (
                               <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-100 text-red-800 border border-red-200 inline-flex items-center gap-1">
                                 <AlertTriangle className="w-3 h-3" />
@@ -742,7 +762,7 @@ export default function InventarioView({
                             )}
                           </td>
 
-                          <td className="py-3 px-3 text-right font-black text-gray-900 dark:text-gray-100 text-sm">
+                          <td className="py-3 px-2 text-right font-black text-gray-900 dark:text-gray-100 text-sm">
                             {formatMoney(itemValue)}
                           </td>
 
@@ -763,7 +783,13 @@ export default function InventarioView({
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
                               <button
-                                onClick={() => onDeleteInsumo(item.id)}
+                                onClick={async () => {
+                                  try {
+                                    await onDeleteInsumo(item.id);
+                                  } catch (err) {
+                                    window.alert(err.message || 'No es posible eliminar este insumo.');
+                                  }
+                                }}
                                 className="w-8 h-8 rounded-full bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition-colors"
                                 title="Eliminar insumo"
                               >
@@ -775,7 +801,7 @@ export default function InventarioView({
 
                         {isExpanded && (
                           <tr className="bg-gray-50/70 border-b border-gray-100">
-                            <td colSpan={8} className="p-3 pl-8 pr-4">
+                            <td colSpan={9} className="p-3 pl-8 pr-4">
                               <div className="p-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl text-xs space-y-2.5 shadow-sm">
                                 <div className="flex items-center justify-between">
                                   <span className="text-xs font-bold uppercase tracking-wider text-[#173865] flex items-center gap-1.5">
@@ -1123,16 +1149,29 @@ export default function InventarioView({
               {/* CAMPOS ESPECÍFICOS SEGÚN EL TIPO DE INVENTARIO */}
               {formTipo === 'INSUMO' && (
                 <>
-                  <div>
-                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
-                      Proveedor o tienda
-                    </label>
-                    <input
-                      type="text"
-                      value={proveedor}
-                      onChange={(e) => setProveedor(e.target.value)}
-                      className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
-                    />
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Detalle
+                      </label>
+                      <input
+                        type="text"
+                        value={detalle}
+                        onChange={(e) => setDetalle(e.target.value)}
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
+                        Proveedor o tienda
+                      </label>
+                      <input
+                        type="text"
+                        value={proveedor}
+                        onChange={(e) => setProveedor(e.target.value)}
+                        className="h-10 w-full bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-800 dark:text-gray-100 px-3.5 rounded-full border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-[#173865] focus:bg-white box-border"
+                      />
+                    </div>
                   </div>
 
                   {/* Costo, cantidad y stock mínimo en una misma fila de tres columnas */}

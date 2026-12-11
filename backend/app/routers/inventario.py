@@ -38,6 +38,8 @@ def init_inventario_db():
                 conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN monto_intereses FLOAT DEFAULT 0.0")
             if "tarjeta_id" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN tarjeta_id VARCHAR DEFAULT ''")
+            if "detalle" not in col_names:
+                conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN detalle VARCHAR DEFAULT ''")
             conn.commit()
 
         mov_cols = [c["name"] for c in inspect(engine).get_columns("movimientos_inventario")]
@@ -85,9 +87,22 @@ def listar_inventario(tipo: Optional[str] = None, db: Session = Depends(get_db))
             "cantRestante": round(float(getattr(m, "cant_restante", 0.0) or 0.0), 2)
         } for m in movs]
 
+        inversion_hist = 0.0
+        if item_tipo == "INSUMO":
+            ingresos_movs = [m for m in movs if (m.tipo or "").upper() in ("INGRESO", "COMPRA")]
+            if ingresos_movs:
+                inversion_hist = sum(
+                    float(getattr(m, "costo_total", 0.0) or 0.0) or (float(m.cant or 0.0) * float(i.precio or 0.0))
+                    for m in ingresos_movs
+                )
+            else:
+                inversion_hist = float(i.stock or 0.0) * float(i.precio or 0.0)
+
         resultado.append({
             "id": i.id,
             "nombre": i.nombre,
+            "detalle": getattr(i, "detalle", "") or "",
+            "inversionHistorica": round(inversion_hist, 2),
             "tipo": item_tipo,
             "categoria": getattr(i, "categoria", "") or "",
             "proveedor": i.proveedor,
@@ -119,6 +134,7 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
         existente = db.query(models.InsumoInventario).filter(models.InsumoInventario.id == item.id).first()
         if existente:
             existente.nombre = item.nombre
+            existente.detalle = (getattr(item, "detalle", "") or "").strip()
             existente.tipo = tipo_val
             existente.categoria = item.categoria or ""
             existente.proveedor = item.proveedor or "Propio"
@@ -188,6 +204,7 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
 
     nuevo = models.InsumoInventario(
         nombre=item.nombre,
+        detalle=(getattr(item, "detalle", "") or "").strip(),
         tipo=tipo_val,
         categoria=item.categoria or "",
         proveedor=item.proveedor or "Propio",
@@ -330,7 +347,23 @@ def agregar_stock(item_id: int, payload: schemas.AgregarStockSchema, db: Session
 
 @router.delete("/{item_id}")
 def eliminar_inventario(item_id: int, db: Session = Depends(get_db)):
-    db.query(models.CompraMSI).filter(models.CompraMSI.origen_inventario_id == item_id).delete()
-    db.query(models.InsumoInventario).filter(models.InsumoInventario.id == item_id).delete()
+    movs_linked = db.query(models.MovimientoInventario).filter(
+        models.MovimientoInventario.insumo_id == item_id
+    ).all()
+    pedidos_ids = sorted({
+        str(m.pedido_id).strip()
+        for m in movs_linked
+        if m.pedido_id and (str(m.pedido_id).startswith("PMD-") or str(m.pedido_id).startswith("CMD-"))
+    })
+    if pedidos_ids:
+        if len(pedidos_ids) == 1:
+            msg = f"No es posible eliminar el insumo porque está vinculado al pedido {pedidos_ids[0]}"
+        else:
+            msg = f"No es posible eliminar el insumo porque está vinculado a los pedidos {' | '.join(pedidos_ids)}"
+        raise HTTPException(status_code=400, detail=msg)
+
+    db.query(models.MovimientoInventario).filter(models.MovimientoInventario.insumo_id == item_id).delete(synchronize_session=False)
+    db.query(models.CompraMSI).filter(models.CompraMSI.origen_inventario_id == item_id).delete(synchronize_session=False)
+    db.query(models.InsumoInventario).filter(models.InsumoInventario.id == item_id).delete(synchronize_session=False)
     db.commit()
     return {"status": "success"}

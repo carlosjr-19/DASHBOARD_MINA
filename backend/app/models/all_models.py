@@ -199,6 +199,8 @@ class InsumoInventario(Base):
 
     nombre = Column(String, index=True)
 
+    detalle = Column(String, default="")
+
     tipo = Column(String, default="INSUMO") # INSUMO, COMPRA, MAQUINARIA
 
     categoria = Column(String, default="")
