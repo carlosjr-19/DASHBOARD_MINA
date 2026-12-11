@@ -34,6 +34,11 @@ export default function ModalNuevoPedido({
   onSave 
 }) {
   const isEditing = Boolean(initialData && initialData.id);
+  const formatMoney = (val) => {
+    const n = Number(val) || 0;
+    const dec = Math.abs(n % 1) > 0.001;
+    return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`;
+  };
 
   // Helper to load draft if not editing an existing persisted order
   const getInitialDraft = () => {
@@ -843,7 +848,7 @@ export default function ModalNuevoPedido({
               </button>
             </div>
 
-            {productos.map((prod, pIdx) => {
+            {productos.map((prod, pIdx) => ({ prod, pIdx })).reverse().map(({ prod, pIdx }) => {
               const cantP = parseFloat(prod.cant) || 1;
               const puP = parseFloat(prod.precioUnitario) || 0;
               const precioTotalProd = cantP * puP;
@@ -861,7 +866,7 @@ export default function ModalNuevoPedido({
                       <div className="text-right">
                         <span className="text-[10px] text-gray-400 font-bold uppercase block">Total Producto:</span>
                         <span className="font-black text-green-600 text-sm">
-                          ${precioTotalProd.toFixed(2)}
+                          {formatMoney(precioTotalProd)}
                         </span>
                       </div>
                       {productos.length > 1 && (
@@ -947,7 +952,7 @@ export default function ModalNuevoPedido({
                                         {cp.detalle && <div className="text-[10px] text-gray-500 font-medium truncate">{cp.detalle}</div>}
                                       </div>
                                       <span className="text-xs font-black text-[#173865] shrink-0 bg-blue-50 px-2 py-0.5 rounded-full">
-                                        ${parseFloat(cp.precioUnitario || 0).toFixed(2)}
+                                        {formatMoney(parseFloat(cp.precioUnitario || 0))}
                                       </span>
                                     </div>
                                   ))}
@@ -1030,7 +1035,7 @@ export default function ModalNuevoPedido({
                       <input
                         type="text"
                         readOnly
-                        value={`$${precioTotalProd.toFixed(2)}`}
+                        value={`${formatMoney(precioTotalProd)}`}
                         className="w-full bg-green-50 text-green-700 font-black px-3 py-2 rounded-full border border-green-200 text-center text-sm focus:outline-none cursor-default"
                       />
                     </div>
@@ -1128,7 +1133,7 @@ export default function ModalNuevoPedido({
                                         className="px-3.5 py-2 rounded-full hover:bg-[#eff4ff] hover:text-[#173865] cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
                                       >
                                         <span className="truncate">{inv.nombre}</span>
-                                        <span className="text-[11px] text-[#173865] font-black ml-2 whitespace-nowrap">${parseFloat(inv.precio || 0).toFixed(2)}</span>
+                                        <span className="text-[11px] text-[#173865] font-black ml-2 whitespace-nowrap">{formatMoney(parseFloat(inv.precio || 0))}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -1197,7 +1202,7 @@ export default function ModalNuevoPedido({
                                 <input
                                   type="text"
                                   readOnly
-                                  value={`$${totalInsumo.toFixed(2)}`}
+                                  value={formatMoney(totalInsumo)}
                                   className="w-full bg-green-50 text-green-700 font-black px-2 py-1.5 rounded-full border border-green-200 text-xs text-center focus:outline-none cursor-default"
                                 />
                               </div>
@@ -1325,7 +1330,7 @@ export default function ModalNuevoPedido({
                                         className="px-3.5 py-2 rounded-full hover:bg-amber-50 hover:text-amber-900 cursor-pointer text-xs font-bold text-gray-700 flex justify-between items-center transition-colors"
                                       >
                                         <span className="truncate">{inv.nombre}</span>
-                                        <span className="text-[11px] text-amber-800 font-black ml-2 whitespace-nowrap">${parseFloat(inv.precio || 0).toFixed(2)}</span>
+                                        <span className="text-[11px] text-amber-800 font-black ml-2 whitespace-nowrap">{formatMoney(parseFloat(inv.precio || 0))}</span>
                                       </div>
                                     ))}
                                   </div>
@@ -1366,7 +1371,7 @@ export default function ModalNuevoPedido({
                                 <input
                                   type="text"
                                   readOnly
-                                  value={`-$${totalMerma.toFixed(2)}`}
+                                  value={`-${formatMoney(totalMerma)}`}
                                   className="w-full bg-red-50 text-red-600 px-3 py-1.5 rounded-full border border-red-200 text-xs text-center font-black focus:outline-none cursor-default"
                                 />
                               </div>
@@ -1509,36 +1514,36 @@ export default function ModalNuevoPedido({
           }`}>
             <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-100 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Subtotal Venta</span>
-              <span className="font-black text-gray-800 text-xs sm:text-sm">${subtotal.toFixed(2)}</span>
+              <span className="font-black text-gray-800 text-xs sm:text-sm">{formatMoney(subtotal)}</span>
             </div>
 
             {requiereFactura && (
               <div className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border text-center bg-blue-100/70 border-blue-200 text-[#173865] shadow-sm">
                 <span className="text-[10px] uppercase block font-bold">IVA (+16%)</span>
-                <span className="font-black text-xs sm:text-sm">+${iva.toFixed(2)}</span>
+                <span className="font-black text-xs sm:text-sm">+{formatMoney(iva)}</span>
               </div>
             )}
 
             {requiereFactura && tipoPersona === 'Moral' && (
               <div className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border text-center bg-red-50 border-red-200 text-red-700 shadow-sm">
                 <span className="text-[10px] uppercase block font-bold">Retención ISR (-1.25%)</span>
-                <span className="font-black text-xs sm:text-sm">-${retencionIsr.toFixed(2)}</span>
+                <span className="font-black text-xs sm:text-sm">-{formatMoney(retencionIsr)}</span>
               </div>
             )}
 
             <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-200 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Total a Cobrar</span>
-              <span className="font-black text-[#173865] text-sm sm:text-base">${total.toFixed(2)}</span>
+              <span className="font-black text-[#173865] text-sm sm:text-base">{formatMoney(total)}</span>
             </div>
 
             <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-blue-100 shadow-sm">
               <span className="text-[10px] text-gray-400 uppercase block font-bold">Costo Prod. Total</span>
-              <span className="font-black text-gray-700 text-xs sm:text-sm">${costoTotal.toFixed(2)}</span>
+              <span className="font-black text-gray-700 text-xs sm:text-sm">{formatMoney(costoTotal)}</span>
             </div>
 
             <div className="bg-white/95 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border border-green-200 shadow-sm">
               <span className="text-[10px] text-green-700 uppercase block font-bold">Ganancia Neta</span>
-              <span className="font-black text-green-600 text-xs sm:text-sm">${ganancia.toFixed(2)}</span>
+              <span className="font-black text-green-600 text-xs sm:text-sm">{formatMoney(ganancia)}</span>
             </div>
           </div>
 
@@ -1575,7 +1580,7 @@ export default function ModalNuevoPedido({
               <div>
                 <span className="text-[11px] text-gray-500 block font-bold mb-0.5">Saldo Pendiente:</span>
                 <div className="font-black text-red-600 text-sm px-1 py-1">
-                  ${Math.max(0, total - (parseFloat(pagado) || 0)).toFixed(2)}
+                  {formatMoney(Math.max(0, total - (parseFloat(pagado) || 0)))}
                 </div>
               </div>
             </div>

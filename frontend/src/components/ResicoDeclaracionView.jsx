@@ -62,7 +62,7 @@ export default function ResicoDeclaracionView() {
     formaPago: '03' // 03 Transferencia
   });
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const loadResicoData = async () => {
     try {

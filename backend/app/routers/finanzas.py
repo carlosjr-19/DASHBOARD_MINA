@@ -58,7 +58,9 @@ def init_finanzas_db():
                 conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN monto_total_con_intereses FLOAT DEFAULT 0.0")
             if "origen_inventario_id" not in col_names_msi:
                 conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN origen_inventario_id INTEGER")
-            conn.exec_driver_sql("UPDATE tarjetas_credito SET nombre = 'Plata TDC' WHERE id = 'PLATA TDC' OR nombre = 'Plata Card'")
+            if "desglose_partidas" not in col_names_msi:
+                conn.exec_driver_sql("ALTER TABLE compras_msi ADD COLUMN desglose_partidas TEXT DEFAULT ''")
+            conn.exec_driver_sql("UPDATE tarjetas_credito SET nombre = 'Plata TDC', color = '#ea580c' WHERE id = 'PLATA TDC' OR nombre = 'Plata Card'")
             conn.commit()
 
         # Seed Tarjetas iniciales si no existen
@@ -110,7 +112,26 @@ init_finanzas_db()
 
 @router.get("/movimientos")
 def listar_movimientos(db: Session = Depends(get_db)):
-    movs = db.query(models.MovimientoCaja).order_by(models.MovimientoCaja.fecha.desc()).all()
+    movs = db.query(models.MovimientoCaja).all()
+
+    def _mov_sort_key(m):
+        f = str(m.fecha or "").strip()
+        if not f:
+            return 0.0
+        try:
+            if f.endswith("Z"):
+                dt = datetime.datetime.fromisoformat(f.replace("Z", "+00:00"))
+                return dt.timestamp()
+            dt = datetime.datetime.fromisoformat(f)
+            return dt.timestamp()
+        except Exception:
+            try:
+                dt = datetime.datetime.strptime(f[:10], "%Y-%m-%d")
+                return dt.timestamp()
+            except Exception:
+                return 0.0
+
+    movs.sort(key=_mov_sort_key, reverse=True)
     
     pedidos_cache = {}
     resultado = []
@@ -331,10 +352,7 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
     if not mov:
         raise HTTPException(status_code=404, detail="Movimiento no encontrado")
 
-    mov.cancelado = True
-    mov.cancelado_motivo = motivo_clean
-    mov.cancelado_por = autor_clean
-    mov.cancelado_fecha = now_str
+    es_borrado_secreto = motivo_clean.upper() in ["ELIMINAR", "BORRAR"]
 
     # Si era un abono a pedido, descontar de pedido.pagado y reponer cliente.deuda
     if mov.pedido_id and mov.tipo == "INGRESO":
@@ -355,6 +373,16 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
             mc.reembolsado = False
             mc.reembolso_fecha = ""
             mc.reembolso_movimiento_id = ""
+
+    if es_borrado_secreto:
+        db.delete(mov)
+        db.commit()
+        return {"status": "deleted", "id": mov_id}
+
+    mov.cancelado = True
+    mov.cancelado_motivo = motivo_clean
+    mov.cancelado_por = autor_clean
+    mov.cancelado_fecha = now_str
 
     db.commit()
     return {"status": "success", "id": mov_id}
@@ -542,25 +570,57 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
             detail=f"La suma de las partidas (${suma_partidas:,.2f}) no coincide con el total del ticket (${monto_total:,.2f})"
         )
 
-    fecha_val = payload.fecha or datetime.date.today().isoformat()
-    now_str = datetime.datetime.now().strftime("%Y%m%d%H%M%S")
+    fecha_raw = (payload.fecha or datetime.date.today().isoformat()).strip()
+    now_dt = datetime.datetime.now()
+    if len(fecha_raw) == 10:
+        fecha_val = f"{fecha_raw}T{now_dt.strftime('%H:%M:%S')}"
+    else:
+        fecha_val = fecha_raw
+    now_str = now_dt.strftime("%Y%m%d%H%M%S")
     mov_id = f"ticket-{now_str}"
 
-    # Generar número consecutivo de ticket (001, 002, ...)
-    tickets_existentes = db.query(models.MovimientoCaja).filter(
-        models.MovimientoCaja.categoria == "Ticket Multidestino"
-    ).count()
-    ticket_num_str = f"{tickets_existentes + 1:03d}"
+    # Generar número consecutivo de ticket (001, 002, ...) revisando tanto Movimientos de Caja como TDC
+    import re
+    max_ticket_num = 0
+    for (det,) in db.query(models.MovimientoCaja.detalle).filter(models.MovimientoCaja.categoria == "Ticket Multidestino").all():
+        m = re.search(r"TICKET\s+(\d+)", str(det or "").upper())
+        if m:
+            max_ticket_num = max(max_ticket_num, int(m.group(1)))
+    for (conc,) in db.query(models.CompraMSI.concepto).filter(models.CompraMSI.concepto.like("Ticket %")).all():
+        m = re.search(r"TICKET\s+(\d+)", str(conc or "").upper())
+        if m:
+            max_ticket_num = max(max_ticket_num, int(m.group(1)))
+    tickets_caja_count = db.query(models.MovimientoCaja).filter(models.MovimientoCaja.categoria == "Ticket Multidestino").count()
+    tickets_tdc_count = db.query(models.CompraMSI).filter(models.CompraMSI.concepto.like("Ticket %")).count()
+    siguiente_num = max(max_ticket_num, tickets_caja_count + tickets_tdc_count) + 1
+    ticket_num_str = f"{siguiente_num:03d}"
 
     socio_reemb = (payload.socioReembolso or "").strip().upper()
     if socio_reemb in ["MINA", "NINGUNO"]:
         socio_reemb = ""
 
     lugar = (payload.establecimiento or "").strip()
-    if lugar and lugar.lower() != "ticket de compra":
-        detalle_ticket = f"TICKET {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+    if len(payload.partidas) == 1:
+        p0 = payload.partidas[0]
+        td0 = (p0.tipoDestino or "").upper()
+        cat_map = {
+            "INSUMO": "Insumo",
+            "COMPRA": "Compras",
+            "HERRAMIENTA": "Herramienta",
+            "PEDIDO": "Pedido",
+            "OPERATIVO": (getattr(p0, "categoriaOperativo", "") or "Gasto Operativo").strip()
+        }
+        categoria_ticket = cat_map.get(td0, "Egreso")
+        if lugar and lugar.lower() != "ticket de compra":
+            detalle_ticket = f"{categoria_ticket} | {lugar}"
+        else:
+            detalle_ticket = categoria_ticket
     else:
-        detalle_ticket = f"TICKET {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
+        categoria_ticket = "Ticket Multidestino"
+        if lugar and lugar.lower() != "ticket de compra":
+            detalle_ticket = f"TICKET {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+        else:
+            detalle_ticket = f"TICKET {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
 
     desglose_lista = []
 
@@ -573,7 +633,10 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
         item_desglose = {
             "num": idx,
             "tipoDestino": p.tipoDestino,
-            "monto": monto_p
+            "monto": monto_p,
+            "modalidadTdc": (getattr(p, "modalidadTdc", "CONTADO") or "CONTADO").upper(),
+            "plazoMeses": max(1, int(getattr(p, "plazoMeses", 1) or 1)),
+            "montoIntereses": round(float(getattr(p, "montoIntereses", 0.0) or 0.0), 2)
         }
 
         # CASO A: INSUMO DE PEDIDO
@@ -610,9 +673,11 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                 item_desglose["concepto"] = p.nombreInsumo or "Insumo"
                 item_desglose["subdetalle"] = "-"
 
-        # CASO B: INSUMO / STOCK ALMACÉN
+        # CASO B: INSUMO / STOCK ALMACÉN (con lote PEPS)
         elif p.tipoDestino == "INSUMO":
             cant_ins = float(p.cant or 1.0)
+            prov_ins = (getattr(p, "proveedorInsumo", None) or lugar or "Propio").strip()
+            cu_ins = round(monto_p / max(1.0, cant_ins), 2)
             if p.insumoId:
                 insumo = db.query(models.InsumoInventario).filter(models.InsumoInventario.id == p.insumoId).first()
                 if insumo:
@@ -624,47 +689,96 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                         tipo="INGRESO",
                         cant=cant_ins,
                         fecha=fecha_val,
-                        motivo=f"Ingreso por ticket {lugar}"
+                        motivo=f"Ingreso por ticket {ticket_num_str}",
+                        proveedor=prov_ins,
+                        costo_total=monto_p,
+                        costo_unitario=cu_ins,
+                        cant_restante=cant_ins
                     )
                     db.add(mov_inv)
                     item_desglose["tag"] = "Insumo Almacén"
                     item_desglose["concepto"] = insumo.nombre
-                    item_desglose["subdetalle"] = f"+{cant_ins} un. a stock"
+                    cant_txt = str(int(cant_ins)) if float(cant_ins).is_integer() else str(cant_ins)
+                    item_desglose["subdetalle"] = f"+{cant_txt} un. a stock"
             else:
                 nom_ins = (p.insumoNombre or "Insumo nuevo").strip()
-                nuevo_ins_inv = models.InsumoInventario(
-                    nombre=nom_ins,
-                    tipo="INSUMO",
-                    categoria="Insumos",
-                    proveedor=lugar,
-                    precio=round(monto_p / max(1.0, cant_ins), 2),
-                    stock=cant_ins,
-                    alerta=5.0,
-                    estado="Operativo",
-                    fecha_adquisicion=fecha_val,
-                    notas=f"Comprado en ticket {lugar}"
-                )
-                db.add(nuevo_ins_inv)
-                item_desglose["tag"] = "Insumo Almacén (Nuevo)"
-                item_desglose["concepto"] = nom_ins
-                item_desglose["subdetalle"] = f"{cant_ins} un."
+                existente_ins = db.query(models.InsumoInventario).filter(models.InsumoInventario.nombre == nom_ins).first()
+                if existente_ins:
+                    existente_ins.stock = round(float(existente_ins.stock or 0.0) + cant_ins, 2)
+                    mov_inv = models.MovimientoInventario(
+                        insumo_id=existente_ins.id,
+                        insumo_nombre=existente_ins.nombre,
+                        pedido_id="TICKET",
+                        tipo="INGRESO",
+                        cant=cant_ins,
+                        fecha=fecha_val,
+                        motivo=f"Ingreso por ticket {ticket_num_str}",
+                        proveedor=prov_ins,
+                        costo_total=monto_p,
+                        costo_unitario=cu_ins,
+                        cant_restante=cant_ins
+                    )
+                    db.add(mov_inv)
+                    item_desglose["tag"] = "Insumo Almacén"
+                    item_desglose["concepto"] = existente_ins.nombre
+                    cant_txt = str(int(cant_ins)) if float(cant_ins).is_integer() else str(cant_ins)
+                    item_desglose["subdetalle"] = f"+{cant_txt} un. a stock"
+                else:
+                    nuevo_ins_inv = models.InsumoInventario(
+                        nombre=nom_ins,
+                        tipo="INSUMO",
+                        categoria="Insumos",
+                        proveedor=prov_ins,
+                        precio=cu_ins,
+                        stock=cant_ins,
+                        alerta=5.0,
+                        estado="Operativo",
+                        fecha_adquisicion=fecha_val,
+                        notas=f"Comprado en ticket {ticket_num_str}"
+                    )
+                    db.add(nuevo_ins_inv)
+                    db.flush()
+                    mov_inv = models.MovimientoInventario(
+                        insumo_id=nuevo_ins_inv.id,
+                        insumo_nombre=nuevo_ins_inv.nombre,
+                        pedido_id="TICKET",
+                        tipo="INGRESO",
+                        cant=cant_ins,
+                        fecha=fecha_val,
+                        motivo=f"Ingreso inicial por ticket {ticket_num_str}",
+                        proveedor=prov_ins,
+                        costo_total=monto_p,
+                        costo_unitario=cu_ins,
+                        cant_restante=cant_ins
+                    )
+                    db.add(mov_inv)
+                    item_desglose["tag"] = "Insumo Almacén (Nuevo)"
+                    item_desglose["concepto"] = nom_ins
+                    cant_txt = str(int(cant_ins)) if float(cant_ins).is_integer() else str(cant_ins)
+                    item_desglose["subdetalle"] = f"{cant_txt} un."
 
         # CASO C: COMPRAS MINA
         elif p.tipoDestino == "COMPRA":
             cant_c = float(p.cant or 1.0)
             nom_art = (p.articulo or "Artículo").strip()
-            nueva_compra = models.InsumoInventario(
-                nombre=nom_art,
-                tipo="COMPRA",
-                categoria="Compras generales",
-                proveedor=lugar,
-                precio=round(monto_p / max(1.0, cant_c), 2),
-                stock=cant_c,
-                estado="Operativo",
-                fecha_adquisicion=fecha_val,
-                notas=(p.motivo or f"Ticket {lugar}").strip()
-            )
-            db.add(nueva_compra)
+            existente_c = db.query(models.InsumoInventario).filter(models.InsumoInventario.nombre == nom_art).first()
+            if existente_c:
+                existente_c.stock = round(float(existente_c.stock or 0.0) + cant_c, 2)
+                existente_c.precio = round(monto_p / max(1.0, cant_c), 2)
+                existente_c.fecha_adquisicion = fecha_val
+            else:
+                nueva_compra = models.InsumoInventario(
+                    nombre=nom_art,
+                    tipo="COMPRA",
+                    categoria="Compras generales",
+                    proveedor=lugar,
+                    precio=round(monto_p / max(1.0, cant_c), 2),
+                    stock=cant_c,
+                    estado="Operativo",
+                    fecha_adquisicion=fecha_val,
+                    notas=(p.motivo or f"Ticket {lugar}").strip()
+                )
+                db.add(nueva_compra)
             item_desglose["tag"] = "Compras Mina"
             item_desglose["concepto"] = nom_art
             item_desglose["subdetalle"] = f"Motivo: {p.motivo or 'General'}"
@@ -674,21 +788,28 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
             cant_h = float(p.cant or 1.0)
             nom_h = (p.herramientaNombre or "Herramienta").strip()
             cat_h = p.herramientaCategoria or "Herramienta"
-            nueva_herramienta = models.InsumoInventario(
-                nombre=nom_h,
-                tipo="MAQUINARIA",
-                categoria=cat_h,
-                proveedor=lugar,
-                precio=round(monto_p / max(1.0, cant_h), 2),
-                stock=cant_h,
-                estado="Operativo",
-                fecha_adquisicion=fecha_val,
-                notas=f"Ticket {lugar}"
-            )
-            db.add(nueva_herramienta)
+            existente_h = db.query(models.InsumoInventario).filter(models.InsumoInventario.nombre == nom_h).first()
+            if existente_h:
+                existente_h.stock = round(float(existente_h.stock or 0.0) + cant_h, 2)
+                existente_h.precio = round(monto_p / max(1.0, cant_h), 2)
+                existente_h.fecha_adquisicion = fecha_val
+            else:
+                nueva_herramienta = models.InsumoInventario(
+                    nombre=nom_h,
+                    tipo="MAQUINARIA",
+                    categoria=cat_h,
+                    proveedor=lugar,
+                    precio=round(monto_p / max(1.0, cant_h), 2),
+                    stock=cant_h,
+                    estado="Operativo",
+                    fecha_adquisicion=fecha_val,
+                    notas=f"Ticket {lugar}"
+                )
+                db.add(nueva_herramienta)
             item_desglose["tag"] = f"Herramientas ({cat_h})"
             item_desglose["concepto"] = nom_h
-            item_desglose["subdetalle"] = f"{cant_h} un."
+            cant_h_txt = str(int(cant_h)) if float(cant_h).is_integer() else str(cant_h)
+            item_desglose["subdetalle"] = f"{cant_h_txt} un."
 
         # CASO E: OPERATIVO / OTROS
         else:
@@ -700,7 +821,81 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
 
         desglose_lista.append(item_desglose)
 
-    # 2. Registrar el UNICO movimiento en Movimientos de Caja
+    # 2. Si es pago con TDC (y pagó Mina), registrar en pestaña TDC (1 sola compra general con todas las partidas adentro) y NO en Movimientos de Caja aún
+    cta_upper = (payload.cuenta or "").strip().upper()
+    es_tdc = (not socio_reemb) and (cta_upper in ["NU TDC", "PLATA TDC", "MP TDC", "MERCADO PAGO TDC"])
+
+    if es_tdc:
+        tarjeta_id_db = "MERCADO PAGO" if cta_upper in ["MP TDC", "MERCADO PAGO TDC"] else cta_upper
+        concepto_base = f"Ticket {ticket_num_str} | {lugar}" if (lugar and lugar.lower() != "ticket de compra") else f"Ticket {ticket_num_str}"
+
+        partidas_enriquecidas = []
+        suma_intereses = 0.0
+        suma_mensualidad = 0.0
+        max_plazo = 1
+
+        for d in desglose_lista:
+            m_p = round(float(d.get("monto", 0.0)), 2)
+            mod_p = d.get("modalidadTdc", "CONTADO")
+            plazo_p = max(1, int(d.get("plazoMeses", 1) or 1)) if mod_p != "CONTADO" else 1
+            con_int_p = mod_p == "CON_INTERESES"
+            m_int_p = round(float(d.get("montoIntereses", 0.0)), 2) if con_int_p else 0.0
+            total_p = round(m_p + m_int_p, 2)
+            mensual_p = round(total_p / plazo_p, 2)
+            td_p = d.get("tipoDestino", "")
+            cat_p = "Insumos" if td_p in ["INSUMO", "PEDIDO"] else ("Herramientas" if td_p == "HERRAMIENTA" else "Compras generales")
+
+            suma_intereses += m_int_p
+            suma_mensualidad += mensual_p
+            if plazo_p > max_plazo:
+                max_plazo = plazo_p
+
+            partidas_enriquecidas.append({
+                **d,
+                "categoria": cat_p,
+                "plazoMeses": plazo_p,
+                "conIntereses": con_int_p,
+                "montoIntereses": m_int_p,
+                "montoMensual": mensual_p,
+                "mesesPagados": 0,
+                "saldoRestante": total_p
+            })
+
+        suma_intereses = round(suma_intereses, 2)
+        total_con_int = round(monto_total + suma_intereses, 2)
+        suma_mensualidad = round(suma_mensualidad, 2)
+        resumen_notas = f"{len(partidas_enriquecidas)} partidas"
+        cat_general = partidas_enriquecidas[0]["categoria"] if len(partidas_enriquecidas) == 1 else "Ticket Multidestino"
+
+        db.add(models.CompraMSI(
+            tarjeta_id=tarjeta_id_db,
+            concepto=concepto_base,
+            categoria=cat_general,
+            monto_total=monto_total,
+            plazo_meses=max_plazo,
+            monto_mensual=suma_mensualidad,
+            meses_pagados=0,
+            fecha_inicio=fecha_val,
+            estado="ACTIVA",
+            notas=resumen_notas,
+            con_intereses=suma_intereses > 0,
+            monto_intereses=suma_intereses,
+            monto_total_con_intereses=total_con_int,
+            desglose_partidas=json.dumps(partidas_enriquecidas)
+        ))
+
+        db.commit()
+        return {
+            "status": "success",
+            "id": mov_id,
+            "registradoEnTDC": True,
+            "tarjetaId": tarjeta_id_db,
+            "montoTotal": total_con_int,
+            "partidasCount": len(partidas_enriquecidas),
+            "desglose": partidas_enriquecidas
+        }
+
+    # Si es cuenta de dinero real o reembolso a socio, registrar el UNICO movimiento en Movimientos de Caja
     cta_final = f"BOLSILLO {socio_reemb}" if socio_reemb else payload.cuenta
     mov_caja = models.MovimientoCaja(
         id=mov_id,
@@ -709,7 +904,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
         cuenta=cta_final,
         monto=monto_total,
         detalle=detalle_ticket,
-        categoria="Ticket Multidestino",
+        categoria=categoria_ticket,
         nota="",
         desglose_tdc=json.dumps(desglose_lista),
         socio_reembolso=socio_reemb,
@@ -721,6 +916,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     return {
         "status": "success",
         "id": mov_id,
+        "registradoEnTDC": False,
         "montoTotal": monto_total,
         "partidasCount": len(desglose_lista),
         "desglose": desglose_lista
@@ -1474,8 +1670,31 @@ def listar_tarjetas_credito(db: Session = Depends(get_db)):
             models.CompraMSI.estado == "ACTIVA"
         ).all()
 
-        total_mes_msi = sum(m.monto_mensual for m in msi_items)
-        deuda_restante = sum(max(0.0, m.monto_total - (m.meses_pagados * m.monto_mensual)) for m in msi_items)
+        total_mes_msi = 0.0
+        deuda_restante = 0.0
+        for m in msi_items:
+            raw_dp = getattr(m, "desglose_partidas", "") or ""
+            dp_list = []
+            if raw_dp:
+                try:
+                    dp_list = json.loads(raw_dp)
+                except Exception:
+                    dp_list = []
+            if dp_list:
+                for dp in dp_list:
+                    plazo_dp = max(1, int(dp.get("plazoMeses", 1) or 1))
+                    pagados_dp = min(plazo_dp, m.meses_pagados)
+                    monto_dp = float(dp.get("monto", 0.0) or 0.0)
+                    int_dp = float(dp.get("montoIntereses", 0.0) or 0.0) if dp.get("conIntereses") else 0.0
+                    total_dp = round(monto_dp + int_dp, 2)
+                    mensual_dp = round(total_dp / plazo_dp, 2)
+                    deuda_restante += round(max(0.0, total_dp - (pagados_dp * mensual_dp)), 2)
+                    if pagados_dp < plazo_dp:
+                        total_mes_msi += mensual_dp
+            else:
+                total_eff = float(getattr(m, "monto_total_con_intereses", 0.0) or m.monto_total or 0.0)
+                total_mes_msi += m.monto_mensual
+                deuda_restante += max(0.0, total_eff - (m.meses_pagados * m.monto_mensual))
 
         total_deuda_todas += deuda_restante
         total_mes_todas += total_mes_msi
@@ -1562,7 +1781,35 @@ def listar_compras_msi(db: Session = Depends(get_db)):
     resultado = []
     for c in items:
         meses_rest = max(0, c.plazo_meses - c.meses_pagados)
-        saldo_rest = round(max(0.0, c.monto_total - (c.meses_pagados * c.monto_mensual)), 2)
+        total_eff = float(getattr(c, "monto_total_con_intereses", 0.0) or c.monto_total or 0.0)
+        desglose_partidas_list = []
+        raw_dp = getattr(c, "desglose_partidas", "") or ""
+        if raw_dp:
+            try:
+                desglose_partidas_list = json.loads(raw_dp)
+            except Exception:
+                desglose_partidas_list = []
+
+        if desglose_partidas_list:
+            saldo_rest = 0.0
+            mensual_actual = 0.0
+            for dp in desglose_partidas_list:
+                plazo_dp = max(1, int(dp.get("plazoMeses", 1) or 1))
+                pagados_dp = min(plazo_dp, c.meses_pagados)
+                monto_dp = float(dp.get("monto", 0.0) or 0.0)
+                int_dp = float(dp.get("montoIntereses", 0.0) or 0.0) if dp.get("conIntereses") else 0.0
+                total_dp = round(monto_dp + int_dp, 2)
+                mensual_dp = round(total_dp / plazo_dp, 2)
+                s_dp = round(max(0.0, total_dp - (pagados_dp * mensual_dp)), 2)
+                saldo_rest += s_dp
+                if pagados_dp < plazo_dp:
+                    mensual_actual += mensual_dp
+            saldo_rest = round(saldo_rest, 2)
+            mensual_mostrar = round(mensual_actual, 2)
+        else:
+            saldo_rest = round(max(0.0, total_eff - (c.meses_pagados * c.monto_mensual)), 2)
+            mensual_mostrar = round(c.monto_mensual, 2)
+
         resultado.append({
             "id": c.id,
             "tarjetaId": c.tarjeta_id,
@@ -1572,7 +1819,7 @@ def listar_compras_msi(db: Session = Depends(get_db)):
             "categoria": c.categoria,
             "montoTotal": round(c.monto_total, 2),
             "plazoMeses": c.plazo_meses,
-            "montoMensual": round(c.monto_mensual, 2),
+            "montoMensual": mensual_mostrar,
             "mesesPagados": c.meses_pagados,
             "mesesRestantes": meses_rest,
             "saldoRestante": saldo_rest,
@@ -1581,8 +1828,9 @@ def listar_compras_msi(db: Session = Depends(get_db)):
             "notas": c.notas or "",
             "conIntereses": bool(getattr(c, "con_intereses", False)),
             "montoIntereses": round(float(getattr(c, "monto_intereses", 0.0) or 0.0), 2),
-            "montoTotalConIntereses": round(float(getattr(c, "monto_total_con_intereses", 0.0) or c.monto_total), 2),
-            "origenInventarioId": getattr(c, "origen_inventario_id", None)
+            "montoTotalConIntereses": round(total_eff, 2),
+            "origenInventarioId": getattr(c, "origen_inventario_id", None),
+            "desglosePartidas": desglose_partidas_list
         })
     return resultado
 

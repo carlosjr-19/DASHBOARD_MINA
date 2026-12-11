@@ -36,7 +36,7 @@ export default function GeneralView({
   const [showCobranzaModal, setShowCobranzaModal] = useState(false);
   const [cobranzaSearch, setCobranzaSearch] = useState('');
 
-  const formatMoney = (val) => `$${(parseFloat(val) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   // 1. Pedidos por cobrar
   const { pedidosPorCobrar, totalPorCobrar, rezagadosMesAnterior } = useMemo(() => {

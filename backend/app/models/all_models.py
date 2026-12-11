@@ -251,6 +251,11 @@ class MovimientoInventario(Base):
 
     motivo = Column(String, nullable=True)
 
+    proveedor = Column(String, default="")
+    costo_total = Column(Float, default=0.0)
+    costo_unitario = Column(Float, default=0.0)
+    cant_restante = Column(Float, default=0.0)
+
     insumo = relationship("InsumoInventario", back_populates="movimientos")
 
 class MovimientoCaja(Base):
@@ -513,6 +518,7 @@ class CompraMSI(Base):
     monto_intereses = Column(Float, default=0.0)
     monto_total_con_intereses = Column(Float, default=0.0)
     origen_inventario_id = Column(Integer, nullable=True, index=True)
+    desglose_partidas = Column(String, default="")
 
     tarjeta = relationship("TarjetaCredito", back_populates="compras_msi")
 

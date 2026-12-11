@@ -37,9 +37,7 @@ const CUENTAS = [
   'NU MINA',
   'NU EMI',
   'MERCADO PAGO',
-  'EFECTIVO',
-  'NU TDC',
-  'PLATA TDC'
+  'EFECTIVO'
 ];
 
 const CATEGORIAS = [
@@ -269,7 +267,7 @@ export default function FinanzasView({
     return matchesCuenta && matchesCategoria && matchesCancel;
   });
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const isFilteredCuenta = selectedCuenta !== 'TODAS';
   const relevantMovimientos = isFilteredCuenta
@@ -532,7 +530,7 @@ export default function FinanzasView({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {CUENTAS.map((c) => {
             const saldo = saldos[c] || 0;
             const isNegative = saldo < 0;
@@ -665,7 +663,7 @@ export default function FinanzasView({
             onClick={() => setActiveTab('tarjetas')}
             className="px-4 py-1.5 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-full shadow-sm shrink-0 transition-all self-start sm:self-auto"
           >
-            Ver Tarjetas & MSI
+            Ver TDC
           </button>
         </div>
       )}
@@ -706,7 +704,7 @@ export default function FinanzasView({
           >
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
-              <span>Tarjetas & MSI</span>
+              <span>TDC</span>
             </div>
             {tarjetasAlertas.length > 0 ? (
               <span className="min-w-[18px] h-4 px-1.5 rounded-md text-[10px] font-bold flex items-center justify-center leading-none bg-amber-500 text-white animate-pulse">
@@ -970,7 +968,7 @@ export default function FinanzasView({
                   <th className="py-3 px-3 text-center min-w-[100px]">Tipo</th>
                   <th className="py-3 px-3 text-center min-w-[105px]">Fecha</th>
                   <th className="py-3 px-3 text-center min-w-[125px]">Cuenta</th>
-                  <th className="py-3 px-4 min-w-[280px]">Motivo / Pedido</th>
+                  <th className="py-3 px-4 min-w-[280px]">Motivo</th>
                   <th className="py-3 px-3 text-center min-w-[120px]">Categoría</th>
                   <th className="py-3 px-3 text-right min-w-[120px]">Monto</th>
                   <th className="py-3 px-3 text-center min-w-[70px]">Estado</th>
@@ -1030,7 +1028,14 @@ export default function FinanzasView({
                           </td>
 
                           <td className={`py-3.5 px-3 text-center whitespace-nowrap text-xs font-medium ${isCancelado ? 'line-through text-gray-400' : 'text-gray-500'}`}>
-                            {mov.fecha ? new Date(mov.fecha).toLocaleDateString('es-MX') : '-'}
+                            {mov.fecha ? (
+                              <div className="flex flex-col items-center leading-tight">
+                                <span>{new Date(mov.fecha).toLocaleDateString('es-MX')}</span>
+                                <span className="text-[10px] text-gray-400 font-normal">
+                                  {new Date(mov.fecha).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                                </span>
+                              </div>
+                            ) : '-'}
                           </td>
 
                           <td className={`py-3.5 px-3 text-center whitespace-nowrap ${isCancelado ? 'line-through opacity-70' : ''}`}>
@@ -1187,9 +1192,9 @@ export default function FinanzasView({
                                     <thead>
                                       <tr className="bg-gray-50/80 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
                                         <th className="py-2.5 px-3 text-center w-8">#</th>
-                                        <th className="py-2.5 px-3">Módulo / Destino</th>
-                                        <th className="py-2.5 px-3">Concepto / Artículo</th>
-                                        <th className="py-2.5 px-3">Detalle / Destino</th>
+                                        <th className="py-2.5 px-3">Destino</th>
+                                        <th className="py-2.5 px-3">Concepto</th>
+                                        <th className="py-2.5 px-3">Detalle</th>
                                         <th className="py-2.5 px-4 text-center">Monto Asignado</th>
                                       </tr>
                                     </thead>
@@ -1248,62 +1253,88 @@ export default function FinanzasView({
                           <tr className="bg-blue-50/20 border-b border-gray-100">
                             <td colSpan={8} className="p-3 pl-8 pr-4">
                               <div className="rounded-2xl border border-blue-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-sm">
-                                <div className="px-4 py-2.5 bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50/40 border-b border-blue-100 flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
-                                    <CreditCard className="w-4 h-4 text-[#173865]" />
-                                    <span className="font-bold text-xs text-gray-800 dark:text-gray-100">
-                                      Desglose de compras a meses cubiertas en este pago
-                                    </span>
-                                  </div>
-                                  <span className="text-[11px] font-semibold text-gray-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-gray-200">
-                                    {mov.desgloseTdc.length} mensualidades abonadas
-                                  </span>
-                                </div>
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-left text-xs">
                                     <thead>
                                       <tr className="bg-gray-50/80 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
-                                        <th className="py-2.5 px-4">Concepto / Compra</th>
+                                        <th className="py-2.5 px-4">Concepto</th>
                                         <th className="py-2.5 px-3 text-center">Categoría</th>
-                                        <th className="py-2.5 px-3 text-center">Cuota / Progreso</th>
+                                        <th className="py-2.5 px-3 text-center">Progreso</th>
                                         <th className="py-2.5 px-3 text-center">Modalidad</th>
                                         <th className="py-2.5 px-4 text-center">Monto Abonado</th>
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                      {mov.desgloseTdc.map((item, tIdx) => (
-                                        <tr key={tIdx} className="hover:bg-blue-50/30 text-gray-700 transition-colors">
-                                          <td className="py-2.5 px-4 font-bold text-gray-900 dark:text-gray-100">
-                                            {item.concepto}
-                                          </td>
-                                          <td className="py-2.5 px-3 text-center">
-                                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
-                                              {item.categoria || 'Herramientas'}
-                                            </span>
-                                          </td>
-                                          <td className="py-2.5 px-3 text-center">
-                                            <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-comfortaa border ${
-                                              item.liquidada
-                                                ? 'bg-green-100 text-green-700 border-green-200'
-                                                : 'bg-blue-50 text-blue-700 border-blue-200'
-                                            }`}>
-                                              {item.cuota || `${item.cuotaActual}/${item.totalCuotas}`}
-                                              {item.liquidada ? ' (Liquidada)' : ''}
-                                            </span>
-                                          </td>
-                                          <td className="py-2.5 px-3 text-center text-xs text-gray-500">
-                                            {item.conIntereses ? 'Con intereses' : 'Sin intereses (MSI)'}
-                                          </td>
-                                          <td className="py-2.5 px-4 text-center font-bold font-comfortaa text-gray-900 dark:text-gray-100">
-                                            {formatMoney(item.montoMensual)}
-                                          </td>
-                                        </tr>
-                                      ))}
+                                      {mov.desgloseTdc.map((item, tIdx) => {
+                                        const subPartidas = Array.isArray(item.partidas) ? item.partidas : [];
+                                        const subKey = `${mov.id}-tdc-${tIdx}`;
+                                        const subOpen = !!expandedGroups[subKey];
+                                        return (
+                                          <React.Fragment key={tIdx}>
+                                            <tr
+                                              onClick={() => subPartidas.length > 0 && toggleGroup(subKey)}
+                                              className={`hover:bg-blue-50/30 text-gray-700 transition-colors ${subPartidas.length > 0 ? 'cursor-pointer' : ''}`}
+                                            >
+                                              <td className="py-2.5 px-4 font-bold text-gray-900 dark:text-gray-100">
+                                                <div className="flex items-center gap-1.5">
+                                                  {subPartidas.length > 0 && (
+                                                    <span className="text-[#173865] text-xs font-black inline-block w-3">
+                                                      {subOpen ? '▾' : '▸'}
+                                                    </span>
+                                                  )}
+                                                  <span>{item.concepto}</span>
+                                                </div>
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                                  {item.categoria || 'Herramientas'}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center">
+                                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold font-comfortaa border ${
+                                                  item.liquidada
+                                                    ? 'bg-green-100 text-green-700 border-green-200'
+                                                    : 'bg-blue-50 text-blue-700 border-blue-200'
+                                                }`}>
+                                                  {item.cuota || `${item.cuotaActual}/${item.totalCuotas}`}
+                                                </span>
+                                              </td>
+                                              <td className="py-2.5 px-3 text-center text-xs text-gray-500">
+                                                {item.conIntereses ? 'Con intereses' : 'Sin intereses'}
+                                              </td>
+                                              <td className="py-2.5 px-4 text-center font-bold font-comfortaa text-gray-900 dark:text-gray-100">
+                                                {formatMoney(item.montoMensual)}
+                                              </td>
+                                            </tr>
+                                            {subPartidas.length > 0 && subOpen && subPartidas.map((sp, spIdx) => (
+                                              <tr key={`${tIdx}-sp-${spIdx}`} className="bg-blue-50/20 text-gray-600 text-[11px]">
+                                                <td className="py-1.5 pl-10 pr-4 font-semibold text-gray-700">
+                                                  ↳ {sp.concepto}
+                                                </td>
+                                                <td className="py-1.5 px-3 text-center">
+                                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-gray-500 border border-gray-200">
+                                                    {sp.categoria}
+                                                  </span>
+                                                </td>
+                                                <td className="py-1.5 px-3 text-center font-bold font-comfortaa text-[#173865]">
+                                                  {sp.cuota}
+                                                </td>
+                                                <td className="py-1.5 px-3 text-center text-gray-500">
+                                                  {sp.conIntereses ? 'Con intereses' : 'Sin intereses'}
+                                                </td>
+                                                <td className="py-1.5 px-4 text-center font-bold font-comfortaa text-gray-800">
+                                                  {formatMoney(sp.montoMensual)}
+                                                </td>
+                                              </tr>
+                                            ))}
+                                          </React.Fragment>
+                                        );
+                                      })}
                                     </tbody>
                                     <tfoot>
                                       <tr className="bg-gray-50 border-t border-gray-200 font-bold text-xs">
                                         <td colSpan={4} className="py-2.5 px-4 text-right uppercase text-gray-500">
-                                          Total Liquidado a Tarjeta ({mov.cuenta}):
+                                          {mov.desgloseTdc.length} {mov.desgloseTdc.length === 1 ? 'item liquidado' : 'items liquidados'} a tarjeta {mov.cuenta}:
                                         </td>
                                         <td className="py-2.5 px-4 text-center font-black font-comfortaa text-red-600">
                                           -{formatMoney(mov.monto)}

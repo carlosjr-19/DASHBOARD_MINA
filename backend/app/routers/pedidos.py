@@ -377,21 +377,31 @@ def guardar_pedido(data: schemas.PedidoCreateSchema, db: Session = Depends(get_d
         elif mov_anticipo:
             db.delete(mov_anticipo)
 
-    # Actualizar o crear cliente
-    cl = db.query(models.Cliente).filter(models.Cliente.nombre == data.cliente).first()
-    if not cl:
-        cl = models.Cliente(nombre=data.cliente, pedidos_totales=1, deuda=max(0.0, data.total - data.pagado), ganancia_total=data.ganancia)
-        db.add(cl)
-    else:
-        # recalcular deuda cliente
-        pedidos_cliente = db.query(models.Pedido).filter(
-            models.Pedido.cliente == data.cliente,
-            models.Pedido.id.like("PMD-%"),
-            models.Pedido.estatus != "Cancelado"
-        ).all()
-        cl.deuda = sum(max(0.0, p.total - p.pagado) for p in pedidos_cliente)
-        cl.ganancia_total = sum(p.ganancia_neta for p in pedidos_cliente)
-        cl.pedidos_totales = len(pedidos_cliente)
+    # Actualizar o crear cliente SOLO si es PEDIDO (no registrar clientes desde cotizaciones)
+    if pedido_obj.tipo == "PEDIDO" or pedido_obj.id.startswith("PMD-"):
+        tel_limpio = (getattr(data, "telefono", "") or "").strip()
+        cl = db.query(models.Cliente).filter(models.Cliente.nombre == data.cliente).first()
+        if not cl:
+            cl = models.Cliente(
+                nombre=data.cliente,
+                telefono=tel_limpio,
+                pedidos_totales=1,
+                deuda=max(0.0, data.total - data.pagado),
+                ganancia_total=data.ganancia
+            )
+            db.add(cl)
+        else:
+            if tel_limpio:
+                cl.telefono = tel_limpio
+            # recalcular deuda cliente
+            pedidos_cliente = db.query(models.Pedido).filter(
+                models.Pedido.cliente == data.cliente,
+                models.Pedido.id.like("PMD-%"),
+                models.Pedido.estatus != "Cancelado"
+            ).all()
+            cl.deuda = sum(max(0.0, p.total - p.pagado) for p in pedidos_cliente)
+            cl.ganancia_total = sum(p.ganancia_neta for p in pedidos_cliente)
+            cl.pedidos_totales = len(pedidos_cliente)
 
     db.commit()
     return {"status": "success", "id": pedido_obj.id}
@@ -407,7 +417,8 @@ def cambiar_estatus(pedido_id: str, payload: dict, db: Session = Depends(get_db)
     if nuevo_estatus == "Entregado":
         pedido.fecha_entrega = payload.get("fechaEntrega", datetime.date.today().isoformat())
     elif nuevo_estatus == "Cancelado":
-        pedido.motivo_cancelacion = payload.get("motivoCancelacion", "Cancelado por el cliente")
+        motivo_canc = (payload.get("motivoCancelacion") or "Cancelado por el cliente").strip()
+        pedido.motivo_cancelacion = motivo_canc
         # Restituir stock y revertir movimientos de inventario
         prev_movs = db.query(models.MovimientoInventario).filter(models.MovimientoInventario.pedido_id == pedido.id).all()
         for pm in prev_movs:
@@ -425,6 +436,20 @@ def cambiar_estatus(pedido_id: str, payload: dict, db: Session = Depends(get_db)
             models.MovimientoCaja.pedido_id == pedido.id,
             models.MovimientoCaja.es_egreso_pedido == True
         ).delete()
+
+        # Comando secreto: si el motivo es ELIMINAR o BORRAR, eliminar el pedido/cotización por completo
+        if motivo_canc.upper() in ["ELIMINAR", "BORRAR"]:
+            prev_prod_ids = [p.id for p in db.query(models.PedidoProducto.id).filter(models.PedidoProducto.pedido_id == pedido.id).all()]
+            if prev_prod_ids:
+                db.query(models.PedidoInsumo).filter(models.PedidoInsumo.producto_id.in_(prev_prod_ids)).delete(synchronize_session=False)
+                db.query(models.PedidoMerma).filter(models.PedidoMerma.producto_id.in_(prev_prod_ids)).delete(synchronize_session=False)
+            db.query(models.PedidoInsumo).filter(models.PedidoInsumo.pedido_id == pedido.id).delete(synchronize_session=False)
+            db.query(models.PedidoProducto).filter(models.PedidoProducto.pedido_id == pedido.id).delete(synchronize_session=False)
+            db.query(models.RecoleccionPedido).filter(models.RecoleccionPedido.pedido_id == pedido.id).delete(synchronize_session=False)
+            db.query(models.MovimientoCaja).filter(models.MovimientoCaja.pedido_id == pedido.id).delete(synchronize_session=False)
+            db.delete(pedido)
+            db.commit()
+            return {"status": "deleted", "id": pedido_id}
     elif nuevo_estatus == "Aprobado":
         viejo_id = pedido.id
         if pedido.tipo == "COTIZACION" or viejo_id.startswith("CMD-"):
@@ -599,11 +624,23 @@ def cambiar_estatus(pedido_id: str, payload: dict, db: Session = Depends(get_db)
                                 es_egreso_pedido=True
                             ))
 
-            # Actualizar cliente
+            # Actualizar o crear cliente al convertir cotización en pedido
+            tel_cot = (getattr(pedido, "telefono", "") or "").strip()
             cl = db.query(models.Cliente).filter(models.Cliente.nombre == pedido.cliente).first()
             if cl:
                 cl.pedidos_totales += 1
                 cl.deuda += nuevo_pedido.total
+                cl.ganancia_total += nuevo_pedido.ganancia_neta
+                if tel_cot and not cl.telefono:
+                    cl.telefono = tel_cot
+            else:
+                db.add(models.Cliente(
+                    nombre=pedido.cliente,
+                    telefono=tel_cot,
+                    pedidos_totales=1,
+                    deuda=nuevo_pedido.total,
+                    ganancia_total=nuevo_pedido.ganancia_neta
+                ))
 
             db.commit()
             return {"status": "success", "id": nuevo_pmd_id, "cotizacionId": viejo_id, "convertidaAPedido": nuevo_pmd_id}

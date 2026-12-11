@@ -48,11 +48,13 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
   const [montoPago, setMontoPago] = useState('');
   const [tipoOpcionPago, setTipoOpcionPago] = useState('MENSUALIDAD'); // 'MENSUALIDAD' | 'TOTAL' | 'OTRO'
   const [cuentaPago, setCuentaPago] = useState('NU MINA');
+  const [socioPago, setSocioPago] = useState(''); // '' (Mina), 'NATHY', 'EMI'
   const [fechaPago, setFechaPago] = useState(new Date().toISOString().split('T')[0]);
   const [notasPago, setNotasPago] = useState('');
   const [comprasSeleccionadasPago, setComprasSeleccionadasPago] = useState({});
   const [saldosCuentas, setSaldosCuentas] = useState(saldos);
   const [savingPago, setSavingPago] = useState(false);
+  const [expandedCompras, setExpandedCompras] = useState({});
 
   // Form State Compra a Meses
   const [msiTarjetaId, setMsiTarjetaId] = useState('NU TDC');
@@ -84,7 +86,7 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
   const [filterEstado, setFilterEstado] = useState('ACTIVA'); // 'TODAS' | 'ACTIVA' | 'LIQUIDADA'
   const [filterMes, setFilterMes] = useState('TODOS'); // 'TODOS' | '0'..'11'
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const fetchData = async () => {
     try {
@@ -257,7 +259,7 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
       return;
     }
     const saldoActual = saldosCuentas[cuentaPago] || 0;
-    if (montoNum > saldoActual) {
+    if (!socioPago && montoNum > saldoActual) {
       const continuar = window.confirm(
         `Atención: La cuenta seleccionada (${cuentaPago}) tiene un saldo de ${formatMoney(saldoActual)}, menor al monto a pagar (${formatMoney(montoNum)}). ¿Deseas registrar el pago de todos modos?`
       );
@@ -274,10 +276,27 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
 
       const detalleEgreso = `Pago tarjeta ${nombreT}`.trim();
 
-      // Empaquetar desglose estructurado de compras y cuotas cubiertas
+      // Empaquetar desglose estructurado de compras y cuotas cubiertas (incluyendo partidas internas si es ticket)
       const desgloseItems = comprasAbonar.map((c) => {
         const cuotaActual = (c.mesesPagados || 0) + 1;
         const totalCuotas = c.plazoMeses || 1;
+        const partidasActivas = Array.isArray(c.desglosePartidas)
+          ? c.desglosePartidas
+              .filter((dp) => (c.mesesPagados || 0) < (dp.plazoMeses || 1))
+              .map((dp) => {
+                const plazoDp = dp.plazoMeses || 1;
+                const cuotaDp = (c.mesesPagados || 0) + 1;
+                const totalDp = (dp.monto || 0) + (dp.conIntereses ? (dp.montoIntereses || 0) : 0);
+                const mensualDp = dp.montoMensual || (totalDp / plazoDp);
+                return {
+                  concepto: dp.concepto,
+                  categoria: dp.categoria || dp.tag || 'General',
+                  cuota: `${cuotaDp}/${plazoDp}`,
+                  conIntereses: Boolean(dp.conIntereses),
+                  montoMensual: Math.round(mensualDp * 100) / 100
+                };
+              })
+          : [];
         return {
           compraId: c.id,
           concepto: c.concepto,
@@ -287,19 +306,23 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
           totalCuotas,
           montoMensual: c.montoMensual || 0,
           conIntereses: Boolean(c.conIntereses),
-          liquidada: cuotaActual >= totalCuotas
+          liquidada: cuotaActual >= totalCuotas,
+          partidas: partidasActivas
         };
       });
 
       await api.addMovimiento({
         tipo: 'EGRESO',
-        cuenta: cuentaPago,
+        cuenta: socioPago ? `BOLSILLO ${socioPago}` : cuentaPago,
         monto: montoNum,
         categoria: 'Pago de TDC',
         detalle: detalleEgreso,
         nota: '',
+        socioReembolso: socioPago || '',
         desgloseTdc: JSON.stringify(desgloseItems),
-        fecha: fechaPago ? new Date(fechaPago + 'T12:00:00').toISOString() : new Date().toISOString()
+        fecha: fechaPago
+          ? new Date(`${fechaPago}T${new Date().toTimeString().slice(0, 8)}`).toISOString()
+          : new Date().toISOString()
       });
 
       for (const c of comprasAbonar) {
@@ -372,14 +395,38 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
     }
   };
 
-  const handleDeleteMSI = async (id, concepto) => {
-    if (window.confirm(`¿Estás seguro de eliminar el registro de compra "${concepto}"?`)) {
-      try {
+  const handleDeleteMSI = async (id, concepto, compraObj = null) => {
+    const motivo = window.prompt(`Motivo de cancelación para "${concepto}":`);
+    if (motivo === null) return;
+    const motivoClean = motivo.trim();
+    if (!motivoClean) {
+      alert('Por favor escribe un motivo de cancelación.');
+      return;
+    }
+    try {
+      if (['ELIMINAR', 'BORRAR'].includes(motivoClean.toUpperCase())) {
         await api.deleteCompraMSI(id);
-        await fetchData();
-      } catch (err) {
-        alert('Error al eliminar compra: ' + (err.message || ''));
+      } else if (compraObj) {
+        await api.saveCompraMSI({
+          id: compraObj.id,
+          tarjetaId: compraObj.tarjetaId,
+          concepto: compraObj.concepto,
+          categoria: compraObj.categoria,
+          montoTotal: compraObj.montoTotal,
+          plazoMeses: compraObj.plazoMeses,
+          montoMensual: compraObj.montoMensual,
+          mesesPagados: compraObj.mesesPagados,
+          fechaInicio: compraObj.fechaInicio,
+          estado: 'CANCELADA',
+          notas: `${compraObj.notas ? compraObj.notas + ' | ' : ''}Cancelado: ${motivoClean}`,
+          conIntereses: compraObj.conIntereses,
+          montoIntereses: compraObj.montoIntereses
+        });
       }
+      await fetchData();
+      if (onRefreshGlobal) await onRefreshGlobal();
+    } catch (err) {
+      alert('Error al cancelar compra: ' + (err.message || ''));
     }
   };
 
@@ -421,7 +468,10 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
   // Filtrado de compras
   const filteredCompras = comprasMSI.filter((c) => {
     const matchT = filterTarjeta === 'TODAS' || c.tarjetaId === filterTarjeta;
-    const matchE = filterEstado === 'TODAS' || c.estado === filterEstado;
+    const matchE =
+      filterEstado === 'TODAS' ||
+      c.estado === filterEstado ||
+      (filterEstado === 'ACTIVA' && c.estado === 'CANCELADA');
     
     // Filtro por mes de fecha de compra o cuota
     let matchM = true;
@@ -722,15 +772,6 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
                 ]}
               />
             </div>
-
-            {/* Botón registrar compra */}
-            <button
-              onClick={() => openModalMSI()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#173865] hover:bg-blue-900 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg transition-all active:scale-95 shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Registrar compra a meses</span>
-            </button>
           </div>
         </div>
 
@@ -754,14 +795,32 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
               {filteredCompras.length > 0 ? (
                 filteredCompras.map((compra) => {
                   const pct = Math.min(100, Math.round((compra.mesesPagados / compra.plazoMeses) * 100));
-                  const isFinished = compra.estado === 'LIQUIDADA' || compra.mesesRestantes === 0;
+                  const isCancelada = compra.estado === 'CANCELADA';
+                  const isFinished = compra.estado === 'LIQUIDADA' || compra.mesesRestantes === 0 || isCancelada;
                   const nombreT = compra.tarjetaNombre === 'Plata Card' ? 'Plata TDC' : compra.tarjetaNombre;
+                  const hasDesglose = Array.isArray(compra.desglosePartidas) && compra.desglosePartidas.length > 0;
+                  const isExp = !!expandedCompras[compra.id];
 
                   return (
-                    <tr key={compra.id} className="hover:bg-gray-50/70 transition-colors">
+                    <React.Fragment key={compra.id}>
+                    <tr
+                      onClick={() => hasDesglose && setExpandedCompras(prev => ({ ...prev, [compra.id]: !prev[compra.id] }))}
+                      className={`transition-colors ${hasDesglose ? 'cursor-pointer' : ''} ${
+                        isCancelada
+                          ? 'bg-gray-100/80 dark:bg-gray-800/40 opacity-55 line-through text-gray-400'
+                          : isExp
+                            ? 'bg-blue-50/30 hover:bg-gray-50/70'
+                            : 'hover:bg-gray-50/70'
+                      }`}
+                    >
                       <td className="py-3 px-3 min-w-[200px]">
-                        <div className="font-bold text-gray-900 dark:text-gray-100 text-xs">
-                          {compra.concepto}
+                        <div className="flex items-center gap-1.5 font-bold text-gray-900 dark:text-gray-100 text-xs">
+                          {hasDesglose && (
+                            <span className="text-[#173865] font-black text-[11px] inline-block w-3">
+                              {isExp ? '▾' : '▸'}
+                            </span>
+                          )}
+                          <span>{compra.concepto}</span>
                         </div>
                         {compra.notas && (
                           (() => {
@@ -858,15 +917,101 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteMSI(compra.id, compra.concepto)}
-                            className="w-7 h-7 rounded-full bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition-colors"
-                            title="Eliminar compra"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteMSI(compra.id, compra.concepto, compra); }}
+                            className="w-7 h-7 rounded-full bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors"
+                            title="Cancelar compra"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
                     </tr>
+                    {hasDesglose && isExp && (
+                      <tr className="bg-blue-50/20 border-b border-gray-100">
+                        <td colSpan={9} className="p-3 pl-8 pr-4">
+                          <div className="rounded-2xl border border-blue-100 dark:border-gray-800 overflow-hidden bg-white dark:bg-gray-900 shadow-2xs">
+                            <table className="w-full text-left text-xs">
+                              <thead>
+                                <tr className="bg-gray-50/80 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold tracking-wider">
+                                  <th className="py-2 px-3">Concepto</th>
+                                  <th className="py-2 px-3 text-center">Categoría</th>
+                                  <th className="py-2 px-3 text-center">Monto</th>
+                                  <th className="py-2 px-3 text-center">Interés</th>
+                                  <th className="py-2 px-3 text-center">Mensualidad</th>
+                                  <th className="py-2 px-3 text-center">Progreso</th>
+                                  <th className="py-2 px-3 text-right">Saldo restante</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {compra.desglosePartidas.map((dp, dIdx) => {
+                                  const plazoDp = dp.plazoMeses || 1;
+                                  const pagadosDp = Math.min(plazoDp, compra.mesesPagados || 0);
+                                  const mensualDp = dp.montoMensual || (dp.monto / plazoDp);
+                                  const totalDp = (dp.monto || 0) + (dp.montoIntereses || 0);
+                                  const saldoDp = Math.max(0, totalDp - (pagadosDp * mensualDp));
+                                  return (
+                                    <tr key={dIdx} className="hover:bg-gray-50/60 text-gray-700">
+                                      <td className="py-2 px-3 font-bold text-gray-900 dark:text-gray-100">
+                                        {dp.concepto}
+                                        {dp.subdetalle && <span className="text-[10px] text-gray-400 font-normal block">{dp.subdetalle}</span>}
+                                      </td>
+                                      <td className="py-2 px-3 text-center">
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                                          {dp.categoria || dp.tag || 'General'}
+                                        </span>
+                                      </td>
+                                      <td className="py-2 px-3 text-center font-bold font-comfortaa text-gray-800 dark:text-gray-200">
+                                        {formatMoney(dp.monto)}
+                                      </td>
+                                      <td className="py-2 px-3 text-center">
+                                        {dp.conIntereses && dp.montoIntereses > 0 ? (
+                                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                            +{formatMoney(dp.montoIntereses)}
+                                          </span>
+                                        ) : (
+                                          <span className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-green-50 text-green-700">
+                                            Sin interés
+                                          </span>
+                                        )}
+                                      </td>
+                                      <td className="py-2 px-3 text-center font-bold font-comfortaa text-gray-900 dark:text-gray-100">
+                                        {formatMoney(mensualDp)}
+                                      </td>
+                                      <td className="py-2 px-3 min-w-[140px]">
+                                        {(() => {
+                                          const pctDp = Math.min(100, Math.round((pagadosDp / plazoDp) * 100));
+                                          const doneDp = pagadosDp >= plazoDp;
+                                          return (
+                                            <div className="space-y-1">
+                                              <div className="flex justify-between text-[10px] font-bold">
+                                                <span className="text-gray-600 dark:text-gray-300">
+                                                  {pagadosDp} de {plazoDp} {plazoDp === 1 ? 'mes' : 'meses'}
+                                                </span>
+                                                <span className={doneDp ? 'text-green-600' : 'text-gray-500'}>{pctDp}%</span>
+                                              </div>
+                                              <div className="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                                                <div
+                                                  className={`h-full rounded-full transition-all duration-300 ${doneDp ? 'bg-green-500' : 'bg-[#173865]'}`}
+                                                  style={{ width: `${pctDp}%` }}
+                                                />
+                                              </div>
+                                            </div>
+                                          );
+                                        })()}
+                                      </td>
+                                      <td className="py-2 px-3 text-right font-bold font-comfortaa text-red-600">
+                                        {formatMoney(saldoDp)}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })
               ) : (
@@ -1401,8 +1546,45 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
                 </div>
               )}
 
-              {/* Selector de Cuenta Origen de Pago */}
+              {/* Selector de Quién paga y Cuenta Origen de Pago */}
               <div>
+                <div className="mb-2.5">
+                  <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
+                    ¿Quién paga esta tarjeta? *
+                  </label>
+                  <div className="grid grid-cols-3 gap-1.5 p-1 bg-gray-100 dark:bg-gray-800 rounded-full border border-gray-200 dark:border-gray-700 text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setSocioPago('')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center ${
+                        !socioPago ? 'bg-[#173865] text-white shadow-xs' : 'text-gray-600 dark:text-gray-300'
+                      }`}
+                    >
+                      Mina
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSocioPago('NATHY')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center ${
+                        socioPago === 'NATHY' ? 'bg-pink-600 text-white shadow-xs' : 'text-pink-700 bg-pink-50/50 hover:bg-pink-100'
+                      }`}
+                    >
+                      Nathy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSocioPago('EMI')}
+                      className={`py-1.5 px-2 rounded-full transition-all text-center ${
+                        socioPago === 'EMI' ? 'bg-blue-600 text-white shadow-xs' : 'text-blue-700 bg-blue-50/50 hover:bg-blue-100'
+                      }`}
+                    >
+                      Emi
+                    </button>
+                  </div>
+                </div>
+
+                {!socioPago && (
+                <>
                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1">
                   ¿Con qué cuenta se paga? *
                 </label>
@@ -1453,6 +1635,8 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
                     </div>
                   );
                 })()}
+                </>
+                )}
               </div>
 
               {/* Fecha de pago y notas */}

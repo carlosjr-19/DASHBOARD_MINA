@@ -4,6 +4,7 @@ import {
   ChevronRight,
   FileCheck, 
   MessageCircle, 
+  RotateCcw,
   Printer, 
   CheckCircle2, 
   Truck,
@@ -45,7 +46,7 @@ export default function MobileOrderCard({
 
   const formatMoney = (val) => {
     const num = parseFloat(val) || 0;
-    return `$${num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `$${num.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   };
 
   const sendWhatsApp = (e) => {
@@ -204,16 +205,6 @@ export default function MobileOrderCard({
               </button>
             )}
 
-            {order.telefono && (
-              <button
-                onClick={sendWhatsApp}
-                className="w-7 h-7 xl:w-8 xl:h-8 flex items-center justify-center rounded-full bg-green-50 hover:bg-green-100 text-green-600 transition-colors"
-                title="Contactar por WhatsApp"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-              </button>
-            )}
-
             {onEdit && (
               <button
                 onClick={() => onEdit(order)}
@@ -234,14 +225,23 @@ export default function MobileOrderCard({
               </button>
             )}
 
-            {order.tipo === 'COTIZACION' && !order.convertidaAPedido && order.estatus !== 'Aprobado' && order.estatus !== 'Convertido' && onAprobarCotizacion && (
+            {order.tipo === 'COTIZACION' && order.estatus === 'Cancelado' && onStatusClick && (
+              <button
+                onClick={() => onStatusClick({ ...order, estatus: 'Cotización' })}
+                className="w-7 h-7 xl:w-8 xl:h-8 flex items-center justify-center rounded-full bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors"
+                title="Reactivar cotización"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            {order.tipo === 'COTIZACION' && !order.convertidaAPedido && order.estatus !== 'Aprobado' && order.estatus !== 'Convertido' && order.estatus !== 'Cancelado' && onAprobarCotizacion && (
               <button
                 onClick={() => onAprobarCotizacion(order)}
-                className="px-2.5 py-1 rounded-lg bg-[#173865] hover:bg-blue-900 text-white text-[10px] xl:text-[11px] font-bold shadow-sm transition-all active:scale-95 flex items-center gap-1"
+                className="w-7 h-7 xl:w-8 xl:h-8 flex items-center justify-center rounded-full bg-green-50 hover:bg-green-100 text-green-600 transition-all active:scale-95"
                 title="Aprobar a Pedido"
               >
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Aprobar</span>
+                <CheckCircle2 className="w-4 h-4" />
               </button>
             )}
           </div>

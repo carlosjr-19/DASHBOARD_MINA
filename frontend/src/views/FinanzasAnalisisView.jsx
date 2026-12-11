@@ -27,7 +27,7 @@ export default function FinanzasAnalisisView({
 }) {
   const [activeSubTab, setActiveSubTab] = useState('panorama'); // 'panorama' | 'comparativa'
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   // Métricas generales de movimientos válidos
   const movsValidos = useMemo(() => (movimientos || []).filter(m => !m.cancelado), [movimientos]);

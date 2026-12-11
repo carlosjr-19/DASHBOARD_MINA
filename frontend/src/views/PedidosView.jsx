@@ -46,7 +46,7 @@ export default function PedidosView({
   const totalGanancia = listPedidos.reduce((acc, p) => acc + (p.ganancia || 0), 0);
   const activosCount = listPedidos.filter(p => !['Entregado', 'Completado', 'Cancelado'].includes(p.estatus)).length;
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   return (
     <div className="space-y-5">
@@ -63,7 +63,7 @@ export default function PedidosView({
         </div>
 
         <div className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-4 rounded-2xl shadow-sm hover:shadow-md hover:border-blue-200 transition-all">
-          <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">En Producción / Activos</span>
+          <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">Activos</span>
           <div className="flex items-center justify-between mt-1.5">
             <span className="text-xl sm:text-2xl font-black text-[#173865] dark:text-blue-400">{activosCount}</span>
             <div className="w-9 h-9 rounded-full bg-blue-50 text-[#173865] flex items-center justify-center">
@@ -125,7 +125,7 @@ export default function PedidosView({
               <button
                 key={st.id}
                 onClick={() => setStatusFilter(st.id)}
-                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-between sm:justify-center gap-1.5 ${
                   isSelected
                     ? 'bg-[#173865] text-white shadow-md'
                     : 'bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-gray-700'
