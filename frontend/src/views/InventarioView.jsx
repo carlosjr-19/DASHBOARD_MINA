@@ -42,7 +42,11 @@ export default function InventarioView({
   const [stockItem, setStockItem] = useState(null);
   const [stockCant, setStockCant] = useState('');
   const [stockPrecio, setStockPrecio] = useState('');
-  const [stockFecha, setStockFecha] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalTodayISO = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [stockFecha, setStockFecha] = useState(getLocalTodayISO);
   const [stockProveedor, setStockProveedor] = useState('');
   const [stockMetodoPago, setStockMetodoPago] = useState('EFECTIVO');
   const [stockSocioReembolso, setStockSocioReembolso] = useState('');
@@ -136,7 +140,7 @@ export default function InventarioView({
     if (val === '' || val === null || val === undefined) return '';
     const num = parseFloat(String(val).replace(/,/g, ''));
     if (isNaN(num)) return String(val);
-    return num.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return num.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   };
 
   const handlePrecioChange = (e) => {
@@ -212,18 +216,28 @@ export default function InventarioView({
       ? comprasFiltradasMes 
       : herramientasFiltradasMes;
 
-  // Filtrado por buscador
-  const filtered = currentItems.filter((i) => {
-    const q = searchTerm.toLowerCase();
-    return (
-      (i.nombre || '').toLowerCase().includes(q) ||
-      (i.proveedor || '').toLowerCase().includes(q) ||
-      (i.categoria || '').toLowerCase().includes(q) ||
-      (i.notas || '').toLowerCase().includes(q)
-    );
-  });
+  // Filtrado por buscador y orden (más reciente primero en Compras y Herramientas)
+  const filtered = currentItems
+    .filter((i) => {
+      const q = searchTerm.toLowerCase();
+      return (
+        (i.nombre || '').toLowerCase().includes(q) ||
+        (i.proveedor || '').toLowerCase().includes(q) ||
+        (i.categoria || '').toLowerCase().includes(q) ||
+        (i.notas || '').toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (activeTab === 'compras' || activeTab === 'maquinaria') {
+        const fa = a.fechaAdquisicion || '';
+        const fb = b.fechaAdquisicion || '';
+        if (fb !== fa) return fb.localeCompare(fa);
+        return (b.id || 0) - (a.id || 0);
+      }
+      return 0;
+    });
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   // Métricas dinámicas (totales globales si no hay mes seleccionado, o solo del mes seleccionado)
   const insumosCount = isMesSelected ? insumosFiltradosMes.length : insumosList.length;
@@ -258,7 +272,10 @@ export default function InventarioView({
       setNombre(item.nombre || '');
       setCategoria(item.categoria || (t === 'MAQUINARIA' ? 'Herramienta' : t === 'COMPRA' ? 'Compras generales' : 'Insumos'));
       setProveedor(item.proveedor || '');
-      setPrecio(item.precio !== undefined ? formatPrecioMX(item.precio) : '');
+      const initTotal = (t === 'INSUMO' || t === 'COMPRA')
+        ? (parseFloat(item.precio) || 0) * Math.max(1, parseFloat(item.stock) || 1)
+        : (parseFloat(item.precio) || 0);
+      setPrecio(item.precio !== undefined ? formatPrecioMX(initTotal) : '');
       setStock(item.stock !== undefined ? item.stock : '');
       setAlerta(item.alerta !== undefined ? item.alerta : '5');
       setEstado(item.estado || 'Operativo');
@@ -292,7 +309,7 @@ export default function InventarioView({
       setStock(targetTipo === 'MAQUINARIA' ? '1' : '');
       setAlerta('5');
       setEstado('Operativo');
-      setFechaAdquisicion(new Date().toISOString().split('T')[0]);
+      setFechaAdquisicion(getLocalTodayISO());
       setNotas('');
       setMetodoPago('EFECTIVO');
       setSocioReembolso('');
@@ -344,14 +361,20 @@ export default function InventarioView({
 
     setLoading(true);
     try {
+      const stockNum = parseFloat(stock) || (formTipo === 'COMPRA' ? 1 : 0);
+      const precioIngresado = getCleanPrecioNum();
+      const precioUnitarioFinal = (formTipo === 'INSUMO' || formTipo === 'COMPRA') && stockNum > 0
+        ? Number((precioIngresado / stockNum).toFixed(2))
+        : precioIngresado;
+
       await onSaveInsumo({
         id: editingItem ? editingItem.id : null,
         nombre: nombre.trim(),
         tipo: formTipo,
         categoria: formTipo === 'INSUMO' ? 'Insumos' : formTipo === 'COMPRA' ? 'Compras generales' : (categoria.trim() || 'Herramienta'),
         proveedor: proveedor.trim() || 'Propio',
-        precio: getCleanPrecioNum(),
-        stock: parseFloat(stock) || (formTipo === 'COMPRA' ? 1 : 0),
+        precio: precioUnitarioFinal,
+        stock: stockNum,
         alerta: formTipo === 'INSUMO' ? (parseFloat(alerta) || 5) : 0,
         estado: estado || 'Operativo',
         fechaAdquisicion: fechaAdquisicion || new Date().toISOString().split('T')[0],
@@ -770,9 +793,9 @@ export default function InventarioView({
                                       <thead>
                                         <tr className="bg-gray-50 dark:bg-gray-800 text-gray-400 border-b border-gray-100 text-[10px] uppercase font-bold">
                                           <th className="py-2 px-3 text-center">Tipo</th>
-                                          <th className="py-2 px-3 text-center">Pedido / Ref</th>
-                                          <th className="py-2 px-3">Motivo o descripción</th>
                                           <th className="py-2 px-3 text-center">Fecha</th>
+                                          <th className="py-2 px-3 text-center">Referencia</th>
+                                          <th className="py-2 px-3">Motivo</th>
                                           <th className="py-2 px-3 text-right">Cantidad</th>
                                         </tr>
                                       </thead>
@@ -792,16 +815,16 @@ export default function InventarioView({
                                                   {uso.tipo}
                                                 </span>
                                               </td>
-                                              <td className="py-2 px-3 text-center font-mono font-bold text-[#173865]">
+                                              <td className="py-2 px-3 text-center text-gray-400 whitespace-nowrap">
+                                                {uso.fecha ? new Date(uso.fecha).toLocaleDateString('es-MX') : '-'}
+                                              </td>
+                                              <td className="py-2 px-3 text-center font-bold text-gray-700 dark:text-gray-300">
                                                 {uso.pedidoId || '-'}
                                               </td>
                                               <td className="py-2 px-3 text-gray-700 dark:text-gray-300 font-medium">
                                                 {cleanMotivo(uso.motivo)}
                                               </td>
-                                              <td className="py-2 px-3 text-center text-gray-400">
-                                                {uso.fecha ? new Date(uso.fecha).toLocaleDateString('es-MX') : '-'}
-                                              </td>
-                                              <td className={`py-2 px-3 text-right font-bold ${
+                                              <td className={`py-2 px-3 text-right font-bold whitespace-nowrap ${
                                                 isIngreso ? 'text-green-700' : 'text-red-600'
                                               }`}>
                                                 {isIngreso ? `+${uso.cant}` : `-${uso.cant}`} un.
@@ -859,7 +882,16 @@ export default function InventarioView({
                         </td>
 
                         <td className="py-3 px-2 text-center text-xs text-gray-500">
-                          {item.fechaAdquisicion ? new Date(item.fechaAdquisicion).toLocaleDateString('es-MX') : '-'}
+                          {item.fechaAdquisicion ? (
+                            <div className="flex flex-col items-center leading-tight">
+                              <span>{new Date(item.fechaAdquisicion).toLocaleDateString('es-MX')}</span>
+                              {String(item.fechaAdquisicion).includes('T') && (
+                                <span className="text-[10px] text-gray-400">
+                                  {new Date(item.fechaAdquisicion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                              )}
+                            </div>
+                          ) : '-'}
                         </td>
 
                         <td className="py-3 px-2 text-center">
@@ -930,7 +962,16 @@ export default function InventarioView({
                       </td>
 
                       <td className="py-3 px-2 text-center text-xs text-gray-500">
-                        {item.fechaAdquisicion ? new Date(item.fechaAdquisicion).toLocaleDateString('es-MX') : '-'}
+                        {item.fechaAdquisicion ? (
+                          <div className="flex flex-col items-center leading-tight">
+                            <span>{new Date(item.fechaAdquisicion).toLocaleDateString('es-MX')}</span>
+                            {String(item.fechaAdquisicion).includes('T') && (
+                              <span className="text-[10px] text-gray-400">
+                                {new Date(item.fechaAdquisicion).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            )}
+                          </div>
+                        ) : '-'}
                       </td>
 
                       <td className="py-3 px-2 text-center">
@@ -1098,7 +1139,7 @@ export default function InventarioView({
                   <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     <div>
                       <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
-                        Costo unit. ($)
+                        Costo total ($)
                       </label>
                       <input
                         type="text"
@@ -1160,7 +1201,7 @@ export default function InventarioView({
                   <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <div>
                       <label className="text-xs font-bold text-gray-700 dark:text-gray-300 block mb-1 truncate">
-                        Costo unitario ($)
+                        Costo total ($)
                       </label>
                       <input
                         type="text"
@@ -1256,7 +1297,8 @@ export default function InventarioView({
                 </>
               )}
 
-              {/* SECCIÓN DE MÉTODO DE PAGO Y VINCULACIÓN CON TDC / MESES */}
+              {/* SECCIÓN DE MÉTODO DE PAGO OCULTA: Inventario solo registra stock existente; compras nuevas se registran desde Egresos */}
+              {false && (
               <div className="p-3.5 bg-blue-50/50 dark:bg-gray-800/60 border border-blue-100 dark:border-gray-700 rounded-2xl space-y-3">
                 {/* Selector de Quién Pagó (Control de Reembolsos a Socios) */}
                 <div>
@@ -1464,6 +1506,7 @@ export default function InventarioView({
                   </div>
                 )}
               </div>
+              )}
 
               {/* Notas */}
               <div>

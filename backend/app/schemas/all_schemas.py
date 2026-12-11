@@ -500,6 +500,10 @@ class ProveedorInsumoCreateSchema(BaseModel):
 class PartidaTicketSchema(BaseModel):
     tipoDestino: str  # "PEDIDO", "INSUMO", "COMPRA", "HERRAMIENTA", "OPERATIVO"
     monto: float
+    # Modalidad TDC por partida (solo aplica si el ticket se paga con TDC)
+    modalidadTdc: Optional[str] = "CONTADO"  # "CONTADO", "MSI", "CON_INTERESES"
+    plazoMeses: Optional[int] = 1
+    montoIntereses: Optional[float] = 0.0
     # Para PEDIDO:
     pedidoId: Optional[str] = None
     productoId: Optional[int] = None
@@ -508,6 +512,7 @@ class PartidaTicketSchema(BaseModel):
     # Para INSUMO:
     insumoId: Optional[int] = None
     insumoNombre: Optional[str] = None
+    proveedorInsumo: Optional[str] = None
     cant: Optional[float] = 1.0
     # Para COMPRA:
     articulo: Optional[str] = None

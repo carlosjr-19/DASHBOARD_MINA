@@ -36,7 +36,7 @@ export default function PanoramaFinancieroView({
   const [selectedAuditFilter, setSelectedAuditFilter] = useState('TODAS'); // 'TODAS' | 'DESCUADRES' | 'FUGA_GASTO' | 'MAQUINARIA'
   const [expandedSection, setExpandedSection] = useState('conciliacion'); // 'conciliacion' | 'kpis' | 'maquinaria'
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   // 1. CÁLCULOS GENERALES DE INGRESOS, EGRESOS Y SALUD FINANCIERA
   const finanzasStats = useMemo(() => {

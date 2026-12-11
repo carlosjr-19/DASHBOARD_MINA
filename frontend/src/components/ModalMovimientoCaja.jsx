@@ -24,9 +24,17 @@ const CUENTAS = [
   'NU MINA',
   'NU EMI',
   'MERCADO PAGO',
+  'EFECTIVO'
+];
+
+const CUENTAS_TICKET = [
+  'NU MINA',
+  'NU EMI',
+  'MERCADO PAGO',
   'EFECTIVO',
   'NU TDC',
-  'PLATA TDC'
+  'PLATA TDC',
+  'MP TDC'
 ];
 
 export default function ModalMovimientoCaja({ 
@@ -48,7 +56,14 @@ export default function ModalMovimientoCaja({
   const [detalle, setDetalle] = useState('');
   const [categoria, setCategoria] = useState(isIngreso ? 'Cobro Pedido' : 'Otros');
   const [nota, setNota] = useState('');
-  const [fechaSimple, setFechaSimple] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalTodayISO = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  const [fechaSimple, setFechaSimple] = useState(getLocalTodayISO);
   const [socioReembolso, setSocioReembolso] = useState(''); // '' (Mina), 'NATHY', 'EMI'
   const [selectedPedidoId, setSelectedPedidoId] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -59,8 +74,9 @@ export default function ModalMovimientoCaja({
   const [ticketCuenta, setTicketCuenta] = useState('NU MINA');
   const [ticketSocio, setTicketSocio] = useState('');
   const [ticketEstablecimiento, setTicketEstablecimiento] = useState('');
-  const [ticketFecha, setTicketFecha] = useState(new Date().toISOString().split('T')[0]);
+  const [ticketFecha, setTicketFecha] = useState(getLocalTodayISO);
   const [ticketLoading, setTicketLoading] = useState(false);
+  const isTicketTDC = !ticketSocio && ['NU TDC', 'PLATA TDC', 'MP TDC'].includes(ticketCuenta);
 
   // Pedidos activos con saldo pendiente
   const activeOrdersWithDebt = (pedidos || []).filter((p) => {
@@ -78,7 +94,7 @@ export default function ModalMovimientoCaja({
   const insumosAlmacen = (inventario || []).filter(i => (!i.tipo || i.tipo.toUpperCase() === 'INSUMO'));
 
   const formatMoney = (val) =>
-    `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 
   const cleanNumStr = (val) => String(val || '').replace(/,/g, '');
   const formatInputMiles = (val) => {
@@ -96,6 +112,9 @@ export default function ModalMovimientoCaja({
     id: Date.now() + Math.random(),
     tipoDestino: 'PEDIDO', // 'PEDIDO', 'INSUMO', 'COMPRA', 'HERRAMIENTA', 'OPERATIVO'
     monto: '',
+    modalidadTdc: 'CONTADO', // 'CONTADO' | 'MSI' | 'CON_INTERESES'
+    plazoMeses: '3',
+    montoIntereses: '',
     // PEDIDO
     pedidoId: activeOrdersWithDebt.length > 0 ? activeOrdersWithDebt[0].id : (pedidos[0]?.id || ''),
     productoNombre: '',
@@ -104,6 +123,7 @@ export default function ModalMovimientoCaja({
     modoInsumo: insumosAlmacen.length > 0 ? 'EXISTENTE' : 'NUEVO',
     insumoId: insumosAlmacen.length > 0 ? String(insumosAlmacen[0].id) : '',
     insumoNombre: '',
+    proveedorInsumo: '',
     cantInsumo: '1',
     // COMPRA
     articulo: '',
@@ -230,8 +250,14 @@ export default function ModalMovimientoCaja({
     try {
       const payloadPartidas = partidas.map((p) => {
         const montoNum = parseFloat(cleanNumStr(p.monto)) || 0;
+        const tdcFields = {
+          modalidadTdc: isTicketTDC ? (p.modalidadTdc || 'CONTADO') : 'CONTADO',
+          plazoMeses: isTicketTDC && p.modalidadTdc !== 'CONTADO' ? Math.max(1, parseInt(p.plazoMeses, 10) || 1) : 1,
+          montoIntereses: isTicketTDC && p.modalidadTdc === 'CON_INTERESES' ? (parseFloat(cleanNumStr(p.montoIntereses)) || 0) : 0
+        };
         if (p.tipoDestino === 'PEDIDO') {
           return {
+            ...tdcFields,
             tipoDestino: 'PEDIDO',
             monto: montoNum,
             pedidoId: p.pedidoId,
@@ -240,14 +266,17 @@ export default function ModalMovimientoCaja({
           };
         } else if (p.tipoDestino === 'INSUMO') {
           return {
+            ...tdcFields,
             tipoDestino: 'INSUMO',
             monto: montoNum,
             insumoId: p.modoInsumo === 'EXISTENTE' ? (parseInt(p.insumoId) || null) : null,
             insumoNombre: p.modoInsumo === 'NUEVO' ? (p.insumoNombre || '').trim() : '',
+            proveedorInsumo: (p.proveedorInsumo || '').trim(),
             cant: parseFloat(p.cantInsumo) || 1.0
           };
         } else if (p.tipoDestino === 'COMPRA') {
           return {
+            ...tdcFields,
             tipoDestino: 'COMPRA',
             monto: montoNum,
             articulo: (p.articulo || 'Compra general').trim(),
@@ -256,6 +285,7 @@ export default function ModalMovimientoCaja({
           };
         } else if (p.tipoDestino === 'HERRAMIENTA') {
           return {
+            ...tdcFields,
             tipoDestino: 'HERRAMIENTA',
             monto: montoNum,
             herramientaNombre: (p.herramientaNombre || 'Herramienta').trim(),
@@ -264,6 +294,7 @@ export default function ModalMovimientoCaja({
           };
         } else {
           return {
+            ...tdcFields,
             tipoDestino: 'OPERATIVO',
             monto: montoNum,
             categoriaOperativa: p.categoriaOperativa || 'Otros',
@@ -272,7 +303,7 @@ export default function ModalMovimientoCaja({
         }
       });
 
-      await api.addTicketEgresoMultiple({
+      const resp = await api.addTicketEgresoMultiple({
         montoTotal: ticketTotalNum,
         cuenta: ticketCuenta,
         establecimiento: (ticketEstablecimiento || 'Ticket de compra').trim(),
@@ -285,7 +316,11 @@ export default function ModalMovimientoCaja({
         await onRefreshData();
       }
       onClose();
-      alert(`¡Ticket de compra por ${formatMoney(ticketTotalNum)} registrado y distribuido con éxito!`);
+      if (resp?.registradoEnTDC) {
+        alert(`¡Compra registrada en TDC (${ticketCuenta}) y distribuida en tus módulos!`);
+      } else {
+        alert(`¡Ticket de compra por ${formatMoney(ticketTotalNum)} registrado y distribuido con éxito!`);
+      }
     } catch (err) {
       alert(err.message || 'Error al guardar ticket de compra múltiple');
     } finally {
@@ -410,7 +445,7 @@ export default function ModalMovimientoCaja({
                       <PillSelect
                         value={ticketCuenta}
                         onChange={setTicketCuenta}
-                        options={CUENTAS}
+                        options={CUENTAS_TICKET}
                         className="w-full px-3.5 py-2 text-xs h-10"
                       />
                     </div>
@@ -674,7 +709,7 @@ export default function ModalMovimientoCaja({
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                             {p.modoInsumo === 'EXISTENTE' ? (
                               <div>
                                 <label className="text-[11px] font-bold text-gray-500 block mb-1">
@@ -701,6 +736,18 @@ export default function ModalMovimientoCaja({
                                 />
                               </div>
                             )}
+
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                                Proveedor
+                              </label>
+                              <input
+                                type="text"
+                                value={p.proveedorInsumo}
+                                onChange={(e) => updatePartida(idx, 'proveedorInsumo', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
 
                             <div>
                               <label className="text-[11px] font-bold text-gray-500 block mb-1">
@@ -900,6 +947,85 @@ export default function ModalMovimientoCaja({
                           </div>
                         </div>
                       )}
+
+                      {/* Modalidad TDC por partida (solo cuando el ticket se paga con TDC) */}
+                      {isTicketTDC && (
+                        <div className="pt-2.5 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[11px] font-bold text-gray-500 mr-1">En {ticketCuenta}:</span>
+                            <button
+                              type="button"
+                              onClick={() => updatePartida(idx, 'modalidadTdc', 'CONTADO')}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+                                (p.modalidadTdc || 'CONTADO') === 'CONTADO'
+                                  ? 'bg-[#173865] text-white shadow-2xs'
+                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              }`}
+                            >
+                              Contado
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updatePartida(idx, 'modalidadTdc', 'MSI')}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+                                p.modalidadTdc === 'MSI'
+                                  ? 'bg-[#173865] text-white shadow-2xs'
+                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              }`}
+                            >
+                              Sin intereses
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updatePartida(idx, 'modalidadTdc', 'CON_INTERESES')}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${
+                                p.modalidadTdc === 'CON_INTERESES'
+                                  ? 'bg-[#173865] text-white shadow-2xs'
+                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              }`}
+                            >
+                              Con intereses
+                            </button>
+                          </div>
+
+                          {p.modalidadTdc && p.modalidadTdc !== 'CONTADO' && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] font-bold text-gray-500">Meses:</span>
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max="60"
+                                  value={p.plazoMeses}
+                                  onChange={(e) => updatePartida(idx, 'plazoMeses', e.target.value)}
+                                  className="h-8 w-16 bg-blue-50/60 dark:bg-gray-800 border border-blue-200 dark:border-gray-700 rounded-full px-2.5 text-xs font-bold font-comfortaa text-[#173865] dark:text-blue-300 outline-none text-center"
+                                />
+                              </div>
+
+                              {p.modalidadTdc === 'CON_INTERESES' && (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[11px] font-bold text-gray-500">Interés ($):</span>
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={p.montoIntereses}
+                                    onChange={(e) => updatePartida(idx, 'montoIntereses', formatInputMiles(e.target.value))}
+                                    className="h-8 w-24 bg-amber-50/70 dark:bg-gray-800 border border-amber-200 dark:border-gray-700 rounded-full px-2.5 text-xs font-bold font-comfortaa text-amber-800 dark:text-amber-300 outline-none"
+                                  />
+                                </div>
+                              )}
+
+                              <span className="text-[11px] font-black font-comfortaa text-[#173865] dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-full border border-blue-100">
+                                {formatMoney(
+                                  ((parseFloat(cleanNumStr(p.monto)) || 0) +
+                                    (p.modalidadTdc === 'CON_INTERESES' ? (parseFloat(cleanNumStr(p.montoIntereses)) || 0) : 0)) /
+                                    Math.max(1, parseInt(p.plazoMeses, 10) || 1)
+                                )}/mes
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1066,12 +1192,25 @@ export default function ModalMovimientoCaja({
                       <div className="flex items-center bg-green-50 rounded-xl border border-green-200 px-3.5 py-2 shadow-inner">
                         <span className="text-green-700 font-bold mr-1">$</span>
                         <input
-                          type="number"
-                          step="any"
-                          min="0.01"
+                          type="text"
+                          inputMode="decimal"
                           required
-                          value={monto}
-                          onChange={(e) => setMonto(e.target.value)}
+                          value={
+                            monto === '' || monto === undefined
+                              ? ''
+                              : (() => {
+                                  const raw = String(monto).replace(/,/g, '');
+                                  const parts = raw.split('.');
+                                  const intFormatted = parts[0] ? parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+                                  return parts.length > 1 ? `${intFormatted}.${parts[1]}` : intFormatted;
+                                })()
+                          }
+                          onChange={(e) => {
+                            const cleaned = e.target.value.replace(/[^0-9.]/g, '');
+                            const parts = cleaned.split('.');
+                            const normalized = parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+                            setMonto(normalized);
+                          }}
                           className="w-full bg-transparent border-none p-0 text-green-700 font-black font-comfortaa text-base outline-none"
                         />
                       </div>

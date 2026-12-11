@@ -83,7 +83,7 @@ export default function CalculadoraView({
   const costoPorM2Real = (currentMat && baseAreaM2 > 0) ? (costoBaseProveedor / baseAreaM2) : 0;
   const costoPorM2Cliente = (currentMat && baseAreaM2 > 0) ? (costoBaseClienteNum / baseAreaM2) : 0;
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const handleCreateMaterial = async (e) => {
     e.preventDefault();

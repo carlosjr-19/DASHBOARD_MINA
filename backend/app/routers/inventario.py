@@ -39,6 +39,18 @@ def init_inventario_db():
             if "tarjeta_id" not in col_names:
                 conn.exec_driver_sql("ALTER TABLE inventario ADD COLUMN tarjeta_id VARCHAR DEFAULT ''")
             conn.commit()
+
+        mov_cols = [c["name"] for c in inspect(engine).get_columns("movimientos_inventario")]
+        with engine.connect() as conn:
+            if "proveedor" not in mov_cols:
+                conn.exec_driver_sql("ALTER TABLE movimientos_inventario ADD COLUMN proveedor VARCHAR DEFAULT ''")
+            if "costo_total" not in mov_cols:
+                conn.exec_driver_sql("ALTER TABLE movimientos_inventario ADD COLUMN costo_total FLOAT DEFAULT 0.0")
+            if "costo_unitario" not in mov_cols:
+                conn.exec_driver_sql("ALTER TABLE movimientos_inventario ADD COLUMN costo_unitario FLOAT DEFAULT 0.0")
+            if "cant_restante" not in mov_cols:
+                conn.exec_driver_sql("ALTER TABLE movimientos_inventario ADD COLUMN cant_restante FLOAT DEFAULT 0.0")
+            conn.commit()
     except Exception as e:
         print("Inventario DB migration warning:", e)
 
@@ -66,7 +78,11 @@ def listar_inventario(tipo: Optional[str] = None, db: Session = Depends(get_db))
             "tipo": m.tipo,
             "cant": m.cant,
             "fecha": m.fecha,
-            "motivo": m.motivo
+            "motivo": m.motivo,
+            "proveedor": getattr(m, "proveedor", "") or "",
+            "costoTotal": round(float(getattr(m, "costo_total", 0.0) or 0.0), 2),
+            "costoUnitario": round(float(getattr(m, "costo_unitario", 0.0) or 0.0), 2),
+            "cantRestante": round(float(getattr(m, "cant_restante", 0.0) or 0.0), 2)
         } for m in movs]
 
         resultado.append({
@@ -166,6 +182,10 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
             db.commit()
             return {"status": "success", "id": existente.id}
     
+    fecha_con_hora = fecha_val
+    if len(str(fecha_con_hora or "").strip()) == 10:
+        fecha_con_hora = f"{fecha_con_hora.strip()}T{datetime.datetime.now().strftime('%H:%M:%S')}"
+
     nuevo = models.InsumoInventario(
         nombre=item.nombre,
         tipo=tipo_val,
@@ -175,7 +195,7 @@ def guardar_inventario(item: schemas.InsumoInventarioSchema, db: Session = Depen
         stock=item.stock,
         alerta=item.alerta or 5.0,
         estado=item.estado or "Operativo",
-        fecha_adquisicion=fecha_val,
+        fecha_adquisicion=fecha_con_hora,
         notas=item.notas or "",
         metodo_pago=item.metodoPago or "",
         tipo_pago=item.tipoPago or "CONTADO",
@@ -263,8 +283,10 @@ def agregar_stock(item_id: int, payload: schemas.AgregarStockSchema, db: Session
     if payload.precio is not None and payload.precio > 0:
         insumo.precio = precio_unit
         
-    # 2. Registrar movimiento de inventario (tipo INGRESO)
+    # 2. Registrar movimiento de inventario (tipo INGRESO con lote PEPS)
     motivo_texto = payload.notas.strip() if payload.notas else "Reabastecimiento de insumo"
+    monto_total_lote = round(cant_val * precio_unit, 2)
+    prov_lote = (payload.proveedor or insumo.proveedor or "Propio").strip()
     mov = models.MovimientoInventario(
         insumo_id=insumo.id,
         insumo_nombre=insumo.nombre,
@@ -272,7 +294,11 @@ def agregar_stock(item_id: int, payload: schemas.AgregarStockSchema, db: Session
         tipo="INGRESO",
         cant=cant_val,
         fecha=fecha_val,
-        motivo=f"Ingreso de stock: {motivo_texto}"
+        motivo=f"Ingreso de stock: {motivo_texto}",
+        proveedor=prov_lote,
+        costo_total=monto_total_lote,
+        costo_unitario=round(precio_unit, 2),
+        cant_restante=cant_val
     )
     db.add(mov)
     

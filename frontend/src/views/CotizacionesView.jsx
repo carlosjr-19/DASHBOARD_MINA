@@ -35,10 +35,12 @@ export default function CotizacionesView({
     return b.id.localeCompare(a.id, undefined, { numeric: true, sensitivity: 'base' });
   });
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const totalPresupuestado = listCotizaciones.reduce((acc, c) => acc + (c.total || 0), 0);
-  const pendientesCount = listCotizaciones.filter(c => c.estatus === 'Pendiente').length;
+  const pendientesCount = listCotizaciones.filter(
+    c => !c.convertidaAPedido && c.estatus !== 'Convertido' && c.estatus !== 'Aprobado' && c.estatus !== 'Cancelado'
+  ).length;
 
   return (
     <div className="space-y-5">

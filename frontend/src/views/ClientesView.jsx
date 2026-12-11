@@ -122,7 +122,7 @@ export default function ClientesView({
     }
   };
 
-  const formatMoney = (val) => `$${(val || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatMoney = (val) => { const n = Number(val) || 0; const dec = Math.abs(n % 1) > 0.001; return `$${n.toLocaleString('es-MX', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: dec ? 2 : 0 })}`; };
 
   const sendWhatsApp = (phone, nom) => {
     const clean = (phone || '').replace(/\D/g, '');
@@ -386,6 +386,26 @@ export default function ClientesView({
                   <FileText className="w-3.5 h-3.5" />
                   <span>Datos Fiscales</span>
                 </button>
+
+                {onDeleteCliente && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (window.confirm(`¿Eliminar al cliente "${selectedClienteHistory.nombre}"?`)) {
+                        try {
+                          await onDeleteCliente(selectedClienteHistory.nombre);
+                          setSelectedClienteHistory(null);
+                        } catch (err) {
+                          alert(err.message || 'Error al eliminar cliente');
+                        }
+                      }
+                    }}
+                    className="w-9 h-9 rounded-full bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition-colors"
+                    title="Eliminar cliente"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
 
                 <button
                   onClick={() => setSelectedClienteHistory(null)}

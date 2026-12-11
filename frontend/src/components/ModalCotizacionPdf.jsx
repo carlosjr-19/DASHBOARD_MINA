@@ -87,10 +87,7 @@ export default function ModalCotizacionPdf({ order, onClose }) {
 
   const formatMoney = (val) => {
     const num = parseFloat(val) || 0;
-    return `$${num.toLocaleString('es-MX', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    })}`;
+    return `$${num.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
   };
 
   const handlePrint = () => {
