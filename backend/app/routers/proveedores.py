@@ -187,7 +187,6 @@ def get_proveedores(
     ubicacion: Optional[str] = Query(None),
     db: Session = Depends(get_db)
 ):
-    seed_proveedores_if_empty(db)
     query = db.query(ProveedorInsumo)
 
     if q:
