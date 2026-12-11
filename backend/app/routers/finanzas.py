@@ -726,6 +726,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                 else:
                     nuevo_ins_inv = models.InsumoInventario(
                         nombre=nom_ins,
+                        detalle=(getattr(p, "detalleInsumo", "") or "").strip(),
                         tipo="INSUMO",
                         categoria="Insumos",
                         proveedor=prov_ins,

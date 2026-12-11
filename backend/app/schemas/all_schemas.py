@@ -165,6 +165,8 @@ class InsumoInventarioSchema(BaseModel):
 
     nombre: str
 
+    detalle: Optional[str] = ""
+
     tipo: Optional[str] = "INSUMO" # INSUMO, COMPRA, MAQUINARIA
 
     categoria: Optional[str] = ""
@@ -508,6 +510,7 @@ class PartidaTicketSchema(BaseModel):
     pedidoId: Optional[str] = None
     productoId: Optional[int] = None
     productoNombre: Optional[str] = None
+    detalleInsumo: Optional[str] = ""
     nombreInsumo: Optional[str] = None
     # Para INSUMO:
     insumoId: Optional[int] = None

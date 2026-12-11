@@ -123,6 +123,7 @@ export default function ModalMovimientoCaja({
     modoInsumo: insumosAlmacen.length > 0 ? 'EXISTENTE' : 'NUEVO',
     insumoId: insumosAlmacen.length > 0 ? String(insumosAlmacen[0].id) : '',
     insumoNombre: '',
+    detalleInsumo: '',
     proveedorInsumo: '',
     cantInsumo: '1',
     // COMPRA
@@ -271,6 +272,7 @@ export default function ModalMovimientoCaja({
             monto: montoNum,
             insumoId: p.modoInsumo === 'EXISTENTE' ? (parseInt(p.insumoId) || null) : null,
             insumoNombre: p.modoInsumo === 'NUEVO' ? (p.insumoNombre || '').trim() : '',
+            detalleInsumo: p.modoInsumo === 'NUEVO' ? (p.detalleInsumo || '').trim() : '',
             proveedorInsumo: (p.proveedorInsumo || '').trim(),
             cant: parseFloat(p.cantInsumo) || 1.0
           };
@@ -709,7 +711,7 @@ export default function ModalMovimientoCaja({
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                          <div className={`grid grid-cols-1 gap-2.5 ${p.modoInsumo === 'NUEVO' ? 'sm:grid-cols-[1.2fr_1fr_1fr_0.6fr_0.95fr]' : 'sm:grid-cols-[1.4fr_1fr_0.65fr_1fr]'}`}>
                             {p.modoInsumo === 'EXISTENTE' ? (
                               <div>
                                 <label className="text-[11px] font-bold text-gray-500 block mb-1">
@@ -723,22 +725,35 @@ export default function ModalMovimientoCaja({
                                 />
                               </div>
                             ) : (
-                              <div>
-                                <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                                  Nombre del nuevo insumo
-                                </label>
-                                <input
-                                  type="text"
-                                  required
-                                  value={p.insumoNombre}
-                                  onChange={(e) => updatePartida(idx, 'insumoNombre', e.target.value)}
-                                  className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
-                                />
-                              </div>
+                              <>
+                                <div>
+                                  <label className="text-[11px] font-bold text-gray-500 block mb-1 truncate">
+                                    Nombre del insumo
+                                  </label>
+                                  <input
+                                    type="text"
+                                    required
+                                    value={p.insumoNombre}
+                                    onChange={(e) => updatePartida(idx, 'insumoNombre', e.target.value)}
+                                    className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="text-[11px] font-bold text-gray-500 block mb-1 truncate">
+                                    Detalle
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={p.detalleInsumo || ''}
+                                    onChange={(e) => updatePartida(idx, 'detalleInsumo', e.target.value)}
+                                    className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                                  />
+                                </div>
+                              </>
                             )}
 
                             <div>
-                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1 truncate">
                                 Proveedor
                               </label>
                               <input
@@ -750,8 +765,8 @@ export default function ModalMovimientoCaja({
                             </div>
 
                             <div>
-                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                                Cantidad a ingresar
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1 truncate">
+                                Cant.
                               </label>
                               <input
                                 type="number"

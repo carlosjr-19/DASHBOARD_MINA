@@ -431,7 +431,8 @@ export default function ModalNuevoPedido({
         ins.nombre = match.nombre;
         ins.costoUnitario = parseFloat(match.precio) || 0;
         if (match.proveedor) ins.proveedor = match.proveedor;
-        if (match.medida) ins.detalle = match.medida;
+        if (match.detalle) ins.detalle = match.detalle;
+        else if (match.medida) ins.detalle = match.medida;
         if (match.medida) ins.medida = match.medida;
         ins.metodoPago = 'STOCK';
       } else {

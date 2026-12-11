@@ -98,7 +98,14 @@ export const api = {
     const res = await fetch(`${BASE_URL}/inventario/${id}`, {
       method: 'DELETE'
     });
-    if (!res.ok) throw new Error('Error al eliminar insumo');
+    if (!res.ok) {
+      let msg = 'Error al eliminar insumo';
+      try {
+        const err = await res.json();
+        if (err && err.detail) msg = err.detail;
+      } catch (_) {}
+      throw new Error(msg);
+    }
     return res.json();
   },
 
