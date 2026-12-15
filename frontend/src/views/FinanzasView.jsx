@@ -53,6 +53,7 @@ export default function FinanzasView({
   saldos = {}, 
   recolecciones = [],
   pedidos = [],
+  inventario = [],
   onOpenIngreso, 
   onOpenEgreso, 
   onOpenRecoleccion,
@@ -1600,6 +1601,8 @@ export default function FinanzasView({
           onOpenEgreso={onOpenEgreso} 
           onRefreshGlobal={onRefreshData}
           saldos={saldos}
+          pedidos={pedidos}
+          inventario={inventario}
         />
       )}
 

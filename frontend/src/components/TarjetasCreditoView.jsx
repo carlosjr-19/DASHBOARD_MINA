@@ -22,13 +22,14 @@ import {
 import { api } from '../api';
 import PillSelect from './PillSelect';
 import PillDatePicker from './PillDatePicker';
+import ModalMovimientoCaja from './ModalMovimientoCaja';
 
 const MESES_NOMBRES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
 
-export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, saldos = {} }) {
+export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, saldos = {}, pedidos = [], inventario = [] }) {
   const [tarjetasData, setTarjetasData] = useState({
     tarjetas: [],
     resumenGlobal: { totalDeudaMSI: 0, totalPagarEsteMesMSI: 0, alertas: [] }
@@ -39,6 +40,7 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
   // Modales
   const [showModalMSI, setShowModalMSI] = useState(false);
   const [editingMSI, setEditingMSI] = useState(null);
+  const [editingTdcTicket, setEditingTdcTicket] = useState(null);
   const [showModalTarjeta, setShowModalTarjeta] = useState(false);
   const [editingTarjeta, setEditingTarjeta] = useState(null);
 
@@ -909,7 +911,14 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
                           )}
                           <button
                             type="button"
-                            onClick={() => openModalMSI(compra)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (Array.isArray(compra.desglosePartidas) && compra.desglosePartidas.length > 0) {
+                                setEditingTdcTicket(compra);
+                              } else {
+                                openModalMSI(compra);
+                              }
+                            }}
                             className="w-7 h-7 rounded-full bg-blue-50 hover:bg-blue-100 text-[#173865] flex items-center justify-center transition-colors"
                             title="Editar compra"
                           >
@@ -1692,6 +1701,19 @@ export default function TarjetasCreditoView({ onOpenEgreso, onRefreshGlobal, sal
             </form>
           </div>
         </div>
+      )}
+      {editingTdcTicket && (
+        <ModalMovimientoCaja
+          tipo="EGRESO"
+          pedidos={pedidos}
+          inventario={inventario}
+          initialTdcTicket={editingTdcTicket}
+          onClose={() => setEditingTdcTicket(null)}
+          onRefreshData={async () => {
+            await fetchData();
+            if (onRefreshGlobal) await onRefreshGlobal();
+          }}
+        />
       )}
     </div>
   );

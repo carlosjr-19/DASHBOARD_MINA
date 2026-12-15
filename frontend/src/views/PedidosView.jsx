@@ -158,9 +158,9 @@ export default function PedidosView({
                 <th className="py-3 px-1.5 xl:px-2.5">Fecha</th>
                 <th className="py-3 px-1.5 xl:px-2.5">Cliente</th>
                 <th className="py-3 px-1.5 xl:px-2.5">Detalle</th>
-                <th className="py-3 px-1.5 xl:px-2.5 text-right">Total</th>
-                <th className="py-3 px-1.5 xl:px-2.5 text-right">Restante</th>
-                <th className="py-3 px-1.5 xl:px-2.5 text-right text-green-600">Ganancia</th>
+                <th className="py-3 px-1.5 xl:px-2.5 text-center">Total</th>
+                <th className="py-3 px-1.5 xl:px-2.5 text-center">Restante</th>
+                <th className="py-3 px-1.5 xl:px-2.5 text-center text-green-600">Ganancia</th>
                 <th className="py-3 px-1.5 xl:px-2.5 text-center">Estatus</th>
                 <th className="py-3 px-1.5 xl:px-2.5 text-center">Factura</th>
                 <th className="py-3 px-1.5 xl:px-2.5 text-center">Acciones</th>

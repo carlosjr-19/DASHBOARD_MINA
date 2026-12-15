@@ -511,6 +511,11 @@ class PartidaTicketSchema(BaseModel):
     productoId: Optional[int] = None
     productoNombre: Optional[str] = None
     detalleInsumo: Optional[str] = ""
+    detalle: Optional[str] = ""
+    medida: Optional[str] = ""
+    nota: Optional[str] = ""
+    proveedor: Optional[str] = ""
+    costoUnitario: Optional[float] = None
     nombreInsumo: Optional[str] = None
     # Para INSUMO:
     insumoId: Optional[int] = None
@@ -533,6 +538,7 @@ class TicketMultidestinoSchema(BaseModel):
     establecimiento: Optional[str] = ""
     socioReembolso: Optional[str] = ""
     fecha: Optional[str] = None
+    editCompraMsiId: Optional[int] = None
     partidas: List[PartidaTicketSchema]
 
 

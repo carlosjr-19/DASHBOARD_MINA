@@ -41,6 +41,7 @@ export default function ModalMovimientoCaja({
   tipo = 'INGRESO', 
   pedidos = [], 
   inventario = [], 
+  initialTdcTicket = null,
   onClose, 
   onSave, 
   onRefreshData 
@@ -70,11 +71,26 @@ export default function ModalMovimientoCaja({
   const [loading, setLoading] = useState(false);
 
   // --- STATE DE TICKET MULTIDESTINO ---
-  const [ticketTotal, setTicketTotal] = useState('');
-  const [ticketCuenta, setTicketCuenta] = useState('NU MINA');
+  const initEstabFromTdc = (() => {
+    if (!initialTdcTicket?.concepto) return '';
+    const parts = String(initialTdcTicket.concepto).split('|');
+    return parts.length > 1 ? parts.slice(1).join('|').trim() : '';
+  })();
+  const initCuentaFromTdc = (() => {
+    if (!initialTdcTicket?.tarjetaId) return 'NU MINA';
+    const tid = String(initialTdcTicket.tarjetaId).toUpperCase();
+    if (tid.includes('MERCADO PAGO')) return 'MP TDC';
+    return tid;
+  })();
+  const [ticketTotal, setTicketTotal] = useState(
+    initialTdcTicket?.montoTotal ? String(initialTdcTicket.montoTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : ''
+  );
+  const [ticketCuenta, setTicketCuenta] = useState(initCuentaFromTdc);
   const [ticketSocio, setTicketSocio] = useState('');
-  const [ticketEstablecimiento, setTicketEstablecimiento] = useState('');
-  const [ticketFecha, setTicketFecha] = useState(getLocalTodayISO);
+  const [ticketEstablecimiento, setTicketEstablecimiento] = useState(initEstabFromTdc);
+  const [ticketFecha, setTicketFecha] = useState(
+    initialTdcTicket?.fechaInicio ? String(initialTdcTicket.fechaInicio).slice(0, 10) : getLocalTodayISO()
+  );
   const [ticketLoading, setTicketLoading] = useState(false);
   const isTicketTDC = !ticketSocio && ['NU TDC', 'PLATA TDC', 'MP TDC'].includes(ticketCuenta);
 
@@ -119,6 +135,12 @@ export default function ModalMovimientoCaja({
     pedidoId: activeOrdersWithDebt.length > 0 ? activeOrdersWithDebt[0].id : (pedidos[0]?.id || ''),
     productoNombre: '',
     nombreInsumo: '',
+    detallePedido: '',
+    medidaPedido: '',
+    notaPedido: '',
+    proveedorPedido: '',
+    cantPedido: '1',
+    precioUnitPedido: '',
     // INSUMO
     modoInsumo: insumosAlmacen.length > 0 ? 'EXISTENTE' : 'NUEVO',
     insumoId: insumosAlmacen.length > 0 ? String(insumosAlmacen[0].id) : '',
@@ -139,7 +161,44 @@ export default function ModalMovimientoCaja({
     conceptoOperativo: ''
   });
 
-  const [partidas, setPartidas] = useState([createEmptyPartida()]);
+  const buildInitialPartidas = () => {
+    if (initialTdcTicket && Array.isArray(initialTdcTicket.desglosePartidas) && initialTdcTicket.desglosePartidas.length > 0) {
+      return initialTdcTicket.desglosePartidas.map((dp, i) => {
+        const base = createEmptyPartida();
+        const td = dp.tipoDestino || 'PEDIDO';
+        const mStr = dp.monto !== undefined ? formatInputMiles(String(dp.monto)) : '';
+        const pedIdFromTag = dp.pedidoId || (String(dp.tag || '').startsWith('Pedido ') ? String(dp.tag).replace('Pedido ', '').trim() : base.pedidoId);
+        const prodNomFromSub = dp.productoNombre || (String(dp.subdetalle || '').includes('Producto:') ? String(dp.subdetalle).split('Producto:')[1].trim() : '');
+        const cantVal = dp.cant || 1;
+        const cuVal = dp.costoUnitario || (dp.monto ? Number((dp.monto / Math.max(1, cantVal)).toFixed(2)) : '');
+        return {
+          ...base,
+          id: Date.now() + i + Math.random(),
+          tipoDestino: td,
+          monto: mStr,
+          modalidadTdc: dp.modalidadTdc || (dp.conIntereses ? 'CON_INTERESES' : ((dp.plazoMeses || 1) > 1 ? 'MSI' : 'CONTADO')),
+          plazoMeses: String(dp.plazoMeses || 1),
+          montoIntereses: dp.montoIntereses ? formatInputMiles(String(dp.montoIntereses)) : '',
+          pedidoId: pedIdFromTag,
+          productoNombre: prodNomFromSub,
+          nombreInsumo: dp.nombreInsumo || dp.concepto || '',
+          detallePedido: dp.detalle || '',
+          medidaPedido: dp.medida || '',
+          notaPedido: dp.nota || '',
+          proveedorPedido: dp.proveedor || initEstabFromTdc || '',
+          cantPedido: String(cantVal),
+          precioUnitPedido: cuVal !== '' ? formatInputMiles(String(cuVal)) : '',
+          insumoNombre: dp.concepto || '',
+          articulo: dp.concepto || '',
+          herramientaNombre: dp.concepto || '',
+          conceptoOperativo: dp.concepto || ''
+        };
+      });
+    }
+    return [createEmptyPartida()];
+  };
+
+  const [partidas, setPartidas] = useState(buildInitialPartidas);
 
   // Cálculo dinámico de conciliación
   const sumaPartidas = partidas.reduce((acc, p) => acc + (parseFloat(cleanNumStr(p.monto)) || 0), 0);
@@ -257,13 +316,21 @@ export default function ModalMovimientoCaja({
           montoIntereses: isTicketTDC && p.modalidadTdc === 'CON_INTERESES' ? (parseFloat(cleanNumStr(p.montoIntereses)) || 0) : 0
         };
         if (p.tipoDestino === 'PEDIDO') {
+          const cantP = Math.max(0.01, parseFloat(p.cantPedido) || 1);
+          const cuP = parseFloat(cleanNumStr(p.precioUnitPedido)) || Number((montoNum / cantP).toFixed(2));
           return {
             ...tdcFields,
             tipoDestino: 'PEDIDO',
             monto: montoNum,
             pedidoId: p.pedidoId,
             productoNombre: p.productoNombre || '',
-            nombreInsumo: (p.nombreInsumo || 'Insumo de pedido').trim()
+            nombreInsumo: (p.nombreInsumo || 'Insumo de pedido').trim(),
+            detalle: (p.detallePedido || '').trim(),
+            medida: (p.medidaPedido || '').trim(),
+            nota: (p.notaPedido || '').trim(),
+            proveedor: (p.proveedorPedido || ticketEstablecimiento || '').trim(),
+            cant: cantP,
+            costoUnitario: cuP
           };
         } else if (p.tipoDestino === 'INSUMO') {
           return {
@@ -311,6 +378,7 @@ export default function ModalMovimientoCaja({
         establecimiento: (ticketEstablecimiento || 'Ticket de compra').trim(),
         socioReembolso: ticketSocio,
         fecha: ticketFecha,
+        editCompraMsiId: initialTdcTicket?.id || null,
         partidas: payloadPartidas
       });
 
@@ -626,59 +694,167 @@ export default function ModalMovimientoCaja({
                       {/* CAMPOS ESPECÍFICOS SEGÚN EL TAG */}
                       {/* 1. TAG: PEDIDO */}
                       {p.tipoDestino === 'PEDIDO' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                          <div>
-                            <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                              Número de pedido
-                            </label>
-                            <PillSelect
-                              value={p.pedidoId}
-                              onChange={(val) => updatePartida(idx, 'pedidoId', val)}
-                              options={pedidos.map(o => ({ value: o.id, label: `${o.id} — ${o.cliente || 'Cliente'}` }))}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
-                            />
+                        <div className="space-y-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                                Número de pedido
+                              </label>
+                              <PillSelect
+                                value={p.pedidoId}
+                                onChange={(val) => {
+                                  updatePartida(idx, 'pedidoId', val);
+                                  updatePartida(idx, 'productoNombre', '');
+                                }}
+                                options={pedidos.map(o => ({ value: o.id, label: `${o.id} — ${o.cliente || 'Cliente'}` }))}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold text-gray-800 dark:text-gray-100"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                                Producto del pedido
+                              </label>
+                              <PillSelect
+                                value={p.productoNombre}
+                                onChange={(val) => updatePartida(idx, 'productoNombre', val)}
+                                options={[
+                                  { value: '', label: 'Asignar al primer producto' },
+                                  ...productosDelPedido.map(prod => ({ value: prod.nombre, label: prod.nombre }))
+                                ]}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                                Nombre del insumo / material
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={p.nombreInsumo}
+                                onChange={(e) => updatePartida(idx, 'nombreInsumo', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
                           </div>
 
-                          <div>
-                            <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                              Producto del pedido
-                            </label>
-                            <PillSelect
-                              value={p.productoNombre}
-                              onChange={(val) => updatePartida(idx, 'productoNombre', val)}
-                              options={[
-                                { value: '', label: 'Asignar al primer producto' },
-                                ...productosDelPedido.map(prod => ({ value: prod.nombre, label: prod.nombre }))
-                              ]}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100"
-                            />
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Detalle</label>
+                              <input
+                                type="text"
+                                value={p.detallePedido || ''}
+                                onChange={(e) => updatePartida(idx, 'detallePedido', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Medida</label>
+                              <input
+                                type="text"
+                                value={p.medidaPedido || ''}
+                                onChange={(e) => updatePartida(idx, 'medidaPedido', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Nota</label>
+                              <input
+                                type="text"
+                                value={p.notaPedido || ''}
+                                onChange={(e) => updatePartida(idx, 'notaPedido', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Proveedor</label>
+                              <input
+                                type="text"
+                                value={p.proveedorPedido !== '' ? p.proveedorPedido : ticketEstablecimiento}
+                                onChange={(e) => updatePartida(idx, 'proveedorPedido', e.target.value)}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
                           </div>
 
-                          <div>
-                            <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                              Nombre del insumo / material
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={p.nombreInsumo}
-                              onChange={(e) => updatePartida(idx, 'nombreInsumo', e.target.value)}
-                              className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-medium text-gray-800 dark:text-gray-100 outline-none"
-                            />
-                          </div>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Cantidad</label>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0.01"
+                                value={p.cantPedido}
+                                onChange={(e) => {
+                                  const newCant = e.target.value;
+                                  const cNum = parseFloat(newCant) || 0;
+                                  const uNum = parseFloat(cleanNumStr(p.precioUnitPedido)) || 0;
+                                  const tNum = parseFloat(cleanNumStr(p.monto)) || 0;
+                                  setPartidas(prev => prev.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    if (cNum > 0 && uNum > 0) {
+                                      return { ...item, cantPedido: newCant, monto: formatInputMiles(String(Number((cNum * uNum).toFixed(2)))) };
+                                    }
+                                    if (cNum > 0 && tNum > 0) {
+                                      return { ...item, cantPedido: newCant, precioUnitPedido: formatInputMiles(String(Number((tNum / cNum).toFixed(2)))) };
+                                    }
+                                    return { ...item, cantPedido: newCant };
+                                  }));
+                                }}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold font-comfortaa text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
 
-                          <div>
-                            <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                              Monto ($) *
-                            </label>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              required
-                              value={p.monto}
-                              onChange={(e) => updatePartida(idx, 'monto', formatInputMiles(e.target.value))}
-                              className="h-9 w-full bg-red-50 dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-full px-3 text-xs font-bold font-comfortaa text-red-600 outline-none"
-                            />
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">Precio unitario ($)</label>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                value={p.precioUnitPedido}
+                                onChange={(e) => {
+                                  const fmtU = formatInputMiles(e.target.value);
+                                  const uNum = parseFloat(cleanNumStr(fmtU)) || 0;
+                                  const cNum = parseFloat(p.cantPedido) || 1;
+                                  setPartidas(prev => prev.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    return {
+                                      ...item,
+                                      precioUnitPedido: fmtU,
+                                      monto: uNum > 0 ? formatInputMiles(String(Number((uNum * cNum).toFixed(2)))) : ''
+                                    };
+                                  }));
+                                }}
+                                className="h-9 w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full px-3 text-xs font-bold font-comfortaa text-gray-800 dark:text-gray-100 outline-none"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="text-[11px] font-bold text-gray-500 block mb-1">
+                                Precio total ($) *
+                              </label>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                required
+                                value={p.monto}
+                                onChange={(e) => {
+                                  const fmtT = formatInputMiles(e.target.value);
+                                  const tNum = parseFloat(cleanNumStr(fmtT)) || 0;
+                                  const cNum = parseFloat(p.cantPedido) || 1;
+                                  setPartidas(prev => prev.map((item, i) => {
+                                    if (i !== idx) return item;
+                                    return {
+                                      ...item,
+                                      monto: fmtT,
+                                      precioUnitPedido: tNum > 0 && cNum > 0 ? formatInputMiles(String(Number((tNum / cNum).toFixed(2)))) : ''
+                                    };
+                                  }));
+                                }}
+                                className="h-9 w-full bg-red-50 dark:bg-gray-800 border border-red-200 dark:border-red-900 rounded-full px-3 text-xs font-bold font-comfortaa text-red-600 outline-none"
+                              />
+                            </div>
                           </div>
                         </div>
                       )}
@@ -1171,7 +1347,7 @@ export default function ModalMovimientoCaja({
                     )}
                   </div>
 
-                  {!selectedPedidoId ? (
+                  {!selectedPedido ? (
                     <div>
                       <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                         Motivo o Descripción *
@@ -1188,12 +1364,12 @@ export default function ModalMovimientoCaja({
                     <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-100 flex items-center justify-between text-xs">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[#173865] block">Pedido Vinculado</span>
-                        <span className="font-bold text-gray-800">{selectedPedido.id} — {selectedPedido.cliente}</span>
+                        <span className="font-bold text-gray-800">{selectedPedido?.id} — {selectedPedido?.cliente}</span>
                       </div>
                       <div className="text-right">
                         <span className="text-[10px] uppercase font-bold text-gray-500 block">Saldo Pendiente</span>
                         <span className="font-black text-red-600 font-comfortaa">
-                          {formatMoney(Math.max(0, (parseFloat(selectedPedido.total) || 0) - (parseFloat(selectedPedido.pagado) || 0)))}
+                          {formatMoney(Math.max(0, (parseFloat(selectedPedido?.total) || 0) - (parseFloat(selectedPedido?.pagado) || 0)))}
                         </span>
                       </div>
                     </div>
