@@ -583,11 +583,11 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     import re
     max_ticket_num = 0
     for (det,) in db.query(models.MovimientoCaja.detalle).filter(models.MovimientoCaja.categoria == "Ticket Multidestino").all():
-        m = re.search(r"TICKET\s+(\d+)", str(det or "").upper())
+        m = re.search(r"(?:TICKET|TDC|TD)[-\s]+(\d+)", str(det or "").upper())
         if m:
             max_ticket_num = max(max_ticket_num, int(m.group(1)))
-    for (conc,) in db.query(models.CompraMSI.concepto).filter(models.CompraMSI.concepto.like("Ticket %")).all():
-        m = re.search(r"TICKET\s+(\d+)", str(conc or "").upper())
+    for (conc,) in db.query(models.CompraMSI.concepto).all():
+        m = re.search(r"(?:TICKET|TDC|TD)[-\s]+(\d+)", str(conc or "").upper())
         if m:
             max_ticket_num = max(max_ticket_num, int(m.group(1)))
     tickets_caja_count = db.query(models.MovimientoCaja).filter(models.MovimientoCaja.categoria == "Ticket Multidestino").count()
@@ -617,7 +617,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                                 db.delete(prev_ins)
             except Exception:
                 pass
-            m_old = re.search(r"TICKET\s+(\d+)", str(compra_edit.concepto or "").upper())
+            m_old = re.search(r"(?:TICKET|TDC|TD)[-\s]+(\d+)", str(compra_edit.concepto or "").upper())
             if m_old:
                 ticket_num_str = m_old.group(1)
 
@@ -644,9 +644,14 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     else:
         categoria_ticket = "Ticket Multidestino"
         if lugar and lugar.lower() != "ticket de compra":
-            detalle_ticket = f"TICKET {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
+            detalle_ticket = f"TD {ticket_num_str} | {lugar.upper()} | {len(payload.partidas)} PARTIDAS"
         else:
-            detalle_ticket = f"TICKET {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
+            detalle_ticket = f"TD {ticket_num_str} | {len(payload.partidas)} PARTIDAS"
+
+    cta_upper = (payload.cuenta or "").strip().upper()
+    es_tdc = (not socio_reemb) and (cta_upper in ["NU TDC", "PLATA TDC", "MP TDC", "MERCADO PAGO TDC"])
+    ticket_code = f"TDC-{ticket_num_str}" if es_tdc else f"TD-{ticket_num_str}"
+    es_multidestino = len(payload.partidas) > 1
 
     desglose_lista = []
 
@@ -684,11 +689,12 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                 prod_id = prod.id if prod else None
                 prod_nom = prod.nombre if prod else "General"
                 nombre_ins = (p.nombreInsumo or "Insumo ticket").strip()
+                nombre_ins_con_ticket = f"{nombre_ins} | {ticket_code}"
                 cant_p = float(p.cant or 1.0)
                 if cant_p <= 0:
                     cant_p = 1.0
                 cu_p = round(monto_p / cant_p, 2)
-                det_p = (getattr(p, "detalle", "") or "").strip() or f"Comprado en ticket {ticket_num_str}"
+                det_p = (getattr(p, "detalle", "") or "").strip()
                 med_p = (getattr(p, "medida", "") or "").strip()
                 nota_p = (getattr(p, "nota", "") or "").strip()
                 prov_p = (getattr(p, "proveedor", "") or "").strip() or lugar or "General"
@@ -697,7 +703,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                 nuevo_ins = models.PedidoInsumo(
                     pedido_id=ped.id,
                     producto_id=prod_id,
-                    nombre=nombre_ins,
+                    nombre=nombre_ins_con_ticket,
                     detalle=det_p,
                     medida=med_p,
                     nota=nota_p,
@@ -708,7 +714,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                     costo=monto_p
                 )
                 db.add(nuevo_ins)
-                item_desglose["tag"] = f"Pedido {ped.id}"
+                item_desglose["tag"] = ped.id
                 item_desglose["concepto"] = nombre_ins
                 item_desglose["subdetalle"] = f"{ped.id} {ped.cliente} | Producto: {prod_nom}"
                 item_desglose["pedidoId"] = ped.id
@@ -880,7 +886,7 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
 
     if es_tdc:
         tarjeta_id_db = "MERCADO PAGO" if cta_upper in ["MP TDC", "MERCADO PAGO TDC"] else cta_upper
-        concepto_base = f"Ticket {ticket_num_str} | {lugar}" if (lugar and lugar.lower() != "ticket de compra") else f"Ticket {ticket_num_str}"
+        concepto_base = f"TDC {ticket_num_str} | {lugar}" if (lugar and lugar.lower() != "ticket de compra") else f"TDC {ticket_num_str}"
 
         partidas_enriquecidas = []
         suma_intereses = 0.0
