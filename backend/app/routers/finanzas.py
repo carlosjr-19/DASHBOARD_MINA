@@ -595,6 +595,32 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
     siguiente_num = max(max_ticket_num, tickets_caja_count + tickets_tdc_count) + 1
     ticket_num_str = f"{siguiente_num:03d}"
 
+    edit_compra_id = getattr(payload, "editCompraMsiId", None)
+    compra_edit = None
+    if edit_compra_id:
+        compra_edit = db.query(models.CompraMSI).filter(models.CompraMSI.id == edit_compra_id).first()
+        if compra_edit and getattr(compra_edit, "desglose_partidas", ""):
+            try:
+                old_dps = json.loads(compra_edit.desglose_partidas or "[]")
+                for odp in old_dps:
+                    if odp.get("tipoDestino") == "PEDIDO":
+                        old_pid = odp.get("pedidoId")
+                        if not old_pid and str(odp.get("tag", "")).startswith("Pedido "):
+                            old_pid = str(odp.get("tag", "")).replace("Pedido ", "").strip()
+                        old_nom = (odp.get("nombreInsumo") or odp.get("concepto") or "").strip()
+                        if old_pid and old_nom:
+                            prev_ins = db.query(models.PedidoInsumo).filter(
+                                models.PedidoInsumo.pedido_id == old_pid,
+                                models.PedidoInsumo.nombre == old_nom
+                            ).first()
+                            if prev_ins:
+                                db.delete(prev_ins)
+            except Exception:
+                pass
+            m_old = re.search(r"TICKET\s+(\d+)", str(compra_edit.concepto or "").upper())
+            if m_old:
+                ticket_num_str = m_old.group(1)
+
     socio_reemb = (payload.socioReembolso or "").strip().upper()
     if socio_reemb in ["MINA", "NINGUNO"]:
         socio_reemb = ""
@@ -646,28 +672,54 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
                 prod = None
                 if p.productoId:
                     prod = db.query(models.PedidoProducto).filter(models.PedidoProducto.id == p.productoId).first()
+                if not prod and p.productoNombre and ped.productos:
+                    target_pnom = p.productoNombre.strip().lower()
+                    for cand in ped.productos:
+                        if (cand.nombre or "").strip().lower() == target_pnom:
+                            prod = cand
+                            break
                 if not prod and ped.productos:
                     prod = ped.productos[0]
 
                 prod_id = prod.id if prod else None
+                prod_nom = prod.nombre if prod else "General"
                 nombre_ins = (p.nombreInsumo or "Insumo ticket").strip()
-                
+                cant_p = float(p.cant or 1.0)
+                if cant_p <= 0:
+                    cant_p = 1.0
+                cu_p = round(monto_p / cant_p, 2)
+                det_p = (getattr(p, "detalle", "") or "").strip() or f"Comprado en ticket {ticket_num_str}"
+                med_p = (getattr(p, "medida", "") or "").strip()
+                nota_p = (getattr(p, "nota", "") or "").strip()
+                prov_p = (getattr(p, "proveedor", "") or "").strip() or lugar or "General"
+
                 # Crear insumo dentro del pedido
                 nuevo_ins = models.PedidoInsumo(
                     pedido_id=ped.id,
                     producto_id=prod_id,
                     nombre=nombre_ins,
-                    detalle=f"Comprado en ticket {ticket_num_str}",
-                    proveedor=lugar or "General",
-                    metodo_pago="TICKET",
-                    cant=1.0,
-                    costo_unitario=monto_p,
+                    detalle=det_p,
+                    medida=med_p,
+                    nota=nota_p,
+                    proveedor=prov_p,
+                    metodo_pago=payload.cuenta or "TICKET",
+                    cant=cant_p,
+                    costo_unitario=cu_p,
                     costo=monto_p
                 )
                 db.add(nuevo_ins)
                 item_desglose["tag"] = f"Pedido {ped.id}"
                 item_desglose["concepto"] = nombre_ins
-                item_desglose["subdetalle"] = f"Producto: {prod.nombre if prod else 'General'}"
+                item_desglose["subdetalle"] = f"{ped.id} {ped.cliente} | Producto: {prod_nom}"
+                item_desglose["pedidoId"] = ped.id
+                item_desglose["productoNombre"] = prod_nom
+                item_desglose["nombreInsumo"] = nombre_ins
+                item_desglose["detalle"] = det_p
+                item_desglose["medida"] = med_p
+                item_desglose["nota"] = nota_p
+                item_desglose["proveedor"] = prov_p
+                item_desglose["cant"] = cant_p
+                item_desglose["costoUnitario"] = cu_p
             else:
                 item_desglose["tag"] = f"Pedido {p.pedidoId}"
                 item_desglose["concepto"] = p.nombreInsumo or "Insumo"
@@ -868,22 +920,36 @@ def registrar_ticket_egreso_multiple(payload: schemas.TicketMultidestinoSchema, 
         resumen_notas = f"{len(partidas_enriquecidas)} partidas"
         cat_general = partidas_enriquecidas[0]["categoria"] if len(partidas_enriquecidas) == 1 else "Ticket Multidestino"
 
-        db.add(models.CompraMSI(
-            tarjeta_id=tarjeta_id_db,
-            concepto=concepto_base,
-            categoria=cat_general,
-            monto_total=monto_total,
-            plazo_meses=max_plazo,
-            monto_mensual=suma_mensualidad,
-            meses_pagados=0,
-            fecha_inicio=fecha_val,
-            estado="ACTIVA",
-            notas=resumen_notas,
-            con_intereses=suma_intereses > 0,
-            monto_intereses=suma_intereses,
-            monto_total_con_intereses=total_con_int,
-            desglose_partidas=json.dumps(partidas_enriquecidas)
-        ))
+        if compra_edit:
+            compra_edit.tarjeta_id = tarjeta_id_db
+            compra_edit.concepto = concepto_base
+            compra_edit.categoria = cat_general
+            compra_edit.monto_total = monto_total
+            compra_edit.plazo_meses = max_plazo
+            compra_edit.monto_mensual = suma_mensualidad
+            compra_edit.fecha_inicio = fecha_val
+            compra_edit.notas = resumen_notas
+            compra_edit.con_intereses = suma_intereses > 0
+            compra_edit.monto_intereses = suma_intereses
+            compra_edit.monto_total_con_intereses = total_con_int
+            compra_edit.desglose_partidas = json.dumps(partidas_enriquecidas)
+        else:
+            db.add(models.CompraMSI(
+                tarjeta_id=tarjeta_id_db,
+                concepto=concepto_base,
+                categoria=cat_general,
+                monto_total=monto_total,
+                plazo_meses=max_plazo,
+                monto_mensual=suma_mensualidad,
+                meses_pagados=0,
+                fecha_inicio=fecha_val,
+                estado="ACTIVA",
+                notas=resumen_notas,
+                con_intereses=suma_intereses > 0,
+                monto_intereses=suma_intereses,
+                monto_total_con_intereses=total_con_int,
+                desglose_partidas=json.dumps(partidas_enriquecidas)
+            ))
 
         db.commit()
         return {
