@@ -122,21 +122,21 @@ export default function MobileOrderCard({
         </td>
 
         {/* 6. TOTAL */}
-        <td className={`py-3 px-1.5 xl:px-2.5 text-right font-bold whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : 'text-gray-800 dark:text-gray-100'}`}>
+        <td className={`py-3 px-1.5 xl:px-2.5 text-center font-bold whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : 'text-gray-800 dark:text-gray-100'}`}>
           {formatMoney(order.total)}
         </td>
 
         {/* 7. RESTANTE */}
-        <td className={`py-3 px-1.5 xl:px-2.5 text-right font-black whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : ''}`}>
+        <td className={`py-3 px-1.5 xl:px-2.5 text-center font-black whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : ''}`}>
           {restante > 0.001 ? (
             <span className={isCancelled ? 'text-gray-400 line-through' : 'text-red-500'}>{formatMoney(restante)}</span>
           ) : (
-            <span className={isCancelled ? 'text-gray-400 line-through' : 'text-green-600'}>$0.00</span>
+            <span className={isCancelled ? 'text-gray-400 line-through' : 'text-green-600'}>$0</span>
           )}
         </td>
 
         {/* 8. GANANCIA DIRECTA */}
-        <td className={`py-3 px-1.5 xl:px-2.5 text-right font-black whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : 'text-green-600'}`}>
+        <td className={`py-3 px-1.5 xl:px-2.5 text-center font-black whitespace-nowrap text-xs xl:text-sm ${isCancelled ? 'line-through text-gray-400' : 'text-green-600'}`}>
           {formatMoney(gananciaPedido)}
         </td>
 
@@ -155,11 +155,6 @@ export default function MobileOrderCard({
             <span>{order.estatus}</span>
             <ChevronDown className="w-3 h-3 opacity-60" />
           </button>
-          {order.estatus === 'Entregado' && order.fechaEntrega && (
-            <div className="text-[10px] text-green-600 mt-1 flex items-center justify-center gap-0.5 font-bold">
-              <span>✓ Entregado: {order.fechaEntrega}</span>
-            </div>
-          )}
         </td>
 
         {/* 10. FACTURA */}

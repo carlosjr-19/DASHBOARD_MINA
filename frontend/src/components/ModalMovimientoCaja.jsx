@@ -1171,7 +1171,7 @@ export default function ModalMovimientoCaja({
                     )}
                   </div>
 
-                  {!selectedPedidoId ? (
+                  {!selectedPedido ? (
                     <div>
                       <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
                         Motivo o Descripción *
@@ -1188,12 +1188,12 @@ export default function ModalMovimientoCaja({
                     <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-100 flex items-center justify-between text-xs">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-[#173865] block">Pedido Vinculado</span>
-                        <span className="font-bold text-gray-800">{selectedPedido.id} — {selectedPedido.cliente}</span>
+                        <span className="font-bold text-gray-800">{selectedPedido?.id} — {selectedPedido?.cliente}</span>
                       </div>
                       <div className="text-right">
                         <span className="text-[10px] uppercase font-bold text-gray-500 block">Saldo Pendiente</span>
                         <span className="font-black text-red-600 font-comfortaa">
-                          {formatMoney(Math.max(0, (parseFloat(selectedPedido.total) || 0) - (parseFloat(selectedPedido.pagado) || 0)))}
+                          {formatMoney(Math.max(0, (parseFloat(selectedPedido?.total) || 0) - (parseFloat(selectedPedido?.pagado) || 0)))}
                         </span>
                       </div>
                     </div>
