@@ -728,7 +728,7 @@ export default function ModalMovimientoCaja({
 
                             <div>
                               <label className="text-[11px] font-bold text-gray-500 block mb-1">
-                                Nombre del insumo / material
+                                Nombre
                               </label>
                               <input
                                 type="text"

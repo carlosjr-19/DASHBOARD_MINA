@@ -10,8 +10,11 @@ import {
   Truck,
   Edit3,
   XCircle,
-  ListTodo
+  ListTodo,
+  X,
+  Receipt
 } from 'lucide-react';
+import { api } from '../api';
 
 export default function MobileOrderCard({ 
   order, 
@@ -24,6 +27,66 @@ export default function MobileOrderCard({
   onAddPendiente
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [ticketModal, setTicketModal] = useState(null);
+
+  const handleOpenTicketDetail = async (e, code) => {
+    e.stopPropagation();
+    const isTdc = code.startsWith('TDC-');
+    const numStr = code.replace(/^(?:TDC|TD)-/i, '').replace(/^0+/, '') || '0';
+    const numRegex = new RegExp(`(?:TICKET|TDC|TD)[-\\s]+0*${numStr}\\b`, 'i');
+    setTicketModal({ code, isTdc, loading: true, data: null, error: '' });
+    try {
+      if (isTdc) {
+        const list = await api.getComprasMSI();
+        const found = (list || []).find((c) => numRegex.test(String(c.concepto || '')));
+        if (found) {
+          setTicketModal({
+            code,
+            isTdc: true,
+            loading: false,
+            error: '',
+            data: {
+              titulo: found.concepto,
+              cuenta: found.tarjetaNombre === 'Plata Card' ? 'Plata TDC' : (found.tarjetaNombre || found.tarjetaId),
+              fecha: found.fechaInicio,
+              monto: found.montoTotal,
+              partidas: Array.isArray(found.desglosePartidas) ? found.desglosePartidas : []
+            }
+          });
+        } else {
+          setTicketModal({ code, isTdc: true, loading: false, data: null, error: 'No se encontró el detalle de este ticket en TDC.' });
+        }
+      } else {
+        const movs = await api.getMovimientos();
+        const found = (movs || []).find((m) => numRegex.test(String(m.detalle || '')));
+        if (found) {
+          let partidas = [];
+          try {
+            partidas = typeof found.desgloseTdc === 'string' ? JSON.parse(found.desgloseTdc || '[]') : (found.desgloseTdc || []);
+          } catch (_) {
+            partidas = [];
+          }
+          setTicketModal({
+            code,
+            isTdc: false,
+            loading: false,
+            error: '',
+            data: {
+              titulo: found.detalle,
+              cuenta: found.cuenta,
+              fecha: found.fecha,
+              monto: found.monto,
+              partidas: Array.isArray(partidas) ? partidas : []
+            }
+          });
+        } else {
+          setTicketModal({ code, isTdc: false, loading: false, data: null, error: 'No se encontró el detalle de este ticket en Movimientos de Caja.' });
+        }
+      }
+    } catch (err) {
+      setTicketModal({ code, isTdc, loading: false, data: null, error: err.message || 'Error al cargar detalle del ticket' });
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -337,9 +400,32 @@ export default function MobileOrderCard({
                                 return (
                                   <tr key={iIdx} className="hover:bg-blue-50/30 text-gray-700 text-xs transition-colors">
                                     <td className="py-2 px-3 pl-4">
-                                      <div className="flex items-start gap-1.5">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
                                         <span className="text-gray-400">•</span>
-                                        <span className="font-semibold text-gray-800">{ins.nombre}</span>
+                                        {(() => {
+                                          const rawNom = String(ins.nombre || '');
+                                          const mCode = rawNom.match(/^(.*?)\s*\|\s*((?:TDC|TD)-\d+)$/i);
+                                          if (mCode) {
+                                            const baseNom = mCode[1].trim();
+                                            const code = mCode[2].toUpperCase();
+                                            const isTdcCode = code.startsWith('TDC-');
+                                            return (
+                                              <>
+                                                <span className="font-semibold text-gray-800">{baseNom}</span>
+                                                <span className="text-gray-300 text-[11px]">|</span>
+                                                <button
+                                                  type="button"
+                                                  onClick={(e) => handleOpenTicketDetail(e, code)}
+                                                  className={`text-[11px] font-bold hover:underline cursor-pointer ${isTdcCode ? 'text-blue-600' : 'text-emerald-600'}`}
+                                                  title="Ver desglose completo de este ticket"
+                                                >
+                                                  {code}
+                                                </button>
+                                              </>
+                                            );
+                                          }
+                                          return <span className="font-semibold text-gray-800">{rawNom}</span>;
+                                        })()}
                                       </div>
                                     </td>
                                     <td className="py-2 px-2 text-center text-gray-600">{ins.detalle || '-'}</td>
@@ -447,6 +533,91 @@ export default function MobileOrderCard({
                   <strong>Motivo de Cancelación:</strong> {order.motivoCancelacion}
                 </div>
               )}
+            </div>
+          </td>
+        </tr>
+      )}
+      {ticketModal && (
+        <tr>
+          <td colSpan={11} className="p-0 border-0">
+            <div
+              className="fixed inset-0 z-[100] bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+              onClick={() => setTicketModal(null)}
+            >
+              <div
+                className="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 w-full max-w-lg overflow-hidden animate-modal-in"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${ticketModal.isTdc ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                      <Receipt className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-black text-sm text-gray-900 dark:text-gray-100">
+                        Detalle de {ticketModal.code}
+                      </h4>
+                      {ticketModal.data && (
+                        <p className="text-[11px] text-gray-400">
+                          {ticketModal.data.cuenta} {ticketModal.data.fecha ? `• ${new Date(ticketModal.data.fecha).toLocaleDateString('es-MX')}` : ''}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTicketModal(null)}
+                    className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 flex items-center justify-center"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-3 max-h-[70vh] overflow-y-auto">
+                  {ticketModal.loading ? (
+                    <p className="text-xs text-gray-400 text-center py-6">Cargando desglose del ticket...</p>
+                  ) : ticketModal.error ? (
+                    <p className="text-xs text-red-500 text-center py-4 font-semibold">{ticketModal.error}</p>
+                  ) : ticketModal.data ? (
+                    <>
+                      <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800/60 px-3.5 py-2.5 rounded-2xl border border-gray-100 dark:border-gray-800">
+                        <span className="text-xs font-bold text-gray-700 dark:text-gray-200">{ticketModal.data.titulo}</span>
+                        <span className="text-sm font-black text-red-600">{formatMoney(ticketModal.data.monto)}</span>
+                      </div>
+                      {ticketModal.data.partidas.length > 0 ? (
+                        <div className="rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="bg-gray-50 dark:bg-gray-800 text-[10px] uppercase text-gray-400 font-bold border-b border-gray-100">
+                                <th className="py-2 px-3">Concepto</th>
+                                <th className="py-2 px-3">Detalle</th>
+                                <th className="py-2 px-3 text-right">Monto</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                              {ticketModal.data.partidas.map((pt, pI) => (
+                                <tr key={pI} className="text-gray-700 dark:text-gray-300">
+                                  <td className="py-2 px-3 font-bold text-gray-900 dark:text-gray-100">
+                                    {pt.concepto || pt.nombreInsumo || '-'}
+                                  </td>
+                                  <td className="py-2 px-3 text-[11px] text-gray-500">
+                                    {pt.subdetalle || pt.tag || '-'}
+                                  </td>
+                                  <td className="py-2 px-3 text-right font-bold text-gray-900 dark:text-gray-100 whitespace-nowrap">
+                                    {formatMoney(pt.monto)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-400 text-center py-3">Sin partidas detalladas.</p>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              </div>
             </div>
           </td>
         </tr>
