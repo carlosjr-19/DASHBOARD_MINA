@@ -327,19 +327,33 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     motivo_clean = (payload.motivo or "").strip()
     autor_clean = payload.canceladoPor or "Nathy"
+    es_borrado_secreto = motivo_clean.upper() in ["ELIMINAR", "BORRAR"]
 
     if mov_id.startswith("GRP-"):
-        parts = mov_id.split("-")
-        if len(parts) >= 3:
-            ped_id = parts[1]
-            cta = parts[2].replace("_", " ")
+        rest = mov_id[4:]
+        if "-" in rest:
+            ped_id, cta_raw = rest.rsplit("-", 1)
+            cta = cta_raw.replace("_", " ")
             movs = db.query(models.MovimientoCaja).filter(
                 models.MovimientoCaja.pedido_id == ped_id,
                 models.MovimientoCaja.cuenta == cta,
                 models.MovimientoCaja.es_egreso_pedido == True
             ).all()
             if not movs:
-                raise HTTPException(status_code=404, detail="Movimiento no encontrado")
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"No se encontró el movimiento agrupado para el pedido {ped_id}. Si ya fue editado, revisa o elimina el insumo directamente dentro de Pedidos → {ped_id}."
+                )
+            if es_borrado_secreto:
+                for m in movs:
+                    db.delete(m)
+                # También eliminar los insumos ligados en ese pedido con ese método de pago
+                db.query(models.PedidoInsumo).filter(
+                    models.PedidoInsumo.pedido_id == ped_id,
+                    models.PedidoInsumo.metodo_pago == cta
+                ).delete(synchronize_session=False)
+                db.commit()
+                return {"status": "deleted", "id": mov_id}
             for m in movs:
                 m.cancelado = True
                 m.cancelado_motivo = motivo_clean
@@ -350,9 +364,10 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
 
     mov = db.query(models.MovimientoCaja).filter(models.MovimientoCaja.id == mov_id).first()
     if not mov:
-        raise HTTPException(status_code=404, detail="Movimiento no encontrado")
-
-    es_borrado_secreto = motivo_clean.upper() in ["ELIMINAR", "BORRAR"]
+        raise HTTPException(
+            status_code=404,
+            detail="Movimiento no encontrado. Si pertenecía a un pedido o tarjeta, recarga la página o elimínalo desde Pedidos / TDC."
+        )
 
     # Si era un abono a pedido, descontar de pedido.pagado y reponer cliente.deuda
     if mov.pedido_id and mov.tipo == "INGRESO":
@@ -375,6 +390,53 @@ def cancelar_movimiento(mov_id: str, payload: schemas.CancelarMovimientoSchema, 
             mc.reembolso_movimiento_id = ""
 
     if es_borrado_secreto:
+        # Si era ticket multidestino / con desglose, revertir insumos de pedidos, stock, compras o herramientas vinculados
+        raw_desg = getattr(mov, "desglose_tdc", "") or ""
+        if raw_desg:
+            try:
+                partidas_desg = json.loads(raw_desg)
+                if isinstance(partidas_desg, list):
+                    for pt in partidas_desg:
+                        td = (pt.get("tipoDestino") or "").upper()
+                        if td == "PEDIDO":
+                            p_id = pt.get("pedidoId") or str(pt.get("tag", "")).replace("Pedido ", "").strip()
+                            nom_i = (pt.get("nombreInsumo") or pt.get("concepto") or "").strip()
+                            if p_id and nom_i:
+                                ins_del = db.query(models.PedidoInsumo).filter(
+                                    models.PedidoInsumo.pedido_id == p_id,
+                                    models.PedidoInsumo.nombre.like(f"{nom_i}%")
+                                ).first()
+                                if ins_del:
+                                    db.delete(ins_del)
+                        elif td == "INSUMO":
+                            nom_i = (pt.get("concepto") or "").strip()
+                            cant_i = float(pt.get("cant", 0.0) or 0.0)
+                            if nom_i and cant_i > 0:
+                                inv_i = db.query(models.InsumoInventario).filter(
+                                    models.InsumoInventario.nombre.ilike(nom_i),
+                                    models.InsumoInventario.tipo == "INSUMO"
+                                ).first()
+                                if inv_i:
+                                    inv_i.stock = max(0.0, round(float(inv_i.stock or 0.0) - cant_i, 2))
+                                    mov_inv_del = db.query(models.MovimientoInventario).filter(
+                                        models.MovimientoInventario.insumo_id == inv_i.id,
+                                        models.MovimientoInventario.tipo == "INGRESO",
+                                        models.MovimientoInventario.cant == cant_i
+                                    ).order_by(models.MovimientoInventario.id.desc()).first()
+                                    if mov_inv_del:
+                                        db.delete(mov_inv_del)
+                        elif td in ("COMPRA", "HERRAMIENTA"):
+                            nom_c = (pt.get("concepto") or "").strip()
+                            tipo_c = "COMPRA" if td == "COMPRA" else "MAQUINARIA"
+                            if nom_c:
+                                inv_c = db.query(models.InsumoInventario).filter(
+                                    models.InsumoInventario.nombre.ilike(nom_c),
+                                    models.InsumoInventario.tipo == tipo_c
+                                ).order_by(models.InsumoInventario.id.desc()).first()
+                                if inv_c:
+                                    db.delete(inv_c)
+            except Exception:
+                pass
         db.delete(mov)
         db.commit()
         return {"status": "deleted", "id": mov_id}

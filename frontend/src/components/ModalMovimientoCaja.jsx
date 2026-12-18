@@ -288,7 +288,14 @@ export default function ModalMovimientoCaja({
         nota: nota.trim(),
         socioReembolso: !isIngreso ? socioReembolso : '',
         pedidoId: finalPedidoId,
-        fecha: !isIngreso && fechaSimple ? new Date(fechaSimple + 'T12:00:00').toISOString() : new Date().toISOString()
+        fecha: (() => {
+          const baseDate = fechaSimple || getLocalTodayISO();
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          const ss = String(now.getSeconds()).padStart(2, '0');
+          return `${baseDate}T${hh}:${mm}:${ss}`;
+        })()
       });
       onClose();
     } catch (err) {
@@ -1268,26 +1275,27 @@ export default function ModalMovimientoCaja({
             <form onSubmit={handleSubmit} className="space-y-4">
               {isIngreso ? (
                 <>
-                  {/* VINCULAR A PEDIDO (OPCIONAL) */}
-                  <div className="relative">
-                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
-                      Vincular a Pedido (Opcional)
-                    </label>
+                  {/* VINCULAR A PEDIDO + FECHA EN DOS COLUMNAS */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="relative min-w-0">
+                      <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
+                        Vincular a Pedido
+                      </label>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDropdownOpen(!dropdownOpen);
-                      }}
-                      className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-left font-bold text-xs text-gray-800 shadow-sm flex items-center justify-between hover:border-[#173865] transition focus:outline-none focus:ring-2 focus:ring-[#173865]/20"
-                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDropdownOpen(!dropdownOpen);
+                        }}
+                        className="h-10 w-full bg-white border border-gray-200 rounded-full px-3.5 text-left font-bold text-xs text-gray-800 shadow-sm flex items-center justify-between hover:border-[#173865] transition focus:outline-none focus:ring-2 focus:ring-[#173865]/20"
+                      >
                       {selectedPedido ? (
                         <span className="truncate pr-2 text-gray-800 font-bold">
                           {selectedPedido.id} - {selectedPedido.cliente || 'Cliente'} (Resta: {formatMoney(Math.max(0, (parseFloat(selectedPedido.total) || 0) - (parseFloat(selectedPedido.pagado) || 0)))})
                         </span>
                       ) : (
-                        <span className="text-gray-500 font-semibold">Ingreso Independiente</span>
+                        <span className="text-gray-500 font-semibold">Ingreso independiente</span>
                       )}
                       <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 shrink-0 ${
                         dropdownOpen ? 'rotate-180 text-[#173865]' : ''
@@ -1297,7 +1305,7 @@ export default function ModalMovimientoCaja({
                     {dropdownOpen && (
                       <div 
                         onClick={(e) => e.stopPropagation()}
-                        className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-[26px] shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-1.5 z-50 max-h-56 overflow-y-auto animate-modal-in space-y-0.5"
+                        className="absolute left-0 w-[min(390px,85vw)] top-full mt-1.5 bg-white rounded-[26px] shadow-[0_14px_38px_-6px_rgba(23,56,101,0.22)] border border-gray-100 p-1.5 z-50 max-h-56 overflow-y-auto animate-modal-in space-y-0.5"
                       >
                         <div
                           onClick={() => handleSelectOrder(null)}
@@ -1305,7 +1313,7 @@ export default function ModalMovimientoCaja({
                             !selectedPedidoId ? 'bg-[#eff4ff] text-[#173865]' : 'text-gray-700'
                           }`}
                         >
-                          <span>Ingreso Independiente (No ligado a pedido)</span>
+                          <span>Ingreso independiente</span>
                           {!selectedPedidoId && <Check className="w-3.5 h-3.5 text-[#173865]" />}
                         </div>
 
@@ -1345,6 +1353,18 @@ export default function ModalMovimientoCaja({
                         )}
                       </div>
                     )}
+                    </div>
+
+                    <div className="min-w-0">
+                      <label className="text-xs font-bold text-gray-500 uppercase tracking-wide block mb-1 pl-2">
+                        Fecha
+                      </label>
+                      <PillDatePicker
+                        value={fechaSimple}
+                        onChange={setFechaSimple}
+                        className="h-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3.5 shadow-sm"
+                      />
+                    </div>
                   </div>
 
                   {!selectedPedido ? (
